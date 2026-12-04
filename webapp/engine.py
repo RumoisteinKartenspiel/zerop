@@ -1,0 +1,789 @@
+"""Fast multi-database 0p search and pairwise alignment engine backed by sw_fast_0p_mmap.
+
+Zero learned neural weights, zero corpus descriptor statistics, zero RAM preload of gallery
+coordinates: each gallery is opened via OS mmap (.meta, .aa, .ca) so SCOPe40 (152 MB),
+CATH S40 (374 MB), and larger AFDB galleries share one identical code path.
+"""
+from __future__ import annotations
+
+import functools
+import gzip
+import json
+import mmap
+import os
+import re
+import struct
+import subprocess
+import tempfile
+import threading
+import time
+import urllib.request
+import zipfile
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+
+from zerop import calibrate as cal
+from zerop import features as F
+from zerop import io as zio
+from zerop import pool
+from zerop import structure as S
+from zerop.constants import B62_ORDER
+
+QUERY = "__query__"
+TARGET = "__target__"
+ONE_TO_THREE = {v: k for k, v in S.THREE_TO_ONE.items()}
+_B62_ARR = list(B62_ORDER)
+
+_DB_HDR_FMT = "<8sIIIIQIIQ16s"
+_DB_HDR_SIZE = struct.calcsize(_DB_HDR_FMT)  # 64 bytes
+_DOM_REC_FMT = "<QIHHIIII"
+_DOM_REC_SIZE = struct.calcsize(_DOM_REC_FMT)  # 32 bytes
+
+_AFDB_RE = re.compile(r"^(?:AF-)?([A-Z0-9]{6,10})(?:-F\d+)?$", re.I)
+
+
+@dataclass
+class ChainInput:
+    name: str
+    bb: np.ndarray        # (L, 3, 3) float32 N, CA, C
+    seq: str
+    seg: np.ndarray       # (L,) int32
+    pdb: str              # PDB text for 3Dmol rendering
+    labels: list[str]
+
+
+def _kabsch(P: np.ndarray, Q: np.ndarray):
+    pc, qc = P.mean(0), Q.mean(0)
+    H = (P - pc).T @ (Q - qc)
+    U, _, Vt = np.linalg.svd(H)
+    d = np.sign(np.linalg.det(Vt.T @ U.T))
+    R = Vt.T @ np.diag([1.0, 1.0, d]) @ U.T
+    return R, qc - R @ pc
+
+
+def _d0(L: int) -> float:
+    return max(0.5, 1.24 * np.cbrt(max(L, 19) - 15) - 1.8)
+
+
+def superpose(qca: np.ndarray, tca: np.ndarray, path: list[tuple[int, int]]):
+    """TM-align-style iterative superposition on the fixed 0p alignment path."""
+    n = len(path)
+    if n < 3:
+        return None
+    qi = np.fromiter((p[0] for p in path), dtype=np.int32, count=n)
+    ti = np.fromiter((p[1] for p in path), dtype=np.int32, count=n)
+    P, Q = tca[ti].astype(np.float64), qca[qi].astype(np.float64)
+    d0 = _d0(min(len(qca), len(tca)))
+    best = (-1.0, None)
+    seeds = [np.arange(n)]
+    for frac in (2, 4):
+        w = max(4, n // frac)
+        for s in range(0, max(1, n - w + 1), max(1, w // 2)):
+            seeds.append(np.arange(s, min(n, s + w)))
+    for sel in seeds:
+        if len(sel) < 3:
+            continue
+        for _ in range(20):
+            R, t = _kabsch(P[sel], Q[sel])
+            d = np.linalg.norm(P @ R.T + t - Q, axis=1)
+            score = float((1.0 / (1.0 + (d / d0) ** 2)).sum())
+            if score > best[0]:
+                best = (score, (R, t))
+            cut = d0 + 0.5
+            new = np.where(d < cut)[0]
+            while len(new) < 3 and cut < 50:
+                cut += 0.5
+                new = np.where(d < cut)[0]
+            if len(new) < 3 or np.array_equal(new, sel):
+                break
+            sel = new
+    R, t = best[1]
+    d = np.linalg.norm(P @ R.T + t - Q, axis=1)
+
+    def tm(L: int) -> float:
+        return float((1.0 / (1.0 + (d / _d0(L)) ** 2)).sum() / L)
+
+    core = d < 5.0
+    return dict(
+        R=R.tolist(),
+        t=t.tolist(),
+        tm_query=tm(len(qca)),
+        tm_target=tm(len(tca)),
+        rmsd=float(np.sqrt((d ** 2).mean())),
+        rmsd_core=float(np.sqrt((d[core] ** 2).mean())) if core.any() else None,
+        n_core=int(core.sum()),
+        dist=[round(float(x), 2) for x in d],
+    )
+
+
+def alignment_strings(qseq: str, tseq: str, path: list[tuple[int, int]]):
+    if not path:
+        return dict(q="", t="", mid="", q_start=0, t_start=0)
+    qa, ta, mid = [], [], []
+    pi, pj = path[0]
+    for k, (i, j) in enumerate(path):
+        if k:
+            for x in range(pi + 1, i):
+                qa.append(qseq[x]); ta.append("-"); mid.append(" ")
+            for y in range(pj + 1, j):
+                qa.append("-"); ta.append(tseq[y]); mid.append(" ")
+        qa.append(qseq[i]); ta.append(tseq[j])
+        mid.append("|" if qseq[i] == tseq[j] else " ")
+        pi, pj = i, j
+    return dict(q="".join(qa), t="".join(ta), mid="".join(mid), q_start=path[0][0], t_start=path[0][1])
+
+
+def ca_to_pdb(ca: np.ndarray, seq: str, chain_id: str = "A") -> str:
+    """Synthesize a clean CA-only PDB string directly from mmap'd coordinates."""
+    lines = []
+    for idx, (xyz, aa) in enumerate(zip(ca, seq), 1):
+        res3 = ONE_TO_THREE.get(aa, "ALA")
+        lines.append(
+            f"ATOM  {idx:5d}  CA  {res3:3s} {chain_id:1s}{idx:4d}    "
+            f"{xyz[0]:8.3f}{xyz[1]:8.3f}{xyz[2]:8.3f}  1.00 50.00           C  "
+        )
+    lines.append("END")
+    return "\n".join(lines) + "\n"
+
+
+def _extract_chain_pdb_from_text(text: str, filename: str, chain: str | None) -> str:
+    """Return a clean single-chain PDB string for 3Dmol rendering (renumbered 1..L)."""
+    if S.is_cif_path(filename):
+        import gemmi
+        st = gemmi.read_structure_from_string(text)
+        st.setup_entities()
+        model = st[0]
+        target_ch = None
+        for ch in model:
+            if chain is None or ch.name == chain:
+                target_ch = ch
+                break
+        if target_ch is None:
+            return ""
+        lines = []
+        serial = 1
+        resi = 0
+        for r in target_ch:
+            if r.het_flag == "H":
+                continue
+            has_ca = any(a.name == "CA" for a in r)
+            if not has_ca:
+                continue
+            resi += 1
+            seen = {}
+            for a in r:
+                if a.name not in seen or a.occ > seen[a.name].occ:
+                    seen[a.name] = a
+            for aname, a in seen.items():
+                el = a.element.name if a.element else aname[0]
+                an = f" {aname:<3s}" if len(aname) < 4 else aname[:4]
+                lines.append(
+                    f"ATOM  {serial:5d} {an} {r.name[:3]:>3s} A{resi:4d}    "
+                    f"{a.pos.x:8.3f}{a.pos.y:8.3f}{a.pos.z:8.3f}{a.occ:6.2f}{a.b_iso:6.2f}          {el:>2s}  "
+                )
+                serial += 1
+        lines.append("END")
+        return "\n".join(lines) + "\n"
+
+    # PDB text: filter first model + chosen chain, renumber residues 1..L to match path indices
+    lines = []
+    seen_model = False
+    res_map: dict[tuple[str, str, str], int] = {}
+    serial = 1
+    first_chain = None
+    for line in text.splitlines():
+        rec = line[:6]
+        if rec.startswith("MODEL"):
+            if seen_model:
+                break
+            seen_model = True
+            continue
+        if rec.startswith("ENDMDL"):
+            break
+        if rec != "ATOM  ":
+            continue
+        ch = line[21]
+        if chain is None:
+            if first_chain is None:
+                first_chain = ch
+            if ch != first_chain:
+                continue
+        elif ch != chain:
+            continue
+        alt = line[16]
+        if alt not in (" ", "A", "1"):
+            continue
+        key = (ch, line[22:26], line[26])
+        if key not in res_map:
+            res_map[key] = len(res_map) + 1
+        rnum = res_map[key]
+        lines.append(f"ATOM  {serial:5d}{line[11:16]} {line[17:21]}A{rnum:4d} {line[27:]}")
+        serial += 1
+    lines.append("END")
+    return "\n".join(lines) + "\n"
+
+
+def list_chains_from_text(text: str, filename: str) -> list[tuple[str, int]]:
+    with tempfile.NamedTemporaryFile("w", suffix=Path(filename).suffix or ".pdb", delete=False) as tf:
+        tf.write(text)
+        tmp = Path(tf.name)
+    try:
+        bb = S.read_structure(tmp, name="query")
+    finally:
+        tmp.unlink(missing_ok=True)
+    counts: dict[str, int] = {}
+    for c in bb.chains:
+        counts[c] = counts.get(c, 0) + 1
+    return list(counts.items())
+
+
+def parse_chain_text(text: str, filename: str, chain: str | None, name: str) -> ChainInput:
+    with tempfile.NamedTemporaryFile("w", suffix=Path(filename).suffix or ".pdb", delete=False) as tf:
+        tf.write(text)
+        tmp = Path(tf.name)
+    try:
+        bb = S.read_structure(tmp, name=name)
+    finally:
+        tmp.unlink(missing_ok=True)
+    if chain is not None:
+        bb = bb.select_chain(chain)
+    else:
+        chains = S.list_chains(bb)
+        if len(chains) > 1:
+            chain = chains[0]
+            bb = bb.select_chain(chain)
+        elif chains:
+            chain = chains[0]
+    if len(bb) < 5:
+        raise ValueError(f"chain has only {len(bb)} CA residues (minimum 5)")
+    pdb_text = _extract_chain_pdb_from_text(text, filename, chain)
+    if not pdb_text.strip() or pdb_text.strip() == "END":
+        pdb_text = ca_to_pdb(bb.ca, bb.seq)
+    labels = [f"{i}" for i in range(1, len(bb) + 1)]
+    return ChainInput(name=name, bb=bb.bb, seq=bb.seq, seg=bb.seg, pdb=pdb_text, labels=labels)
+
+
+class MmapGallery:
+    """Zero-RAM-preload reader for one 0PDBv4 mmap database (SCOPe40, CATH S40, or AFDB50)."""
+
+    def __init__(self, spec: dict):
+        self.id: str = spec["id"]
+        self.label: str = spec["label"]
+        self.kind: str = spec.get("kind", "generic")  # scope | cath | afdb | generic
+        self.description: str = spec.get("description", "")
+        self.prefix = Path(spec["prefix"])
+        self.sva_table: str | None = spec.get("sva_table")
+        self.sva = cal.SVALookup(self.sva_table) if self.sva_table else None
+        self.default_topk: int = int(spec.get("default_topk", 1000))
+
+        self._f_meta = open(f"{self.prefix}.meta", "rb")
+        self._m_meta = mmap.mmap(self._f_meta.fileno(), 0, access=mmap.ACCESS_READ)
+        self._f_aa = open(f"{self.prefix}.aa", "rb")
+        self._m_aa = mmap.mmap(self._f_aa.fileno(), 0, access=mmap.ACCESS_READ)
+        self._f_ca = open(f"{self.prefix}.ca", "rb")
+        self._m_ca = mmap.mmap(self._f_ca.fileno(), 0, access=mmap.ACCESS_READ)
+
+        hdr = struct.unpack_from(_DB_HDR_FMT, self._m_meta, 0)
+        if not hdr[0].startswith(b"0PDBv4"):
+            raise ValueError(f"Invalid 0p mmap header in {self.prefix}.meta")
+        self.n_doms = int(hdr[1])
+        self.n_alignable = int(hdr[2])
+        self.dim = int(hdr[3])
+        self.tier0_dim = int(hdr[4])
+        self.total_res = int(hdr[5])
+        self.max_L = int(hdr[6])
+        hash_cap = int(hdr[7])
+
+        doms_off = _DB_HDR_SIZE
+        names_off = doms_off + self.n_doms * _DOM_REC_SIZE + hash_cap * 8
+        self.records: dict[str, tuple[int, int]] = {}  # sid -> (res_off, L)
+        for i in range(self.n_doms):
+            res_off, name_off, name_len, L, flags, _, _, _ = struct.unpack_from(
+                _DOM_REC_FMT, self._m_meta, doms_off + i * _DOM_REC_SIZE
+            )
+            nm = self._m_meta[names_off + name_off : names_off + name_off + name_len].decode("ascii")
+            self.records[nm] = (int(res_off), int(L))
+
+        self.meta_by_id: dict[str, dict] = {}
+        self.meta_list: list[dict] = []
+        meta_path = spec.get("meta_json")
+        if meta_path and Path(meta_path).exists():
+            raw = json.loads(Path(meta_path).read_text())
+            if isinstance(raw, list):
+                for m in raw:
+                    sid = m["sid"]
+                    self.meta_by_id[sid] = m
+                self.meta_list = raw
+            elif isinstance(raw, dict):
+                self.meta_by_id = raw
+                self.meta_list = list(raw.values())
+
+        zip_path = spec.get("structures_zip")
+        self._zip = zipfile.ZipFile(zip_path) if (zip_path and Path(zip_path).exists()) else None
+        self._zip_lock = threading.Lock()
+        self._fetch_pdb_cached = functools.lru_cache(maxsize=256)(self._fetch_remote_pdb)
+
+    def get_seq_ca(self, sid: str) -> tuple[str, np.ndarray]:
+        res_off, L = self.records[sid]
+        aa_bytes = self._m_aa[res_off : res_off + L]
+        seq = "".join(_B62_ARR[b] if b < 20 else "A" for b in aa_bytes)
+        ca_raw = np.frombuffer(self._m_ca, dtype=np.float32, count=3 * L, offset=res_off * 12)
+        ca = ca_raw.reshape(3, L).T.copy()
+        return seq, ca
+
+    def get_meta(self, sid: str) -> dict:
+        m = self.meta_by_id.get(sid)
+        if m is not None:
+            return m
+        _, L = self.records[sid]
+        if self.kind == "scope" and len(sid) >= 5 and sid[0] in ("d", "g", "e"):
+            pdb_code = sid[1:5].lower()
+        else:
+            pdb_code = sid[:4].lower() if len(sid) >= 4 else ""
+        return dict(
+            sid=sid,
+            L=L,
+            sccs="",
+            pdb=pdb_code,
+            region="",
+            cl="",
+            fold="",
+            superfamily="",
+            family="",
+            protein=sid,
+            species="",
+        )
+
+    def _fetch_remote_pdb(self, sid: str) -> str:
+        """Fetch full-atom structure on demand for 3Dmol rendering, falling back to mmap CA trace."""
+        urls: list[tuple[str, str]] = []
+        if self.kind == "cath":
+            urls.append((f"https://www.cathdb.info/version/v4_3_0/api/rest/id/{sid}.pdb", f"{sid}.pdb"))
+            urls.append((f"https://www.cathdb.info/version/v4_2_0/api/rest/id/{sid}.pdb", f"{sid}.pdb"))
+        elif self.kind == "afdb":
+            acc = sid.replace("AF-", "").split("-")[0]
+            try:
+                api_url = f"https://alphafold.ebi.ac.uk/api/prediction/{acc}"
+                req = urllib.request.Request(api_url, headers={"User-Agent": "zerop-web/2"})
+                with urllib.request.urlopen(req, timeout=8) as r:
+                    items = json.loads(r.read().decode("utf-8", "replace"))
+                if isinstance(items, list) and items:
+                    for key in ("pdbUrl", "cifUrl"):
+                        u = items[0].get(key)
+                        if u:
+                            urls.append((u, f"{acc}.{'pdb' if u.endswith('.pdb') else 'cif'}"))
+            except Exception:
+                pass
+            urls.append((f"https://alphafold.ebi.ac.uk/files/AF-{acc}-F1-model_v6.cif", f"{acc}.cif"))
+            urls.append((f"https://alphafold.ebi.ac.uk/files/AF-{acc}-F1-model_v4.pdb", f"{acc}.pdb"))
+        elif self.kind == "scope":
+            urls.append((f"https://scop.berkeley.edu/astral/pdbstyle/ver=2.01&id={sid}&output=txt", f"{sid}.pdb"))
+
+        for url, fname in urls:
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": "zerop-web/2"})
+                with urllib.request.urlopen(req, timeout=8) as r:
+                    data = r.read(10_000_000).decode("utf-8", "replace")
+                if "ATOM  " in data or "_atom_site." in data:
+                    return _extract_chain_pdb_from_text(data, fname, None)
+            except Exception:
+                continue
+        seq, ca = self.get_seq_ca(sid)
+        return ca_to_pdb(ca, seq)
+
+    def structure_pdb(self, sid: str) -> str:
+        if sid not in self.records:
+            raise KeyError(sid)
+        if self._zip is not None:
+            key = f"{sid}.pdb.gz"
+            with self._zip_lock:
+                if key in self._zip.namelist():
+                    text = gzip.decompress(self._zip.read(key)).decode("utf-8", "replace")
+                    return _extract_chain_pdb_from_text(text, f"{sid}.pdb", None)
+        return self._fetch_pdb_cached(sid)
+
+    def search_domains(self, q: str, limit: int = 12) -> list[dict]:
+        ql = q.strip().lower()
+        if len(ql) < 2:
+            return []
+        out = []
+        if self.meta_list:
+            for m in self.meta_list:
+                if (
+                    ql in m.get("sid", "").lower()
+                    or ql in m.get("pdb", "").lower()
+                    or ql in m.get("protein", "").lower()
+                    or ql in m.get("sccs", "").lower()
+                    or ql in m.get("superfamily", "").lower()
+                ):
+                    out.append(
+                        dict(
+                            sid=m["sid"],
+                            sccs=m.get("sccs", ""),
+                            protein=m.get("protein", m["sid"]),
+                            L=m.get("L", self.records.get(m["sid"], (0, 0))[1]),
+                        )
+                    )
+                    if len(out) >= limit:
+                        break
+        else:
+            for sid, (_, L) in self.records.items():
+                if ql in sid.lower():
+                    out.append(dict(sid=sid, sccs="", protein=sid, L=L))
+                    if len(out) >= limit:
+                        break
+        return out
+
+
+class FastZeroPEngine:
+    """Zero-parameter 0p multi-database search and alignment engine using sw_fast_0p_mmap."""
+
+    def __init__(
+        self,
+        db_specs: list[dict],
+        binary: str | Path,
+        threads: int | None = None,
+        max_parallel: int = 2,
+        vec3d: bool = False,
+        tm_fast1: bool = False,
+        max_residues: int = 2500,
+    ):
+        self.binary = str(binary)
+        self.threads = threads or min(os.cpu_count() or 4, 16)
+        self.vec3d = vec3d
+        self.tm_fast1 = tm_fast1
+        self.max_residues = max(50, int(max_residues))
+        self.slots = threading.BoundedSemaphore(max_parallel)
+        self.galleries: dict[str, MmapGallery] = {}
+        self.default_db: str | None = None
+        for spec in db_specs:
+            g = MmapGallery(spec)
+            self.galleries[g.id] = g
+            if self.default_db is None or spec.get("default"):
+                self.default_db = g.id
+        if not self.galleries:
+            raise RuntimeError("No valid 0p mmap databases configured")
+
+        # Verify binary has TM-align support for --rescore3d (exits 0 and prints "1" or "0")
+        r = subprocess.run([self.binary, "--has-tmalign"], capture_output=True, text=True)
+        self.has_tmalign = (r.returncode == 0 and r.stdout.strip() == "1")
+        # Warm up fixed random projectors once at startup
+        pool.projectors()
+
+    def get_gallery(self, db_id: str | None) -> MmapGallery:
+        key = db_id or self.default_db
+        if key not in self.galleries:
+            raise KeyError(f"unknown database {key!r}")
+        return self.galleries[key]
+
+    @staticmethod
+    def fetch_pdb(pdb_id: str) -> tuple[str, str]:
+        pdb_id = pdb_id.strip().lower()
+        if not (len(pdb_id) == 4 and pdb_id.isalnum()):
+            raise ValueError("PDB ID must be 4 alphanumeric characters (e.g. 1ubq)")
+        url = f"https://files.rcsb.org/download/{pdb_id}.cif"
+        req = urllib.request.Request(url, headers={"User-Agent": "zerop-web/2"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            data = r.read(20_000_001)
+        if len(data) > 20_000_000:
+            raise ValueError("structure file is larger than 20 MB")
+        return data.decode("utf-8", "replace"), f"{pdb_id}.cif"
+
+    @staticmethod
+    def fetch_alphafold(af_id: str) -> tuple[str, str, str]:
+        m = _AFDB_RE.match(af_id.strip())
+        if not m:
+            raise ValueError("AlphaFold / UniProt ID must look like P00533 or A0A7C5SD50")
+        acc = m.group(1).upper()
+        # Query EBI API first to pick the current model version (v4/v6), with v4 direct fallback
+        cif_url = None
+        try:
+            api_url = f"https://alphafold.ebi.ac.uk/api/prediction/{acc}"
+            req = urllib.request.Request(api_url, headers={"User-Agent": "zerop-web/2"})
+            with urllib.request.urlopen(req, timeout=12) as r:
+                items = json.loads(r.read().decode("utf-8", "replace"))
+            if isinstance(items, list) and items:
+                cif_url = items[0].get("cifUrl") or items[0].get("pdbUrl")
+        except Exception:
+            cif_url = None
+        if not cif_url:
+            cif_url = f"https://alphafold.ebi.ac.uk/files/AF-{acc}-F1-model_v6.cif"
+        try:
+            req = urllib.request.Request(cif_url, headers={"User-Agent": "zerop-web/2"})
+            with urllib.request.urlopen(req, timeout=20) as r:
+                data = r.read(20_000_001)
+        except Exception:
+            if cif_url.endswith("_v6.cif"):
+                cif_url = f"https://alphafold.ebi.ac.uk/files/AF-{acc}-F1-model_v4.cif"
+                req = urllib.request.Request(cif_url, headers={"User-Agent": "zerop-web/2"})
+                with urllib.request.urlopen(req, timeout=20) as r:
+                    data = r.read(20_000_001)
+            else:
+                raise
+        if len(data) > 20_000_000:
+            raise ValueError("AlphaFold structure file is larger than 20 MB")
+        ext = ".pdb" if cif_url.endswith(".pdb") else ".cif"
+        return data.decode("utf-8", "replace"), f"AF-{acc}{ext}", acc
+
+    def _featurize_entry(self, ch: ChainInput, name: str) -> zio.Entry:
+        if len(ch.seq) > self.max_residues:
+            raise ValueError(f"chain has {len(ch.seq)} residues; maximum supported is {self.max_residues}")
+        X = F.featurize(ch.bb, ch.seg)
+        v = pool.domain_vector(X, ch.seg)
+        return zio.Entry(name=name, ca=ch.bb[:, 1].astype(np.float32), seq=ch.seq, feat=X, seg=ch.seg, vec=v)
+
+    def _build_temp_db(self, td: Path, stem: str, entries: list[zio.Entry]) -> Path:
+        raw_prefix = td / f"{stem}_raw"
+        db_prefix = td / f"{stem}_db"
+        paths = zio.write_set(raw_prefix, entries, require_tier0=True)
+        cmd = [
+            self.binary,
+            "createdb",
+            str(paths["coords"]),
+            str(paths["feat"]),
+            str(paths["tier0"]),
+            str(db_prefix),
+        ]
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+        if r.returncode != 0:
+            raise RuntimeError(f"createdb failed: {r.stderr[-400:]}")
+        return db_prefix
+
+    def _describe(self, qchain: ChainInput, tseq: str, tca: np.ndarray, row: dict, path: list[tuple[int, int]]):
+        sup = superpose(qchain.bb[:, 1], tca, path) if len(path) >= 3 else None
+        ident = sum(qchain.seq[i] == tseq[j] for i, j in path)
+        return dict(
+            score=round(row["score"], 2),
+            lddt=round(row["lddt"], 4),
+            approx_tm=round(row["approx_tm"], 4),
+            aligned=len(path),
+            identity=round(ident / len(path), 4) if path else 0.0,
+            path=[list(p) for p in path],
+            aln=alignment_strings(qchain.seq, tseq, path),
+            superposition=sup,
+        )
+
+    def search(
+        self,
+        qchain: ChainInput,
+        db_id: str | None = None,
+        top: int = 50,
+        topk: int | None = None,
+        exclude: str | None = None,
+        mode: str = "3d",
+        acquire_slot: bool = True,
+    ) -> dict:
+        g = self.get_gallery(db_id)
+        if len(qchain.seq) > self.max_residues:
+            raise ValueError(f"chain has {len(qchain.seq)} residues; maximum supported is {self.max_residues}")
+        t_all = time.monotonic()
+
+        use_3d = (mode != "1d") and self.has_tmalign
+        k_stage1 = max(top, min(int(topk or g.default_topk), min(g.n_alignable, 2000)))
+
+        if acquire_slot:
+            self.slots.acquire()
+        try:
+            t_feat0 = time.monotonic()
+            entry = self._featurize_entry(qchain, QUERY)
+            feat_ms = (time.monotonic() - t_feat0) * 1000.0
+
+            with tempfile.TemporaryDirectory(prefix="zerop_q_") as td_s:
+                td = Path(td_s)
+                qdb = self._build_temp_db(td, "q", [entry])
+                hits_tsv = td / "hits.tsv"
+                aln_tsv = td / "aln.tsv"
+                timing_json = td / "timing.json"
+
+                cmd = [
+                    self.binary,
+                    "search",
+                    str(qdb),
+                    str(g.prefix),
+                    str(hits_tsv),
+                    "--topk", str(k_stage1),
+                    "--max-out", str(top),
+                    "--threads", str(self.threads),
+                    "--prec", "int8",
+                    "--aa-weight", "1.4",
+                    "--rev",
+                    "--comp-bias",
+                    "--dump-aln", str(aln_tsv),
+                    "--dump-top", str(top),
+                    "--timing-json", str(timing_json),
+                ]
+                if use_3d:
+                    cmd.append("--rescore3d")
+                    if self.vec3d:
+                        cmd.append("--vec3d")
+                    if self.tm_fast1:
+                        cmd.append("--tm-fast1")
+                if exclude:
+                    cmd += ["--exclude-name", exclude]
+                else:
+                    cmd.append("--no-exclude-self")
+
+                env = dict(os.environ, OMP_NUM_THREADS=str(self.threads))
+                t0 = time.monotonic()
+                r = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=180)
+                search_ms = (time.monotonic() - t0) * 1000.0
+                if r.returncode != 0:
+                    raise RuntimeError(f"search failed: {r.stderr[-500:]}")
+
+                ordered_rows = []
+                for line in hits_tsv.read_text().splitlines():
+                    parts = line.split("\t")
+                    if len(parts) < 3:
+                        continue
+                    sid = parts[1]
+                    score = float(parts[2])
+                    lddt = float(parts[3]) if len(parts) > 3 else 0.0
+                    tm = float(parts[4]) if len(parts) > 4 else 0.0
+                    ordered_rows.append((sid, dict(score=score, lddt=lddt, approx_tm=tm)))
+
+                paths: dict[str, list[tuple[int, int]]] = {}
+                if aln_tsv.exists():
+                    for line in aln_tsv.read_text().splitlines():
+                        p = line.split("\t")
+                        if len(p) >= 4 and p[3]:
+                            paths[p[1]] = [tuple(int(v) for v in x.split(":")) for x in p[3].split(",")]
+                        elif len(p) >= 2:
+                            paths[p[1]] = []
+
+                timing = json.loads(timing_json.read_text()) if timing_json.exists() else {}
+        finally:
+            if acquire_slot:
+                self.slots.release()
+
+        # Optional Venn-Abers calibrated probabilities (valid strictly for paper scalar 2-pass 3D-rescored scores)
+        sva_out = None
+        if use_3d and (not self.vec3d) and (not self.tm_fast1) and g.sva is not None and ordered_rows:
+            sva_out = g.sva.predict([row["score"] for _, row in ordered_rows])
+
+        hits = []
+        for idx, (sid, row) in enumerate(ordered_rows):
+            m = g.get_meta(sid)
+            tseq, tca = g.get_seq_ca(sid)
+            h = self._describe(qchain, tseq, tca, row, paths.get(sid, []))
+            h.update(
+                rank=idx + 1,
+                sid=sid,
+                L=len(tseq),
+                sccs=m.get("sccs", ""),
+                pdb=m.get("pdb", ""),
+                region=m.get("region", ""),
+                cl=m.get("cl", ""),
+                fold=m.get("fold", ""),
+                superfamily=m.get("superfamily", ""),
+                family=m.get("family", ""),
+                protein=m.get("protein", sid),
+                species=m.get("species", ""),
+            )
+            if sva_out is not None:
+                h["p_fam"] = round(float(sva_out["fam_p"][idx]), 3)
+                h["p_sfam"] = round(float(sva_out["sfam_p"][idx]), 3)
+                h["p_fold"] = round(float(sva_out["fold_p"][idx]), 3)
+            hits.append(h)
+
+        total_ms = (time.monotonic() - t_all) * 1000.0
+        return dict(
+            db=g.id,
+            db_label=g.label,
+            db_kind=g.kind,
+            hits=hits,
+            searched=g.n_alignable,
+            stage1_topk=k_stage1,
+            mode="3d" if use_3d else "1d",
+            scoring_profile=dict(vec3d=self.vec3d, tm_fast1=self.tm_fast1, sva_applied=sva_out is not None),
+            seconds=round(search_ms / 1000.0, 4),
+            timing_ms=dict(
+                featurize=round(feat_ms, 1),
+                stage1=round(float(timing.get("stage1_ms_per_query", 0.0)), 1),
+                stage2=round(float(timing.get("stage2_ms_per_query", 0.0)), 1),
+                kernel=round(float(timing.get("internal_ms_per_query", search_ms)), 1),
+                total=round(total_ms, 1),
+            ),
+            query=dict(L=len(qchain.seq), seq=qchain.seq, labels=qchain.labels),
+        )
+
+    def align(self, a: ChainInput, b: ChainInput, mode: str = "3d", acquire_slot: bool = True) -> dict:
+        if len(a.seq) > self.max_residues:
+            raise ValueError(f"structure A has {len(a.seq)} residues; maximum supported is {self.max_residues}")
+        if len(b.seq) > self.max_residues:
+            raise ValueError(f"structure B has {len(b.seq)} residues; maximum supported is {self.max_residues}")
+        t_all = time.monotonic()
+        use_3d = (mode != "1d") and self.has_tmalign
+
+        if acquire_slot:
+            self.slots.acquire()
+        try:
+            ea = self._featurize_entry(a, QUERY)
+            eb = self._featurize_entry(b, TARGET)
+
+            with tempfile.TemporaryDirectory(prefix="zerop_p_") as td_s:
+                td = Path(td_s)
+                qdb = self._build_temp_db(td, "a", [ea])
+                tdb = self._build_temp_db(td, "b", [eb])
+                hits_tsv = td / "hits.tsv"
+                aln_tsv = td / "aln.tsv"
+                cmd = [
+                    self.binary,
+                    "search",
+                    str(qdb),
+                    str(tdb),
+                    str(hits_tsv),
+                    "--topk", "1",
+                    "--max-out", "1",
+                    "--threads", "1",
+                    "--prec", "int8",
+                    "--aa-weight", "1.4",
+                    "--rev",
+                    "--comp-bias",
+                    "--no-exclude-self",
+                    "--dump-aln", str(aln_tsv),
+                    "--dump-top", "1",
+                ]
+                if use_3d:
+                    cmd.append("--rescore3d")
+                    if self.vec3d:
+                        cmd.append("--vec3d")
+                    if self.tm_fast1:
+                        cmd.append("--tm-fast1")
+                t0 = time.monotonic()
+                r = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+                secs = time.monotonic() - t0
+                if r.returncode != 0:
+                    raise RuntimeError(f"pairwise align failed: {r.stderr[-500:]}")
+                lines = hits_tsv.read_text().splitlines()
+                if not lines:
+                    row = dict(score=0.0, lddt=0.0, approx_tm=0.0)
+                else:
+                    parts = lines[0].split("\t")
+                    row = dict(
+                        score=float(parts[2]),
+                        lddt=float(parts[3]) if len(parts) > 3 else 0.0,
+                        approx_tm=float(parts[4]) if len(parts) > 4 else 0.0,
+                    )
+                path = []
+                if aln_tsv.exists():
+                    alines = aln_tsv.read_text().splitlines()
+                    if alines:
+                        p = alines[0].split("\t")
+                        if len(p) >= 4 and p[3]:
+                            path = [tuple(int(v) for v in x.split(":")) for x in p[3].split(",")]
+        finally:
+            if acquire_slot:
+                self.slots.release()
+
+        res = self._describe(a, b.seq, b.bb[:, 1], row, path)
+        res.update(
+            mode="3d" if use_3d else "1d",
+            scoring_profile=dict(vec3d=self.vec3d, tm_fast1=self.tm_fast1),
+            seconds=round(secs, 4),
+            total_ms=round((time.monotonic() - t_all) * 1000.0, 1),
+            query=dict(L=len(a.seq), seq=a.seq, labels=a.labels),
+            target=dict(L=len(b.seq), seq=b.seq, labels=b.labels),
+        )
+        return res

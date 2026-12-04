@@ -1,0 +1,46 @@
+# Always-warm, zero-cold-start VPS deployment (e.g., Hetzner CPX21/CX32 with local NVMe SSD).
+# Prerequisite: stage SCOPe40 + CATH S40 DBs into webapp/data_docker first:
+#   python webapp/build_meta.py --dbs-dir /path/to/0p_dbs --copy-dbs --out-dir webapp/data_docker
+# Then launch with automatic HTTPS via Caddy:
+#   DOMAIN=search.example.org docker compose -f webapp/docker-compose.yml up -d
+services:
+  zerop:
+    build:
+      context: ..
+      dockerfile: webapp/Dockerfile
+    restart: unless-stopped
+    environment:
+      - PORT=8080
+      - ZEROP_THREADS=4
+      - ZEROP_MAX_PARALLEL=2
+      - ZEROP_VEC3D=0
+      - ZEROP_TM_FAST1=0
+      - ZEROP_MAX_RESIDUES=2500
+      - ZEROP_TRUST_PROXY=1
+      - ZEROP_RATE_LIMIT_RPM=60
+      - ZEROP_CORS_ORIGINS=*
+      # Optional: mount a host NVMe directory containing SCOPe40 + CATH S40 + AFDB Cluster v6
+      # - ZEROP_DB_CONFIG=/nvme/databases.json
+    # volumes:
+    #   - /mnt/nvme/zerop_dbs:/nvme:ro
+    expose:
+      - "8080"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - DOMAIN=${DOMAIN:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - zerop
+
+volumes:
+  caddy_data:
+  caddy_config:

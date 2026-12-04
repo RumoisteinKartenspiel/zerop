@@ -1,0 +1,41 @@
+# Build outputs
+build/
+build_*/
+bin/
+dist/
+*.o
+*.a
+*.so
+*.whl
+/sw_fast_0p_gpu
+*.log
+*.tmp
+*.tmp.npz
+
+# Python
+.venv/
+venv/
+*.egg-info/
+.eggs/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+
+# Large data / generated stores (belong in the Zenodo deposit)
+*.bin
+*.faiss
+webapp/data_local/
+webapp/data_docker/
+webapp/vendor_foldseek/
+
+# Local secrets, internal notes, and editor files
+PACKAGING_NOTES.md
+.env
+.env.*
+*.swp
+.DS_Store
+.vscode/
+.idea/

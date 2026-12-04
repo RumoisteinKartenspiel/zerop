@@ -1,0 +1,521 @@
+"""Public, rate-limited, CORS-enabled FastAPI server for 0p structure search.
+
+Run locally or in Docker (Google Cloud Run / VPS / any container host):
+    ZEROP_DB_CONFIG=/path/to/databases.json ZEROP_BINARY=/path/to/sw_fast_0p_mmap \
+        uvicorn webapp.server:app --host 0.0.0.0 --port 8080 --no-proxy-headers
+"""
+from __future__ import annotations
+
+import asyncio
+import collections
+import gzip
+import hashlib
+import hmac
+import io
+import json
+import os
+import re
+import threading
+import time
+from pathlib import Path
+
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
+from fastapi.staticfiles import StaticFiles
+from starlette.formparsers import MultiPartException
+
+from .engine import (
+    ChainInput,
+    FastZeroPEngine,
+    list_chains_from_text,
+    parse_chain_text,
+)
+
+MAX_UPLOAD = 20 * 1024 * 1024
+MAX_BODY_SINGLE = 22 * 1024 * 1024
+MAX_BODY_ALIGN = 44 * 1024 * 1024
+_ID_SAFE = re.compile(r"^[A-Za-z0-9._-]{2,64}$")
+
+
+class SlidingWindowLimiter:
+    """Thread-safe per-IP sliding-window rate limiter (no external Redis needed)."""
+
+    def __init__(self, max_requests: int, window_seconds: float = 60.0):
+        self.max_requests = max_requests
+        self.window = window_seconds
+        self._hits: dict[str, collections.deque[float]] = {}
+        self._lock = threading.Lock()
+
+    def check(self, key: str) -> tuple[bool, int]:
+        if self.max_requests <= 0:
+            return True, 0
+        now = time.monotonic()
+        cutoff = now - self.window
+        with self._lock:
+            dq = self._hits.get(key)
+            if dq is None:
+                dq = collections.deque()
+                self._hits[key] = dq
+            while dq and dq[0] <= cutoff:
+                dq.popleft()
+            if len(dq) >= self.max_requests:
+                retry = max(1, int(self.window - (now - dq[0])) + 1)
+                return False, retry
+            dq.append(now)
+            if len(self._hits) > 10_000:
+                stale = [k for k, v in self._hits.items() if not v or v[-1] <= cutoff]
+                for k in stale:
+                    del self._hits[k]
+            return True, 0
+
+
+def _client_ip(request: Request, trust_proxy: bool = False, trusted_proxies: set[str] | None = None) -> str:
+    direct = request.client.host if request.client else "unknown"
+    if trust_proxy and (not trusted_proxies or direct in trusted_proxies):
+        xff = request.headers.get("x-forwarded-for", "")
+        if xff:
+            parts = [p.strip() for p in xff.split(",") if p.strip()]
+            if parts:
+                return parts[-1]
+    return direct
+
+
+def _decode_upload(data: bytes, filename: str) -> tuple[str, str]:
+    """Decode raw or gzipped (.pdb.gz / .cif.gz) upload with bounded decompressed size."""
+    fname = filename or "upload.pdb"
+    is_gz = fname.lower().endswith(".gz") or (len(data) >= 2 and data[:2] == b"\x1f\x8b")
+    if is_gz:
+        try:
+            with gzip.GzipFile(fileobj=io.BytesIO(data), mode="rb") as gz:
+                raw = gz.read(MAX_UPLOAD + 1)
+        except Exception as e:
+            raise HTTPException(400, f"could not decompress gzip file: {e}")
+        if len(raw) > MAX_UPLOAD:
+            raise HTTPException(413, "decompressed structure file is larger than 20 MB")
+        if fname.lower().endswith(".gz"):
+            fname = fname[:-3] or "upload.pdb"
+        data = raw
+    return data.decode("utf-8", "replace"), fname
+
+
+class _BodyTooLarge(MultiPartException):
+    """Raised when a streaming HTTP body exceeds its configured cap.
+
+    Inheriting from MultiPartException ensures Starlette's MultiPartParser
+    closes all partially spooled temporary upload files across Starlette
+    0.38.x through 1.x before propagating the error.
+    """
+
+
+class BodyLimitMiddleware:
+    """Enforce a streaming HTTP body byte cap before FastAPI spools multipart uploads."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope.get("method") != "POST":
+            await self.app(scope, receive, send)
+            return
+        path = scope.get("path", "")
+        limit = MAX_BODY_ALIGN if path == "/api/align" else MAX_BODY_SINGLE
+        for k, v in scope.get("headers", []):
+            if k.lower() == b"content-length":
+                try:
+                    if int(v.decode()) > limit:
+                        resp = JSONResponse({"detail": "request body exceeds maximum upload limit"}, status_code=413)
+                        await resp(scope, receive, send)
+                        return
+                except ValueError:
+                    pass
+        seen = 0
+        overflowed = False
+        response_started = False
+
+        async def limited_receive():
+            nonlocal seen, overflowed
+            msg = await receive()
+            if msg["type"] == "http.request":
+                seen += len(msg.get("body", b""))
+                if seen > limit:
+                    overflowed = True
+                    raise _BodyTooLarge("request body exceeds maximum upload limit")
+            return msg
+
+        async def guarded_send(message):
+            nonlocal response_started
+            if overflowed:
+                return
+            if message["type"] == "http.response.start":
+                response_started = True
+            await send(message)
+
+        try:
+            await self.app(scope, limited_receive, guarded_send)
+        except _BodyTooLarge:
+            overflowed = True
+
+        if overflowed and not response_started:
+            resp = JSONResponse({"detail": "request body exceeds maximum upload limit"}, status_code=413)
+            await resp(scope, receive, send)
+
+
+class GuardMiddleware:
+    """Pure ASGI auth, per-IP rate limiting, and pre-parse upload slot admission."""
+
+    def __init__(
+        self,
+        app,
+        *,
+        engine: FastZeroPEngine,
+        hashes: set[str],
+        limiter: SlidingWindowLimiter,
+        rpm: int,
+        trust_proxy: bool,
+        trusted_proxies: set[str],
+        guarded_paths: set[str],
+    ):
+        self.app = app
+        self.engine = engine
+        self.hashes = hashes
+        self.limiter = limiter
+        self.rpm = rpm
+        self.trust_proxy = trust_proxy
+        self.trusted_proxies = trusted_proxies
+        self.guarded_paths = guarded_paths
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        method = scope.get("method", "")
+        if method == "OPTIONS":
+            await self.app(scope, receive, send)
+            return
+        path = scope.get("path", "")
+        request = Request(scope)
+        if self.hashes and path.startswith("/api/") and path not in ("/api/info", "/api/databases"):
+            tok = request.headers.get("x-access-token", "")
+            digest = hashlib.sha256(tok.encode()).hexdigest()
+            if not any(hmac.compare_digest(digest, h) for h in self.hashes):
+                resp = JSONResponse({"detail": "access token required"}, status_code=401)
+                await resp(scope, receive, send)
+                return
+        if path in self.guarded_paths and method == "POST":
+            ip = _client_ip(request, trust_proxy=self.trust_proxy, trusted_proxies=self.trusted_proxies)
+            ok, retry = self.limiter.check(ip)
+            if not ok:
+                resp = JSONResponse(
+                    {"detail": f"rate limit exceeded ({self.rpm} requests/min); retry in {retry}s"},
+                    status_code=429,
+                    headers={"Retry-After": str(retry)},
+                )
+                await resp(scope, receive, send)
+                return
+            # Acquire bounded engine slot non-blockingly BEFORE FastAPI parses/spools multipart uploads
+            # (non-blocking acquire is cancellation-safe and avoids stalling worker threads)
+            acquired = self.engine.slots.acquire(blocking=False)
+            if not acquired:
+                resp = JSONResponse({"detail": "server busy; please retry shortly"}, status_code=503)
+                await resp(scope, receive, send)
+                return
+            try:
+                await self.app(scope, receive, send)
+            finally:
+                self.engine.slots.release()
+            return
+        await self.app(scope, receive, send)
+
+
+def create_app(engine: FastZeroPEngine, static_dir: str | Path) -> FastAPI:
+    app = FastAPI(title="0p Structure Search", docs_url=None, redoc_url=None, openapi_url=None)
+
+    # Strictly optional auth (unset by default -> open public web server)
+    hashes = {h.strip().lower() for h in os.environ.get("ZEROP_TOKEN_SHA256", "").split(",") if h.strip()}
+    rpm = int(os.environ.get("ZEROP_RATE_LIMIT_RPM", "30"))
+    # Default to direct peer IP; enable ZEROP_TRUST_PROXY=1 only behind a trusted reverse proxy
+    trust_proxy = os.environ.get("ZEROP_TRUST_PROXY", "0").strip().lower() in ("1", "true", "yes")
+    trusted_proxies = {p.strip() for p in os.environ.get("ZEROP_TRUSTED_PROXIES", "").split(",") if p.strip()}
+    limiter = SlidingWindowLimiter(max_requests=rpm, window_seconds=60.0)
+    rate_limited_paths = {"/api/search", "/api/align", "/api/chains"}
+
+    # Middleware order (added inner -> outer):
+    # 1. BodyLimitMiddleware (innermost, runs after auth/rate/slot admission and streams 413 on overflow)
+    # 2. GuardMiddleware (auth -> rate limit -> bounded slot admission BEFORE multipart parsing)
+    # 3. CORSMiddleware (outermost: handles OPTIONS preflights and adds CORS headers to 401/413/429/503)
+    app.add_middleware(BodyLimitMiddleware)
+    app.add_middleware(
+        GuardMiddleware,
+        engine=engine,
+        hashes=hashes,
+        limiter=limiter,
+        rpm=rpm,
+        trust_proxy=trust_proxy,
+        trusted_proxies=trusted_proxies,
+        guarded_paths=rate_limited_paths,
+    )
+
+    cors_raw = os.environ.get("ZEROP_CORS_ORIGINS", "*").strip()
+    origins = ["*"] if cors_raw == "*" else [o.strip() for o in cors_raw.split(",") if o.strip()]
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins,
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["*"],
+    )
+
+    async def load_slot(
+        file: UploadFile | None,
+        pdb_id: str,
+        af_id: str,
+        sid: str,
+        db_id: str,
+        chain: str,
+        name: str,
+    ) -> tuple[ChainInput, dict]:
+        chain = chain.strip() or None
+        if sid.strip():
+            sid_clean = sid.strip()
+            try:
+                g = engine.get_gallery(db_id or None)
+            except KeyError as e:
+                raise HTTPException(400, str(e))
+            if sid_clean not in g.records and sid_clean.lower() in g.records:
+                sid_clean = sid_clean.lower()
+            if sid_clean not in g.records:
+                raise HTTPException(400, f"{sid_clean} is not in {g.label}")
+            pdb_text = await asyncio.to_thread(g.structure_pdb, sid_clean)
+            ch = await asyncio.to_thread(parse_chain_text, pdb_text, f"{sid_clean}.pdb", None, name)
+            return ch, dict(kind="gallery", db=g.id, id=sid_clean, label=sid_clean, chain=None)
+
+        if file is not None and file.filename:
+            data = await file.read(MAX_UPLOAD + 1)
+            if len(data) > MAX_UPLOAD:
+                raise HTTPException(413, "file is larger than 20 MB")
+            text, fname = _decode_upload(data, file.filename)
+            label, kind = file.filename, "file"
+        elif af_id.strip():
+            try:
+                text, fname, acc = await asyncio.to_thread(engine.fetch_alphafold, af_id)
+            except ValueError as e:
+                raise HTTPException(400, str(e))
+            except Exception:
+                raise HTTPException(400, f"could not fetch AlphaFold structure for {af_id.strip()}")
+            label, kind = f"AF-{acc}", "afdb"
+        elif pdb_id.strip():
+            try:
+                text, fname = await asyncio.to_thread(engine.fetch_pdb, pdb_id)
+            except ValueError as e:
+                raise HTTPException(400, str(e))
+            except Exception:
+                raise HTTPException(400, f"could not fetch {pdb_id.strip()} from RCSB")
+            label, kind = pdb_id.strip().upper(), "pdb"
+        else:
+            raise HTTPException(400, "provide a structure file, PDB ID, AlphaFold ID, or gallery domain ID")
+
+        try:
+            chains = await asyncio.to_thread(list_chains_from_text, text, fname)
+            if chain is None and len(chains) > 1:
+                chain = chains[0][0]
+            ch = await asyncio.to_thread(parse_chain_text, text, fname, chain, name)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        except Exception as e:
+            raise HTTPException(400, f"could not read structure: {e}")
+
+        return ch, dict(
+            kind=kind,
+            id=label,
+            label=label + (f" chain {chain}" if chain and len(chains) > 1 else ""),
+            chain=chain,
+            chains=[dict(id=c, n=n) for c, n in chains],
+        )
+
+    def shown(ch: ChainInput, src: dict) -> dict:
+        return dict(src, pdb=ch.pdb, L=len(ch.seq))
+
+    @app.get("/healthz")
+    def healthz():
+        return {"ok": True, "databases": list(engine.galleries.keys())}
+
+    @app.get("/api/info")
+    def info():
+        dbs = [
+            dict(
+                id=g.id,
+                label=g.label,
+                kind=g.kind,
+                description=g.description,
+                n_domains=g.n_alignable,
+                default_topk=g.default_topk,
+                has_sva=(g.sva is not None) and engine.has_tmalign and (not engine.vec3d) and (not engine.tm_fast1),
+            )
+            for g in engine.galleries.values()
+        ]
+        default_g = engine.get_gallery(None)
+        return dict(
+            engine="sw_fast_0p_mmap (int8 AVX2, zero-parameter)",
+            has_tmalign=engine.has_tmalign,
+            scoring_profile=dict(vec3d=engine.vec3d, tm_fast1=engine.tm_fast1),
+            max_residues=engine.max_residues,
+            threads=engine.threads,
+            default_db=default_g.id,
+            n_domains=default_g.n_alignable,
+            databases=dbs,
+            auth=bool(hashes),
+            rate_limit_rpm=rpm,
+        )
+
+    @app.post("/api/chains")
+    async def chains(
+        file: UploadFile | None = File(None),
+        pdb_id: str = Form(""),
+        af_id: str = Form(""),
+    ):
+        if file is not None and file.filename:
+            data = await file.read(MAX_UPLOAD + 1)
+            if len(data) > MAX_UPLOAD:
+                raise HTTPException(413, "file is larger than 20 MB")
+            text, fname = _decode_upload(data, file.filename)
+        elif af_id.strip():
+            try:
+                text, fname, _ = await asyncio.to_thread(engine.fetch_alphafold, af_id)
+            except Exception as e:
+                raise HTTPException(400, str(e))
+        elif pdb_id.strip():
+            try:
+                text, fname = await asyncio.to_thread(engine.fetch_pdb, pdb_id)
+            except Exception as e:
+                raise HTTPException(400, str(e))
+        else:
+            raise HTTPException(400, "no structure provided")
+        try:
+            cs = await asyncio.to_thread(list_chains_from_text, text, fname)
+            return dict(chains=[dict(id=c, n=n) for c, n in cs])
+        except Exception as e:
+            raise HTTPException(400, f"could not read structure: {e}")
+
+    @app.post("/api/search")
+    async def search(
+        file: UploadFile | None = File(None),
+        pdb_id: str = Form(""),
+        af_id: str = Form(""),
+        sid: str = Form(""),
+        db: str = Form(""),
+        chain: str = Form(""),
+        top: int = Form(50),
+        topk: int = Form(1000),
+        mode: str = Form("3d"),
+        exclude_self: bool = Form(True),
+    ):
+        try:
+            g = engine.get_gallery(db or None)
+        except KeyError as e:
+            raise HTTPException(400, str(e))
+        ch, src = await load_slot(file, pdb_id, af_id, sid, g.id, chain, "query")
+        top = max(1, min(int(top), 200))
+        topk = max(top, min(int(topk), 2000))
+        exclude = src["id"] if src.get("kind") == "gallery" and src.get("db") == g.id and exclude_self else None
+        try:
+            res = await asyncio.to_thread(engine.search, ch, g.id, top, topk, exclude, mode, False)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        res["query"].update(shown(ch, src))
+        return res
+
+    @app.post("/api/align")
+    async def align(
+        file_a: UploadFile | None = File(None),
+        pdb_id_a: str = Form(""),
+        af_id_a: str = Form(""),
+        sid_a: str = Form(""),
+        db_a: str = Form(""),
+        chain_a: str = Form(""),
+        file_b: UploadFile | None = File(None),
+        pdb_id_b: str = Form(""),
+        af_id_b: str = Form(""),
+        sid_b: str = Form(""),
+        db_b: str = Form(""),
+        chain_b: str = Form(""),
+        mode: str = Form("3d"),
+    ):
+        a, sa = await load_slot(file_a, pdb_id_a, af_id_a, sid_a, db_a, chain_a, "A")
+        b, sb = await load_slot(file_b, pdb_id_b, af_id_b, sid_b, db_b, chain_b, "B")
+        try:
+            res = await asyncio.to_thread(engine.align, a, b, mode, False)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        res["query"].update(shown(a, sa))
+        res["target"].update(shown(b, sb))
+        return res
+
+    @app.get("/api/structure/{db_id}/{sid}")
+    async def structure(db_id: str, sid: str):
+        if not _ID_SAFE.match(sid):
+            raise HTTPException(400, "invalid domain id")
+        try:
+            g = engine.get_gallery(db_id)
+            pdb = await asyncio.to_thread(g.structure_pdb, sid)
+            return PlainTextResponse(pdb)
+        except KeyError:
+            raise HTTPException(404, "unknown domain")
+
+    @app.get("/api/domains")
+    def domains(db: str = "", q: str = "", limit: int = 12):
+        try:
+            g = engine.get_gallery(db or None)
+        except KeyError as e:
+            raise HTTPException(400, str(e))
+        return g.search_domains(q, limit=min(max(1, limit), 50))
+
+    static_dir = Path(static_dir)
+    app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
+
+    @app.get("/style.css")
+    def root_css():
+        return FileResponse(static_dir / "style.css")
+
+    @app.get("/app.js")
+    def root_js():
+        return FileResponse(static_dir / "app.js")
+
+    @app.get("/")
+    def index():
+        return FileResponse(static_dir / "index.html")
+
+    return app
+
+
+def create_app_from_env() -> FastAPI:
+    here = Path(__file__).resolve().parent
+    cfg_path = Path(os.environ.get("ZEROP_DB_CONFIG", str(here / "databases.json")))
+    if not cfg_path.exists():
+        raise RuntimeError(f"Database config not found: {cfg_path}. Run webapp/build_meta.py or set ZEROP_DB_CONFIG.")
+    specs = json.loads(cfg_path.read_text())
+    binary = Path(os.environ.get("ZEROP_BINARY", str(here.parent / "bin" / "sw_fast_0p_mmap")))
+    if not binary.exists():
+        binary = here.parent / "bin" / "sw_fast_0p_mmap"
+    threads = int(os.environ.get("ZEROP_THREADS", str(min(os.cpu_count() or 4, 8))))
+    max_par = int(os.environ.get("ZEROP_MAX_PARALLEL", "2"))
+    # Default to paper scalar 2-pass TM/LDDT so SVA calibrated probabilities match published tables
+    vec3d = os.environ.get("ZEROP_VEC3D", "0").strip().lower() in ("1", "true", "yes")
+    tm_fast1 = os.environ.get("ZEROP_TM_FAST1", "0").strip().lower() in ("1", "true", "yes")
+    max_res = int(os.environ.get("ZEROP_MAX_RESIDUES", "2500"))
+    engine = FastZeroPEngine(
+        specs,
+        binary,
+        threads=threads,
+        max_parallel=max_par,
+        vec3d=vec3d,
+        tm_fast1=tm_fast1,
+        max_residues=max_res,
+    )
+    return create_app(engine, here / "static")
+
+
+# Lazy ASGI entrypoint for `uvicorn webapp.server:app`
+def __getattr__(name: str):
+    if name == "app":
+        return create_app_from_env()
+    raise AttributeError(name)

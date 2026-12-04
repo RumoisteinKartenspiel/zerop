@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>0p: Interactive Biophysics &amp; Geometry Explorer</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #f8fafc;
+    --surface-2: #f1f5f9;
+    --border: #e2e8f0;
+    --fg: #0f172a;
+    --muted: #475569;
+    --c1: #0072b2;
+    --c2: #009e73;
+    --c3: #d55e00;
+    --c4: #7c3aed;
+    --err: #dc2626;
+    --accent: #0f172a;
+    --accent-fg: #ffffff;
+  }
+  [data-theme="dark"] {
+    --bg: #0b1120;
+    --surface: #111827;
+    --surface-2: #1e293b;
+    --border: #334155;
+    --fg: #f1f5f9;
+    --muted: #94a3b8;
+    --c1: #38bdf8;
+    --c2: #34d399;
+    --c3: #fb923c;
+    --c4: #c084fc;
+    --err: #f87171;
+    --accent: #38bdf8;
+    --accent-fg: #0b1120;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1020px; margin: 0 auto; padding: 24px 18px 48px; }
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start;
+    gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 18px;
+  }
+  h1 { margin: 0; font-size: 1.35rem; letter-spacing: -0.01em; }
+  .sub { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; max-width: 720px; }
+  .btn {
+    border: 1px solid var(--border); background: var(--surface); color: var(--fg);
+    padding: 6px 12px; border-radius: 6px; font-size: 0.85rem; font-weight: 500; cursor: pointer;
+  }
+  .btn:hover { border-color: var(--c1); }
+  .btn.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  @media (min-width: 820px) {
+    .grid-2 { grid-template-columns: 1fr 1fr; }
+    .grid-5 { grid-template-columns: 3fr 2fr; }
+    .grid-5r { grid-template-columns: 2fr 3fr; }
+  }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px;
+  }
+  .card h2 { margin: 0 0 8px; font-size: 0.98rem; }
+  .card h3 { margin: 0 0 6px; font-size: 0.88rem; }
+  .muted { color: var(--muted); font-size: 0.86rem; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.84rem; }
+  .pill {
+    display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--surface-2);
+    border: 1px solid var(--border); font-size: 0.8rem; font-weight: 600;
+  }
+  .bar-bg { height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; transition: width 0.12s ease; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
+  .stat { background: var(--surface-2); border-radius: 6px; padding: 6px; text-align: center; }
+  svg { width: 100%; height: auto; display: block; }
+  footer { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.82rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>0p: Zero-Parameter Protein Structure Geometry Explorer</h1>
+      <p class="sub">
+        Interactive companion to <em>A zero-parameter biophysical model outperforms learned protein structural alignments</em>.
+        All equations and constants match <code>src/zerop/features.py</code> exactly.
+      </p>
+    </div>
+    <button class="btn" onclick="toggleTheme()" id="themeBtn">Dark mode</button>
+  </header>
+
+  <div class="tabs">
+    <button class="btn active" id="tb0" onclick="showTab(0)">1. Backbone Arrows (u₁–u₅) &amp; Virtual Centers</button>
+    <button class="btn" id="tb1" onclick="showTab(1)">2. K=1 Cliff vs. K=4 Gaussian Slider</button>
+    <button class="btn" id="tb2" onclick="showTab(2)">3. Mirror Chirality (χ₁, χ₂) &amp; 55D Expansion</button>
+    <button class="btn" id="tb3" onclick="showTab(3)">4. Random-Coil Polymer Null &amp; Pipeline</button>
+  </div>
+
+  <!-- PANEL 0 -->
+  <section class="panel active" id="p0">
+    <div class="grid grid-5">
+      <div class="card">
+        <h2>Two Jobs, Two Clean Views: Cα Vectors (top) &amp; Virtual-Center Ranking (bottom)</h2>
+        <svg viewBox="0 0 470 215">
+          <defs>
+            <marker id="m1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="var(--c1)"/></marker>
+            <marker id="m2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="var(--c2)"/></marker>
+            <marker id="m3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="var(--c3)"/></marker>
+            <marker id="m4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="var(--c4)"/></marker>
+          </defs>
+          <polygon points="48,166 120,114 192,164 120,202" fill="var(--c1)" fill-opacity="0.10" stroke="var(--c1)" stroke-opacity="0.32" stroke-dasharray="4,3"/>
+          <text x="120" y="192" text-anchor="middle" font-size="11" fill="var(--muted)">local backbone plane at i</text>
+
+          <line x1="48" y1="166" x2="111" y2="120" stroke="var(--c1)" stroke-width="3" marker-end="url(#m1)"/>
+          <line x1="129" y1="120" x2="184" y2="159" stroke="var(--c1)" stroke-width="3" marker-end="url(#m1)"/>
+
+          <line x1="120" y1="106" x2="120" y2="28" stroke="var(--c4)" stroke-width="2.5" stroke-dasharray="4,2" marker-end="url(#m4)"/>
+          <text x="132" y="34" font-size="12.5" font-weight="700" fill="var(--c4)">eₙ(i) = (u₁ × u₂)^</text>
+          <text x="132" y="50" font-size="11" fill="var(--muted)">unit normal (length = 1, "top face")</text>
+
+          <line x1="408" y1="42" x2="354" y2="102" stroke="var(--c2)" stroke-width="3" marker-end="url(#m2)"/>
+          <line x1="340" y1="120" x2="292" y2="178" stroke="var(--c2)" stroke-width="3" marker-end="url(#m2)"/>
+
+          <line x1="130" y1="114" x2="334" y2="112" stroke="var(--c3)" stroke-width="3.2" marker-end="url(#m3)"/>
+          <text x="234" y="102" text-anchor="middle" font-size="12" font-weight="700" fill="var(--c3)">u₅ = (Cαⱼ − Cαᵢ)^</text>
+          <text x="234" y="132" text-anchor="middle" font-size="11" fill="var(--muted)">Cα–Cα distance rᵢⱼ</text>
+
+          <circle cx="48" cy="166" r="5" fill="var(--c1)"/>
+          <circle cx="120" cy="114" r="7" fill="var(--c1)" stroke="var(--surface)" stroke-width="2"/>
+          <circle cx="192" cy="164" r="5" fill="var(--c1)"/>
+          <circle cx="408" cy="42" r="5" fill="var(--c2)"/>
+          <circle cx="347" cy="111" r="7" fill="var(--c2)" stroke="var(--surface)" stroke-width="2"/>
+          <circle cx="287" cy="184" r="5" fill="var(--c2)"/>
+
+          <text x="26" y="168" font-size="11" fill="var(--muted)">i−1</text>
+          <text x="76" y="106" font-size="12" font-weight="700" fill="var(--fg)">Cα(i)</text>
+          <text x="200" y="168" font-size="11" fill="var(--muted)">i+1</text>
+          <text x="70" y="135" font-size="12" font-weight="700" fill="var(--c1)">u₁</text>
+          <text x="162" y="136" font-size="12" font-weight="700" fill="var(--c1)">u₂</text>
+          <text x="415" y="46" font-size="11" fill="var(--muted)">j−1</text>
+          <text x="360" y="116" font-size="12" font-weight="700" fill="var(--fg)">Cα(j)</text>
+          <text x="264" y="196" font-size="11" fill="var(--muted)">j+1</text>
+          <text x="386" y="84" font-size="12" font-weight="700" fill="var(--c2)">u₃</text>
+          <text x="325" y="158" font-size="12" font-weight="700" fill="var(--c2)">u₄</text>
+        </svg>
+        <div style="background:var(--surface-2);border-radius:8px;padding:8px 12px;margin-top:10px">
+          <svg viewBox="0 0 450 48">
+            <circle cx="62" cy="24" r="7" fill="none" stroke="var(--c1)" stroke-width="2.5"/>
+            <text x="16" y="28" font-size="11.5" font-weight="700" fill="var(--c1)">vcᵢ</text>
+            <text x="62" y="44" text-anchor="middle" font-size="10" fill="var(--muted)">3.07 Å from Cα(i)</text>
+            <line x1="72" y1="24" x2="378" y2="24" stroke="var(--muted)" stroke-width="2"/>
+            <text x="225" y="16" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--fg)">d_vc: ranks K=4 non-adjacent partners (|j−i| ≥ 2) &amp; sets Gaussian weights</text>
+            <circle cx="388" cy="24" r="7" fill="none" stroke="var(--c2)" stroke-width="2.5"/>
+            <text x="404" y="28" font-size="11.5" font-weight="700" fill="var(--c2)">vcⱼ</text>
+            <text x="388" y="44" text-anchor="middle" font-size="10" fill="var(--muted)">3.07 Å from Cα(j)</text>
+          </svg>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Two Coordinate Conventions + 10D Swap</h2>
+        <p class="muted" style="margin-top:0">
+          <strong>Virtual centers (vc, 3.07 Å from Cα)</strong> select the 4 closest non-adjacent partners and set Gaussian weights <span class="mono">wₐ ∝ exp(−d_vc²/32)</span>.
+          <strong>Cα coordinates</strong> define <span class="mono">u₁–u₅</span>, <span class="mono">eₙ</span>, and distance <span class="mono">r = ‖Cαⱼ − Cαᵢ‖</span>.
+        </p>
+        <h3>Foldseek 3Di encoder layer-0 weight L2 norms (decoded from Foldseek)</h3>
+        <div id="fsWeights" style="display:flex;flex-direction:column;gap:5px;margin-top:6px;"></div>
+        <p class="muted" style="margin:8px 0 0;font-size:0.8rem">
+          Decoded layer-0 column weight L2 norms of Foldseek's 10→10→10→2 neural encoder (derived from Foldseek commit <code>d5b1d3d</code> <code>data/encoder_weights_3di.kerasify</code>; complementary to the input-scaled encoder sensitivity in Supplementary Table S1e) are largest on 1D self-bend (<span class="mono">u₁·u₂</span>, 3.01) and smallest among angular terms on inter-strand orientation (<span class="mono">u₁·u₃</span>, 0.54; among all 10 inputs, <span class="mono">log sep</span> is lowest at 0.39).
+          <code>0p</code> drops <span class="mono">u₁·u₂, u₁·u₅, u₃·u₅</span> and adds <span class="mono">|j−i|/L, χ₁, χ₂</span>.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- PANEL 1 -->
+  <section class="panel" id="p1">
+    <div class="card" style="margin-bottom:14px">
+      <div class="row" style="flex-wrap:wrap">
+        <label class="row" style="font-weight:600;font-size:0.9rem">
+          Thermal shift of Homolog relative to Query (in d_vc):
+          <input id="shiftSlider" type="range" min="-0.50" max="0.50" step="0.02" value="0.00" oninput="updateK()" style="width:200px" />
+        </label>
+        <span id="shiftLabel" class="pill mono">Homolog shift = 0.00 Å</span>
+      </div>
+    </div>
+    <div class="grid grid-5r">
+      <div class="card">
+        <h3>Illustrative β-sheet environment (Query fixed: d_vc = 4.60, 4.80 Å)</h3>
+        <svg viewBox="0 0 260 175">
+          <rect x="20" y="30" width="24" height="108" rx="6" fill="var(--c1)" fill-opacity="0.20" stroke="var(--c1)" stroke-width="2"/>
+          <text x="32" y="21" text-anchor="middle" font-size="11" font-weight="700" fill="var(--c1)">Left β (anti)</text>
+          <text id="dLeftTxt" x="32" y="154" text-anchor="middle" font-size="11" font-family="monospace" fill="var(--fg)">4.60 Å</text>
+
+          <rect x="216" y="30" width="24" height="108" rx="6" fill="var(--c3)" fill-opacity="0.20" stroke="var(--c3)" stroke-width="2"/>
+          <text x="228" y="21" text-anchor="middle" font-size="11" font-weight="700" fill="var(--c3)">Right β (par)</text>
+          <text id="dRightTxt" x="228" y="154" text-anchor="middle" font-size="11" font-family="monospace" fill="var(--fg)">4.80 Å</text>
+
+          <ellipse cx="130" cy="24" rx="38" ry="11" fill="var(--c2)" fill-opacity="0.18" stroke="var(--c2)" stroke-width="1.6"/>
+          <text x="130" y="28" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--c2)">Helix (5.5 Å)</text>
+          <ellipse cx="130" cy="148" rx="34" ry="10" fill="var(--c4)" fill-opacity="0.16" stroke="var(--c4)" stroke-width="1.4"/>
+          <text x="130" y="152" text-anchor="middle" font-size="10.5" fill="var(--c4)">Loop (6.4 Å)</text>
+
+          <circle cx="130" cy="84" r="10" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="2,2"/>
+          <line id="lnLeft" x1="130" y1="84" x2="44" y2="84" stroke="var(--c1)" stroke-width="2.5" stroke-dasharray="3,2"/>
+          <line id="lnRight" x1="130" y1="84" x2="216" y2="84" stroke="var(--c3)" stroke-width="2.5" stroke-dasharray="3,2"/>
+          <circle id="resDot" cx="130" cy="84" r="10" fill="var(--fg)"/>
+          <text id="resLbl" x="130" y="88" text-anchor="middle" font-size="12" font-weight="700" fill="var(--bg)">i</text>
+        </svg>
+        <p class="muted" style="text-align:center;margin:4px 0 0;font-size:0.8rem">Drag right past <span class="mono">+0.10 Å</span> to cross the K=1 cliff.</p>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="card">
+          <div class="row">
+            <h3>Foldseek (K = 1 hard nearest partner)</h3>
+            <span id="fsSim" class="pill mono">u₁·u₃ = −1.00 (Match)</span>
+          </div>
+          <p class="muted" style="margin:6px 0 8px">
+            Query picks <strong style="color:var(--c1)">Left β (antiparallel, u₁·u₃ ≈ −1)</strong>.
+            Homolog picks: <strong id="fsBadge" style="color:var(--c1)">Left β (antiparallel)</strong>.
+          </p>
+          <div class="bar-bg"><div id="fsBar" class="bar-fill" style="width:100%;background:var(--c2)"></div></div>
+        </div>
+
+        <div class="card">
+          <div class="row">
+            <h3>0p (K = 4 Gaussian weights, σ = 4.0 Å)</h3>
+            <span id="zpSim" class="pill mono" style="color:var(--c2)">Weight cosine: +1.000</span>
+          </div>
+          <div class="stat-grid mono">
+            <div class="stat"><div class="muted">Left β</div><div id="zpPct0" style="color:var(--c1);font-weight:700">0.33</div></div>
+            <div class="stat"><div class="muted">Right β</div><div id="zpPct1" style="color:var(--c3);font-weight:700">0.31</div></div>
+            <div class="stat"><div class="muted">Helix</div><div id="zpPct2" style="color:var(--c2);font-weight:700">0.23</div></div>
+            <div class="stat"><div class="muted">Loop</div><div id="zpPct3" style="color:var(--c4);font-weight:700">0.13</div></div>
+          </div>
+          <div class="bar-bg" style="margin-top:10px"><div id="zpBar" class="bar-fill" style="width:100%;background:var(--c2)"></div></div>
+          <p class="muted" style="margin:8px 0 0;font-size:0.8rem">
+            Illustrative 4-neighbor cosine stays smooth (&gt;0.96 even at +0.50 Å). In the 77D exhaustive 1D Gotoh alignment ablation (Table S1a), K=4 vs K=1 raises SCOPe40 Superfamily ROC5 by <strong>+12.4 pp</strong> and CATH Homology by <strong>+9.3 pp</strong>.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PANEL 2 -->
+  <section class="panel" id="p2">
+    <div class="card" style="margin-bottom:14px">
+      <div class="row" style="flex-wrap:wrap">
+        <span id="mirrorState" style="font-weight:600">Current hand: Right-handed crossover (native motif)</span>
+        <button class="btn active" onclick="toggleMirror()">Reflect in Mirror (↔)</button>
+      </div>
+    </div>
+    <div class="grid grid-2">
+      <div class="card">
+        <h3>χ₁ = (u₁ × u₃) · u₅: Inter-Segment Packing Torque</h3>
+        <svg viewBox="0 0 280 135">
+          <g id="c1Back">
+            <line x1="65" y1="102" x2="210" y2="30" stroke="var(--c2)" stroke-width="6.5" stroke-linecap="round" opacity="0.65"/>
+            <text x="214" y="29" font-size="11.5" font-weight="700" fill="var(--c2)">u₃ (back)</text>
+          </g>
+          <g id="c1Front">
+            <line x1="65" y1="30" x2="210" y2="102" stroke="var(--c1)" stroke-width="6.5" stroke-linecap="round"/>
+            <text x="214" y="108" font-size="11.5" font-weight="700" fill="var(--c1)">u₁ (front)</text>
+          </g>
+          <text id="c1Angle" x="140" y="128" text-anchor="middle" font-size="11.5" fill="var(--muted)">+30° right-handed crossing</text>
+        </svg>
+        <div class="grid grid-2" style="margin-top:8px;gap:8px">
+          <div class="stat mono"><div class="muted">Fixed-partner u₁·u₃</div><strong>+0.87 (invariant)</strong></div>
+          <div class="stat mono"><div class="muted">0p χ₁</div><strong id="c1Val" style="color:var(--c3)">+0.50 (flips!)</strong></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>χ₂ = eₙ(i) · u₅: Top vs. Bottom Sheet Face</h3>
+        <svg viewBox="0 0 280 135">
+          <polygon points="35,74 140,52 245,74 140,96" fill="var(--c1)" fill-opacity="0.16" stroke="var(--c1)" stroke-width="1.8"/>
+          <text x="200" y="92" font-size="11" fill="var(--c1)">backbone plane</text>
+          <line x1="140" y1="74" x2="140" y2="18" stroke="var(--c4)" stroke-width="2.5" stroke-dasharray="3,2"/>
+          <text x="148" y="22" font-size="11.5" font-weight="700" fill="var(--c4)">eₙ (top)</text>
+          <line id="c2Line" x1="140" y1="74" x2="190" y2="28" stroke="var(--c3)" stroke-width="2.5"/>
+          <circle id="c2Dot" cx="190" cy="28" r="7" fill="var(--c3)"/>
+          <text id="c2Lbl" x="202" y="32" font-size="11.5" font-weight="700" fill="var(--c3)">partner j (top)</text>
+        </svg>
+        <div class="grid grid-2" style="margin-top:8px;gap:8px">
+          <div class="stat mono"><div class="muted">Fixed-partner Cα dist r</div><strong>5.20 Å (invariant)</strong></div>
+          <div class="stat mono"><div class="muted">0p χ₂</div><strong id="c2Val" style="color:var(--c4)">+0.82 (flips!)</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h3>Truncated Second-Order Expansion (10D → 55D) vs. Foldseek Bottleneck (10D → 2D → 20 Letters)</h3>
+      <p class="muted" style="margin:0">
+        For a fixed partner, Foldseek's 10 inputs are mirror-invariant and get compressed through <span class="mono">Dense(10→10→10→2)</span> into 20 letters.
+        <code>0p</code> moves in the opposite direction: it standardizes each partner's 10 primitives <span class="mono">ẑₐ</span> against the polymer null, computes all <strong>45 off-diagonal pairwise products</strong> <span class="mono">ẑₐ,ᵣ ẑₐ,c</span> <em>per neighbor before averaging</em> (dropping the 10 sign-erasing squares <span class="mono">zᵣ²</span>), balances blocks as <span class="mono">[μ̃/√10, Q̃/√45]</span>, and L₂-normalizes onto <span class="mono">S⁵⁴</span>.
+      </p>
+    </div>
+  </section>
+
+  <!-- PANEL 3 -->
+  <section class="panel" id="p3">
+    <div class="grid grid-2">
+      <div class="card">
+        <h3>Why Per-Neighbor Products Keep Contacts Separate</h3>
+        <div class="grid grid-2" style="gap:10px;margin:8px 0">
+          <div class="stat" style="text-align:left;padding:10px">
+            <strong style="color:var(--c1)">Protein A</strong>
+            <div class="muted">P1: short (−) &amp; parallel (+)</div>
+            <div class="muted">P2: long (+) &amp; antiparallel (−)</div>
+            <div class="mono" style="margin-top:6px">Linear mean: 0.0, 0.0<br/><span style="color:var(--c1)"><strong>Avg(sep×ori) = −1.0</strong></span></div>
+          </div>
+          <div class="stat" style="text-align:left;padding:10px">
+            <strong style="color:var(--c3)">Protein B</strong>
+            <div class="muted">P1: short (−) &amp; antiparallel (−)</div>
+            <div class="muted">P2: long (+) &amp; parallel (+)</div>
+            <div class="mono" style="margin-top:6px">Linear mean: 0.0, 0.0<br/><span style="color:var(--c3)"><strong>Avg(sep×ori) = +1.0</strong></span></div>
+          </div>
+        </div>
+        <p class="muted" style="margin:0">
+          Averaging linear primitives erases which neighbor carried which angle. Multiplying per neighbor before averaging preserves contact conjunctions (in the 77D vs. 11D exhaustive ablation, dropping all quadratic terms costs 7.2 pp unsuperposed 1D Superfamily ROC5 and 9.3 pp Stage-1 Superfamily ROC5).
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>Analytical 3D Random-Coil Null &amp; Domain-Boundary Scoring</h3>
+        <ul class="muted" style="margin:6px 0 8px;padding-left:18px">
+          <li><strong>Angles:</strong> tetrahedral bend μ=1/3, σ=1/(2√3); isotropic cosines μ=0, σ=1/√3; χ₁ σ=√2/3.</li>
+          <li><strong>Distance:</strong> truncated χ₃ on r ∈ [3.8, 20] Å (μ = 7.15 Å, σ = 2.30 Å).</li>
+          <li><strong>Separation:</strong> Jacobson-Stockmayer loop closure <span class="mono">P₀(Δ|L) ∝ (L−Δ)Δ⁻³/²</span>.</li>
+        </ul>
+        <p class="muted" style="margin:0">
+          Centering on an unfolded coil (rather than folded PDBs, ~60% α/β) keeps helices and sheets far from 0 (+3.4 to +4.6 pp exhaustive remote Fold/Topology ROC5) and pushes unrelated-residue cosines toward 0, so scores sit near the fixed <strong>−22</strong> Smith-Waterman offset, cutting bleed by 39% vs. uncentered features (11.6% vs. 18.9%; Foldseek remains lower at 4.9-5.3%).
+        </p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h3>End-to-End Zero-Parameter Pipeline</h3>
+      <p class="mono" style="margin:0;color:var(--fg)">
+        N, Cα, C backbone → 55D per-residue on S⁵⁴ (0 params) → 512D per-chain Stage-1 prefilter (FAISS / conformal recall control) → Gotoh SW (55·cos − 22 + optional w_AA·BLOSUM62, gaps 21.0/2.1) → optional 3D rescore (√(LDDT·TM)) → optional Venn–Abers calibrated probabilities
+      </p>
+    </div>
+  </section>
+
+  <footer>
+    Standalone zero-dependency HTML companion for <code>zerop</code>. Open locally or host via GitHub Pages.
+  </footer>
+</div>
+
+<script>
+const fsData = [
+  ["u₁·u₂ (self bend)", 3.007, false],
+  ["u₁·u₅ (Cα-cone i→j)", 1.109, false],
+  ["u₃·u₄ (partner bend)", 1.041, true],
+  ["u₁·u₄ (cross cosine)", 0.888, true],
+  ["u₂·u₃ (cross cosine)", 0.765, true],
+  ["u₃·u₅ (Cα-cone j→i)", 0.723, false],
+  ["sep₄ (clipped sep)", 0.685, true],
+  ["r (Cα–Cα distance)", 0.633, true],
+  ["u₁·u₃ (parallel/anti)", 0.541, true],
+  ["log sep", 0.394, true],
+];
+const fwEl = document.getElementById("fsWeights");
+fsData.forEach(([name, val, kept]) => {
+  const row = document.createElement("div");
+  row.style.cssText = "display:grid;grid-template-columns:150px 1fr 48px;align-items:center;gap:8px;font-size:0.78rem;";
+  row.innerHTML = `<span class="mono" style="color:${kept ? 'var(--fg)' : 'var(--c3)'}">${name}</span>
+    <div class="bar-bg"><div class="bar-fill" style="width:${(val/3.1*100).toFixed(1)}%;background:${kept ? 'var(--c1)' : 'var(--c3)'}"></div></div>
+    <span class="mono" style="text-align:right;color:${kept ? 'var(--muted)' : 'var(--c3)'}">${val.toFixed(2)}</span>`;
+  fwEl.appendChild(row);
+});
+
+let mirrored = false;
+function showTab(i) {
+  for (let k = 0; k < 4; k++) {
+    document.getElementById("p" + k).classList.toggle("active", k === i);
+    document.getElementById("tb" + k).classList.toggle("active", k === i);
+  }
+}
+function toggleTheme() {
+  const dark = document.documentElement.getAttribute("data-theme") === "dark";
+  document.documentElement.setAttribute("data-theme", dark ? "light" : "dark");
+  document.getElementById("themeBtn").textContent = dark ? "Dark mode" : "Light mode";
+}
+function updateK() {
+  const dx = parseFloat(document.getElementById("shiftSlider").value);
+  const dL = 4.60 + dx, dR = 4.80 - dx, dH = 5.50, dP = 6.40;
+  document.getElementById("shiftLabel").textContent = `Homolog shift = ${dx >= 0 ? '+' : ''}${dx.toFixed(2)} Å`;
+  document.getElementById("dLeftTxt").textContent = `${dL.toFixed(2)} Å`;
+  document.getElementById("dRightTxt").textContent = `${dR.toFixed(2)} Å`;
+  const cx = 130 + dx * 44;
+  document.getElementById("resDot").setAttribute("cx", cx);
+  document.getElementById("resLbl").setAttribute("x", cx);
+  document.getElementById("lnLeft").setAttribute("x1", cx);
+  document.getElementById("lnRight").setAttribute("x1", cx);
+
+  const leftWins = dL <= dR;
+  const fsSim = document.getElementById("fsSim");
+  const fsBadge = document.getElementById("fsBadge");
+  const fsBar = document.getElementById("fsBar");
+  if (leftWins) {
+    fsSim.textContent = "u₁·u₃ = −1.00 (Matches Query)";
+    fsSim.style.color = "var(--c2)";
+    fsBadge.textContent = "Left β (antiparallel)";
+    fsBadge.style.color = "var(--c1)";
+    fsBar.style.width = "100%";
+    fsBar.style.background = "var(--c2)";
+  } else {
+    fsSim.textContent = "FLIP! u₁·u₃: −1 → +1 (MISMATCH)";
+    fsSim.style.color = "var(--err)";
+    fsBadge.textContent = "Right β (parallel, opposite orientation!)";
+    fsBadge.style.color = "var(--err)";
+    fsBar.style.width = "8%";
+    fsBar.style.background = "var(--err)";
+  }
+  const normW = arr => { const r = arr.map(d => Math.exp(-(d*d)/32)); const s = r.reduce((a,b)=>a+b,0); return r.map(v=>v/s); };
+  const qW = normW([4.60, 4.80, 5.50, 6.40]);
+  const hW = normW([dL, dR, dH, dP]);
+  const cos = qW.reduce((a,v,i)=>a+v*hW[i],0) / Math.sqrt(qW.reduce((a,v)=>a+v*v,0)*hW.reduce((a,v)=>a+v*v,0));
+  hW.forEach((w,i)=>document.getElementById("zpPct"+i).textContent = w.toFixed(2));
+  document.getElementById("zpSim").textContent = `Weight cosine: +${cos.toFixed(3)} (smooth)`;
+  document.getElementById("zpBar").style.width = (cos*100).toFixed(1) + "%";
+}
+function toggleMirror() {
+  mirrored = !mirrored;
+  document.getElementById("mirrorState").textContent = mirrored
+    ? "Current hand: Left-handed MIRROR image"
+    : "Current hand: Right-handed crossover (native motif)";
+  const b = document.getElementById("c1Back"), f = document.getElementById("c1Front");
+  if (mirrored) {
+    b.querySelector("line").setAttribute("y1", "30"); b.querySelector("line").setAttribute("y2", "102"); b.querySelector("text").setAttribute("y", "108");
+    f.querySelector("line").setAttribute("y1", "102"); f.querySelector("line").setAttribute("y2", "30"); f.querySelector("text").setAttribute("y", "29");
+    document.getElementById("c1Angle").textContent = "−30° left-handed crossing (mirror image)";
+    document.getElementById("c1Val").textContent = "−0.50 (flipped!)";
+    document.getElementById("c2Line").setAttribute("y2", "118"); document.getElementById("c2Dot").setAttribute("cy", "118");
+    document.getElementById("c2Lbl").setAttribute("y", "122"); document.getElementById("c2Lbl").textContent = "partner j (bottom)";
+    document.getElementById("c2Val").textContent = "−0.82 (flipped!)";
+  } else {
+    b.querySelector("line").setAttribute("y1", "102"); b.querySelector("line").setAttribute("y2", "30"); b.querySelector("text").setAttribute("y", "29");
+    f.querySelector("line").setAttribute("y1", "30"); f.querySelector("line").setAttribute("y2", "102"); f.querySelector("text").setAttribute("y", "108");
+    document.getElementById("c1Angle").textContent = "+30° right-handed crossing";
+    document.getElementById("c1Val").textContent = "+0.50 (flips!)";
+    document.getElementById("c2Line").setAttribute("y2", "28"); document.getElementById("c2Dot").setAttribute("cy", "28");
+    document.getElementById("c2Lbl").setAttribute("y", "32"); document.getElementById("c2Lbl").textContent = "partner j (top)";
+    document.getElementById("c2Val").textContent = "+0.82 (flips!)";
+  }
+}
+updateK();
+</script>
+</body>
+</html>

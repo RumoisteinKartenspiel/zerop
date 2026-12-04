@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zerop"
+version = "0.1.0"
+description = "Zero-parameter protein structure search: 55D polymer-null descriptors, 512D Stage-1 vectors, SIMD Smith-Waterman."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Ron Boger" }]
+requires-python = ">=3.9"
+dependencies = ["numpy>=1.22"]
+
+[project.optional-dependencies]
+faiss = ["faiss-cpu>=1.16"]
+cif = ["gemmi>=0.6"]
+multimer = ["scipy>=1.8"]
+test = ["pytest>=7"]
+all = ["faiss-cpu>=1.16", "gemmi>=0.6", "scipy>=1.8", "pytest>=7"]
+
+[project.scripts]
+zerop = "zerop.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"zerop.data" = ["*.npy", "sva/*.csv"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

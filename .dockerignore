@@ -1,0 +1,16 @@
+.git/
+.venv/
+.pytest_cache/
+build/
+build_*/
+bin/
+benchmarks/
+tests/
+docs/
+webapp/data_local/
+**/__pycache__/
+*.pyc
+**/.env
+**/.env.*
+PACKAGING_NOTES.md
+*.log
