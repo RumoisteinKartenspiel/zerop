@@ -1,0 +1,313 @@
+"""Remote-database proxy in webapp/server.py, tested against a mock upstream over real HTTP.
+
+Local searches run on a mini gallery built from tests/data/*.ent, so the test needs the
+sw_fast_0p_mmap binary ($ZEROP_BINARY, build_tm/bin/ or bin/). Set ZEROP_TEST_DB_CONFIG to a
+real databases.json (SCOPe40 / CATH S40) to also check full-size local searches.
+"""
+from __future__ import annotations
+
+import json
+import os
+import socket
+import subprocess
+import threading
+import time
+from pathlib import Path
+
+import pytest
+
+fastapi = pytest.importorskip("fastapi")
+pytest.importorskip("httpx")  # needed by fastapi.testclient
+uvicorn = pytest.importorskip("uvicorn")
+
+from fastapi import FastAPI, Request  # noqa: E402
+from fastapi.responses import JSONResponse, PlainTextResponse  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+
+from zerop import io as zio  # noqa: E402
+from zerop.search import featurize_files  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA = Path(__file__).resolve().parent / "data"
+PDBS = sorted(DATA.glob("*.ent"))
+TOKEN = "test-remote-token-123"
+
+
+def _find_binary() -> Path | None:
+    for cand in (os.environ.get("ZEROP_BINARY"), ROOT / "build_tm" / "bin" / "sw_fast_0p_mmap",
+                 ROOT / "bin" / "sw_fast_0p_mmap"):
+        if cand and Path(cand).is_file():
+            return Path(cand)
+    return None
+
+
+BINARY = _find_binary()
+pytestmark = pytest.mark.skipif(BINARY is None, reason="sw_fast_0p_mmap not built")
+
+
+# --------------------------------------------------------------------------- mock upstream
+class Upstream:
+    def __init__(self):
+        self.calls: list[dict] = []
+        self.mode = "ok"            # ok | unauthorized | slow | block | bad_json
+        self.release = threading.Event()
+        self.entered = threading.Event()
+        app = FastAPI()
+
+        def auth_ok(request: Request) -> bool:
+            return request.headers.get("authorization") == f"Bearer {TOKEN}"
+
+        @app.post("/api/search")
+        async def search(request: Request):
+            body = await request.json()
+            self.calls.append(dict(path="/api/search", auth=request.headers.get("authorization"), body=body))
+            if self.mode == "unauthorized" or not auth_ok(request):
+                return JSONResponse({"detail": "bad token"}, status_code=401)
+            if self.mode == "slow":
+                await _asleep(3.0)
+            if self.mode == "block":
+                self.entered.set()
+                while not self.release.is_set():
+                    await _asleep(0.02)
+            if self.mode == "bad_json":
+                return PlainTextResponse("not json")
+            return {
+                "db": body["db"],
+                "db_label": "upstream label",
+                "db_kind": "afdb",
+                "hits": [{
+                    "rank": 1, "sid": "AF-P00001-F1", "L": 120, "score": 42.0, "lddt": 0.8,
+                    "approx_tm": 0.7, "aligned": 100, "identity": 0.3, "path": [[0, 0], [1, 1]],
+                    "aln": {"q": "AA", "m": "||", "t": "AA"}, "superposition": None,
+                    "sccs": "", "pdb": "", "region": "", "cl": "", "fold": "", "superfamily": "",
+                    "family": "", "protein": "AF-P00001-F1", "species": "",
+                }],
+                "searched": 2026453,
+                "stage1_topk": body["topk"],
+                "mode": body["mode"],
+                "scoring_profile": {"vec3d": False, "tm_fast1": False, "sva_applied": False},
+                "seconds": 0.1,
+                "timing_ms": {"featurize": 1.0, "stage1": 1.0, "stage2": 1.0, "kernel": 1.0, "total": 3.0},
+                "query": {"L": 5, "seq": "AAAAA", "labels": ["1"]},
+            }
+
+        @app.get("/api/structure/{db}/{sid}")
+        def structure(db: str, sid: str, request: Request):
+            self.calls.append(dict(path=f"/api/structure/{db}/{sid}", auth=request.headers.get("authorization")))
+            if not auth_ok(request):
+                return JSONResponse({"detail": "bad token"}, status_code=401)
+            if sid == "missing":
+                return JSONResponse({"detail": "unknown domain"}, status_code=404)
+            return PlainTextResponse(PDBS[0].read_text())
+
+        @app.get("/api/domains")
+        def domains(db: str, q: str, limit: int, request: Request):
+            self.calls.append(dict(path="/api/domains", auth=request.headers.get("authorization"), q=q, db=db))
+            if not auth_ok(request):
+                return JSONResponse({"detail": "bad token"}, status_code=401)
+            return [{"sid": f"AF-{q.upper()}-F1", "sccs": "", "protein": "x", "L": 99}]
+
+        self.app = app
+        sock = socket.socket()
+        sock.bind(("127.0.0.1", 0))
+        self.port = sock.getsockname()[1]
+        sock.close()
+        self.server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=self.port, log_level="warning"))
+        self.thread = threading.Thread(target=self.server.run, daemon=True)
+        self.thread.start()
+        for _ in range(200):
+            if self.server.started:
+                break
+            time.sleep(0.025)
+        assert self.server.started
+
+    @property
+    def url(self) -> str:
+        return f"http://127.0.0.1:{self.port}"
+
+    def stop(self):
+        self.release.set()
+        self.server.should_exit = True
+        self.thread.join(timeout=5)
+
+
+async def _asleep(s: float):
+    import asyncio
+    await asyncio.sleep(s)
+
+
+# --------------------------------------------------------------------------- fixtures
+@pytest.fixture(scope="module")
+def mini_db(tmp_path_factory) -> Path:
+    td = tmp_path_factory.mktemp("minidb")
+    entries = featurize_files(PDBS, workers=1)
+    raw = zio.write_set(td / "src", entries, require_tier0=True)
+    prefix = td / "mini"
+    subprocess.run([str(BINARY), "createdb", str(raw["coords"]), str(raw["feat"]), str(raw["tier0"]), str(prefix)],
+                   check=True, capture_output=True)
+    return prefix
+
+
+@pytest.fixture(scope="module")
+def upstream():
+    u = Upstream()
+    yield u
+    u.stop()
+
+
+def _make_client(mini_db: Path, upstream: Upstream, *, timeout: float = 30, max_parallel: int = 2,
+                 remote_url: str | None = None) -> TestClient:
+    from webapp.engine import FastZeroPEngine
+    from webapp.server import create_app
+
+    specs = [
+        dict(id="mini", label="Mini (5)", kind="scope", default=True, prefix=str(mini_db), default_topk=5),
+        dict(id="remote_db", label="Remote DB (2.0M)", kind="afdb", remote_url=remote_url or upstream.url,
+             remote_token_env="ZEROP_TEST_REMOTE_TOKEN", remote_db="upstream_db", n_domains=2026453,
+             remote_timeout_s=timeout),
+    ]
+    engine = FastZeroPEngine(specs, BINARY, threads=2, max_parallel=max_parallel)
+    return TestClient(create_app(engine, ROOT / "webapp" / "static"))
+
+
+@pytest.fixture()
+def client(mini_db, upstream, monkeypatch):
+    monkeypatch.setenv("ZEROP_TEST_REMOTE_TOKEN", TOKEN)
+    monkeypatch.setenv("ZEROP_RATE_LIMIT_RPM", "0")
+    upstream.mode = "ok"
+    upstream.calls.clear()
+    return _make_client(mini_db, upstream)
+
+
+def _upload(path: Path):
+    return {"file": (path.name, path.read_bytes(), "chemical/x-pdb")}
+
+
+# --------------------------------------------------------------------------- tests
+def test_info_and_databases_list_remote(client):
+    info = client.get("/api/info").json()
+    by_id = {d["id"]: d for d in info["databases"]}
+    assert by_id["mini"]["backend"] == "local"
+    assert by_id["remote_db"]["backend"] == "remote"
+    assert by_id["remote_db"]["n_domains"] == 2026453
+    assert by_id["remote_db"]["label"] == "Remote DB (2.0M)"
+    assert info["default_db"] == "mini"
+    dbs = client.get("/api/databases").json()
+    assert [d["id"] for d in dbs["databases"]] == ["mini", "remote_db"]
+    assert "remote_url" not in json.dumps(dbs) and "upstream_db" not in json.dumps(dbs)
+    assert client.get("/healthz").json()["databases"] == ["mini", "remote_db"]
+
+
+def test_remote_search_is_forwarded(client, upstream):
+    r = client.post("/api/search", files=_upload(PDBS[0]), data=dict(db="remote_db", top="500", topk="5", mode="3d"))
+    assert r.status_code == 200, r.text
+    res = r.json()
+    call = upstream.calls[-1]
+    assert call["auth"] == f"Bearer {TOKEN}"
+    body = call["body"]
+    assert body["db"] == "upstream_db"
+    assert body["top"] == 200 and body["topk"] == 200          # same clamping as local search
+    assert body["mode"] == "3d" and body["exclude"] is None
+    assert "ATOM" in body["query"]["pdb"] and body["query"]["name"] == "query"
+    # Response presented under the local id/label so /api/structure/{db}/... routes back here
+    assert res["db"] == "remote_db" and res["db_label"] == "Remote DB (2.0M)" and res["db_kind"] == "afdb"
+    assert res["hits"][0]["sid"] == "AF-P00001-F1"
+    assert res["query"]["kind"] == "file" and res["query"]["pdb"].count("ATOM") > 10
+    assert res["query"]["L"] > 50
+
+
+def test_local_search_still_works(client, upstream):
+    r = client.post("/api/search", files=_upload(PDBS[0]), data=dict(db="mini", top="5", topk="5"))
+    assert r.status_code == 200, r.text
+    res = r.json()
+    assert res["db"] == "mini" and res["hits"]
+    assert res["hits"][0]["sid"] == PDBS[0].stem         # self-hit ranks first
+    assert all(c["path"] != "/api/search" for c in upstream.calls)
+    # gallery-id query against local db excludes self
+    r = client.post("/api/search", data=dict(db="mini", sid=PDBS[0].stem, top="5", topk="5"))
+    assert r.status_code == 200
+    assert PDBS[0].stem not in [h["sid"] for h in r.json()["hits"]]
+    # default db (no db field) is the local one
+    r = client.post("/api/search", files=_upload(PDBS[1]), data=dict(top="3", topk="5"))
+    assert r.status_code == 200 and r.json()["db"] == "mini"
+
+
+def test_remote_structure_domains_and_gallery_query(client, upstream):
+    r = client.get("/api/structure/remote_db/AF-P00001-F1")
+    assert r.status_code == 200 and "ATOM" in r.text
+    assert upstream.calls[-1]["path"] == "/api/structure/upstream_db/AF-P00001-F1"
+    assert client.get("/api/structure/remote_db/missing").status_code == 404
+    assert client.get("/api/structure/remote_db/..%2Fetc").status_code in (400, 404)
+    d = client.get("/api/domains", params=dict(db="remote_db", q="p001")).json()
+    assert d[0]["sid"] == "AF-P001-F1" and upstream.calls[-1]["db"] == "upstream_db"
+    # gallery-id query on the remote db: structure fetched from upstream, self excluded upstream
+    r = client.post("/api/search", data=dict(db="remote_db", sid="AF-P00001-F1"))
+    assert r.status_code == 200, r.text
+    assert upstream.calls[-1]["body"]["exclude"] == "AF-P00001-F1"
+    assert r.json()["query"]["kind"] == "gallery"
+
+
+def test_remote_errors_are_mapped(mini_db, upstream, monkeypatch, client):
+    upstream.mode = "unauthorized"
+    r = client.post("/api/search", files=_upload(PDBS[0]), data=dict(db="remote_db"))
+    assert r.status_code == 502 and "credentials" in r.json()["detail"]
+    upstream.mode = "bad_json"
+    r = client.post("/api/search", files=_upload(PDBS[0]), data=dict(db="remote_db"))
+    assert r.status_code == 502
+    upstream.mode = "slow"
+    c = _make_client(mini_db, upstream, timeout=0.5)
+    r = c.post("/api/search", files=_upload(PDBS[0]), data=dict(db="remote_db"))
+    assert r.status_code == 504
+    upstream.mode = "ok"
+    c = _make_client(mini_db, upstream, remote_url="http://127.0.0.1:9")    # nothing listens on port 9
+    r = c.post("/api/search", files=_upload(PDBS[0]), data=dict(db="remote_db"))
+    assert r.status_code == 502 and "unreachable" in r.json()["detail"]
+    monkeypatch.delenv("ZEROP_TEST_REMOTE_TOKEN")
+    r = client.post("/api/search", files=_upload(PDBS[0]), data=dict(db="remote_db"))
+    assert r.status_code == 503 and "not configured" in r.json()["detail"]
+    # local search unaffected by a broken remote
+    r = client.post("/api/search", files=_upload(PDBS[0]), data=dict(db="mini", top="3", topk="5"))
+    assert r.status_code == 200
+
+
+def test_slow_remote_does_not_hold_local_slot(mini_db, upstream, monkeypatch):
+    monkeypatch.setenv("ZEROP_TEST_REMOTE_TOKEN", TOKEN)
+    monkeypatch.setenv("ZEROP_RATE_LIMIT_RPM", "0")
+    c = _make_client(mini_db, upstream, max_parallel=1)
+    upstream.mode = "block"
+    upstream.entered.clear()
+    upstream.release.clear()
+    out = {}
+    t = threading.Thread(target=lambda: out.update(
+        r=c.post("/api/search", files=_upload(PDBS[0]), data=dict(db="remote_db"))))
+    t.start()
+    try:
+        assert upstream.entered.wait(30)
+        r = c.post("/api/search", files=_upload(PDBS[1]), data=dict(db="mini", top="3", topk="5"))
+        assert r.status_code == 200, r.text
+    finally:
+        upstream.release.set()
+        t.join(30)
+        upstream.mode = "ok"
+    assert out["r"].status_code == 200
+
+
+@pytest.mark.skipif(not os.environ.get("ZEROP_TEST_DB_CONFIG"), reason="set ZEROP_TEST_DB_CONFIG for full-size DBs")
+def test_full_size_local_dbs_with_remote_entry(upstream, monkeypatch):
+    from webapp.engine import FastZeroPEngine
+    from webapp.server import create_app
+
+    monkeypatch.setenv("ZEROP_TEST_REMOTE_TOKEN", TOKEN)
+    monkeypatch.setenv("ZEROP_RATE_LIMIT_RPM", "0")
+    upstream.mode = "ok"
+    specs = json.loads(Path(os.environ["ZEROP_TEST_DB_CONFIG"]).read_text())
+    specs.append(dict(id="remote_db", label="Remote", kind="afdb", remote_url=upstream.url,
+                      remote_token_env="ZEROP_TEST_REMOTE_TOKEN", n_domains=1))
+    c = TestClient(create_app(FastZeroPEngine(specs, BINARY, threads=4), ROOT / "webapp" / "static"))
+    for spec in specs[:-1]:
+        r = c.post("/api/search", files=_upload(PDBS[0]), data=dict(db=spec["id"], top="10"))
+        assert r.status_code == 200, r.text
+        res = r.json()
+        assert res["db"] == spec["id"] and len(res["hits"]) == 10 and res["mode"] == "3d"
+    r = c.post("/api/search", files=_upload(PDBS[0]), data=dict(db="remote_db"))
+    assert r.status_code == 200 and r.json()["db"] == "remote_db"

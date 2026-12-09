@@ -29,6 +29,7 @@ from starlette.formparsers import MultiPartException
 from .engine import (
     ChainInput,
     FastZeroPEngine,
+    RemoteError,
     list_chains_from_text,
     parse_chain_text,
 )
@@ -218,6 +219,26 @@ class BodyLimitMiddleware:
             await resp(scope, receive, send)
 
 
+class _SlotToken:
+    """Release-once wrapper around a held engine slot."""
+
+    def __init__(self, sem: threading.BoundedSemaphore):
+        self._sem = sem
+        self._held = True
+
+    def release(self) -> None:
+        if self._held:
+            self._held = False
+            self._sem.release()
+
+
+def _release_local_slot(request: Request) -> None:
+    """Free the local CPU slot while waiting on a remote backend, so remote latency cannot starve local searches."""
+    tok = request.scope.get("state", {}).get("zerop_slot")
+    if tok is not None:
+        tok.release()
+
+
 class GuardMiddleware:
     """Pure ASGI auth, per-IP rate limiting, and pre-parse upload slot admission."""
 
@@ -277,10 +298,12 @@ class GuardMiddleware:
                 resp = JSONResponse({"detail": "server busy; please retry shortly"}, status_code=503)
                 await resp(scope, receive, send)
                 return
+            # Handlers that forward to a remote backend release the local slot early (see _release_local_slot)
+            scope.setdefault("state", {})["zerop_slot"] = _SlotToken(self.engine.slots)
             try:
                 await self.app(scope, receive, send)
             finally:
-                self.engine.slots.release()
+                scope["state"]["zerop_slot"].release()
             return
         await self.app(scope, receive, send)
 
@@ -332,6 +355,19 @@ def create_app(engine: FastZeroPEngine, static_dir: str | Path) -> FastAPI:
         name: str,
     ) -> tuple[ChainInput, dict]:
         chain = chain.strip() or None
+        rdb = engine.get_remote(db_id)
+        if sid.strip() and rdb is not None:
+            sid_clean = sid.strip()
+            if not _ID_SAFE.match(sid_clean):
+                raise HTTPException(400, "invalid domain id")
+            try:
+                pdb_text = await asyncio.to_thread(rdb.structure_pdb, sid_clean)
+                ch = await asyncio.to_thread(parse_chain_text, pdb_text, f"{sid_clean}.pdb", None, name)
+            except RemoteError as e:
+                raise HTTPException(400 if e.status == 404 else e.status, e.detail)
+            except ValueError as e:
+                raise HTTPException(400, str(e))
+            return ch, dict(kind="gallery", db=rdb.id, id=sid_clean, label=sid_clean, chain=None)
         if sid.strip():
             sid_clean = sid.strip()
             try:
@@ -401,10 +437,10 @@ def create_app(engine: FastZeroPEngine, static_dir: str | Path) -> FastAPI:
 
     @app.get("/healthz")
     def healthz():
-        return {"ok": True, "databases": list(engine.galleries.keys())}
+        return {"ok": True, "databases": list(engine.galleries.keys()) + list(engine.remotes.keys())}
 
-    def database_payload() -> list[dict]:
-        return [
+    def database_list() -> list[dict]:
+        dbs = [
             dict(
                 id=g.id,
                 label=g.label,
@@ -413,18 +449,32 @@ def create_app(engine: FastZeroPEngine, static_dir: str | Path) -> FastAPI:
                 n_domains=g.n_alignable,
                 default_topk=g.default_topk,
                 has_sva=(g.sva is not None) and engine.has_tmalign and (not engine.vec3d) and (not engine.tm_fast1),
+                backend="local",
             )
             for g in engine.galleries.values()
         ]
+        dbs += [
+            dict(
+                id=r.id,
+                label=r.label,
+                kind=r.kind,
+                description=r.description,
+                n_domains=r.n_alignable,
+                default_topk=r.default_topk,
+                has_sva=r.has_sva,
+                backend="remote",
+            )
+            for r in engine.remotes.values()
+        ]
+        return dbs
 
     @app.get("/api/databases")
     def databases():
-        default_g = engine.get_gallery(None)
-        return dict(default_db=default_g.id, databases=database_payload())
+        return dict(default_db=engine.get_gallery(None).id, databases=database_list())
 
     @app.get("/api/info")
     def info():
-        dbs = database_payload()
+        dbs = database_list()
         default_g = engine.get_gallery(None)
         return dict(
             engine="sw_fast_0p_mmap (int8 AVX2, zero-parameter)",
@@ -485,6 +535,7 @@ def create_app(engine: FastZeroPEngine, static_dir: str | Path) -> FastAPI:
 
     @app.post("/api/search")
     async def search(
+        request: Request,
         file: UploadFile | None = File(None),
         pdb_id: str = Form(""),
         af_id: str = Form(""),
@@ -496,6 +547,21 @@ def create_app(engine: FastZeroPEngine, static_dir: str | Path) -> FastAPI:
         mode: str = Form("3d"),
         exclude_self: bool = Form(True),
     ):
+        rdb = engine.get_remote(db)
+        if rdb is not None:
+            ch, src = await load_slot(file, pdb_id, af_id, sid, rdb.id, chain, "query")
+            top = max(1, min(int(top), 200))
+            topk = max(top, min(int(topk), 2000))
+            exclude = src["id"] if src.get("kind") == "gallery" and src.get("db") == rdb.id and exclude_self else None
+            if len(ch.seq) > engine.max_residues:
+                raise HTTPException(400, f"chain has {len(ch.seq)} residues; maximum supported is {engine.max_residues}")
+            _release_local_slot(request)
+            try:
+                res = await asyncio.to_thread(rdb.search, ch, top, topk, exclude, mode)
+            except RemoteError as e:
+                raise HTTPException(e.status, e.detail)
+            res["query"].update(shown(ch, src))
+            return res
         try:
             g = engine.get_gallery(db or None)
         except KeyError as e:
@@ -541,6 +607,12 @@ def create_app(engine: FastZeroPEngine, static_dir: str | Path) -> FastAPI:
     async def structure(db_id: str, sid: str):
         if not _ID_SAFE.match(sid):
             raise HTTPException(400, "invalid domain id")
+        rdb = engine.get_remote(db_id)
+        if rdb is not None:
+            try:
+                return PlainTextResponse(await asyncio.to_thread(rdb.structure_pdb, sid))
+            except RemoteError as e:
+                raise HTTPException(e.status, "unknown domain" if e.status == 404 else e.detail)
         try:
             g = engine.get_gallery(db_id)
             pdb = await asyncio.to_thread(g.structure_pdb, sid)
@@ -550,12 +622,18 @@ def create_app(engine: FastZeroPEngine, static_dir: str | Path) -> FastAPI:
 
     @app.get("/api/autocomplete")
     @app.get("/api/domains")
-    def domains(db: str = "", q: str = "", limit: int = 12):
+    async def domains(db: str = "", q: str = "", limit: int = 12):
+        rdb = engine.get_remote(db)
+        if rdb is not None:
+            try:
+                return await asyncio.to_thread(rdb.search_domains, q, min(max(1, limit), 50))
+            except RemoteError as e:
+                raise HTTPException(e.status, e.detail)
         try:
             g = engine.get_gallery(db or None)
         except KeyError as e:
             raise HTTPException(400, str(e))
-        return g.search_domains(q, limit=min(max(1, limit), 50))
+        return await asyncio.to_thread(g.search_domains, q, min(max(1, limit), 50))
 
     static_dir = Path(static_dir)
     app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")

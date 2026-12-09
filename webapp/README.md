@@ -56,3 +56,34 @@ Host `webapp/static/` on any static host (e.g., GitHub Pages) and set the API en
 ```
 
 For security, `?api=` query-string overrides only accept same-origin, `localhost`, or origins explicitly listed in `window.ZEROP_ALLOWED_API_ORIGINS`, and optional access tokens are stored per API origin.
+
+## Remote databases (proxy to another backend)
+
+A `databases.json` entry with `remote_url` instead of `prefix` is served by another 0p-compatible HTTP backend (for example, a large gallery on a GPU host). The server forwards searches to it and returns the same JSON to the browser. Users see one database list.
+
+```json
+{
+  "id": "big_db",
+  "label": "Big DB (2.0M)",
+  "kind": "afdb",
+  "description": "Large gallery served by a remote backend",
+  "remote_url": "https://backend.example.org",
+  "remote_token_env": "BIG_DB_TOKEN",
+  "n_domains": 2000000,
+  "remote_timeout_s": 300
+}
+```
+
+- `remote_token_env` names an environment variable that holds the backend's bearer token. The token is never read from `databases.json`. If the variable is unset, searches on that database return 503.
+- Optional keys: `remote_db` (the database id on the backend; default `id`), `default_topk`, `has_sva`, `remote_max_parallel` (default 4 in-flight requests), `remote_short_timeout_s` (structure and ID lookups; default 60).
+- `/api/info` and `/api/databases` list remote databases with `"backend": "remote"`. `remote_url` is not exposed.
+- The local CPU slot is released before the remote call, so a slow or cold backend does not block local searches.
+- Backend errors map to: 400/404 passed through, auth failures to 502, busy to 503, timeouts to 504.
+
+The backend must implement (all with `Authorization: Bearer <token>`):
+
+| Endpoint | Request | Response |
+| --- | --- | --- |
+| `POST /api/search` | JSON `{"db", "query": {"name", "pdb"}, "top", "topk", "mode", "exclude"}`; `pdb` is the selected chain as PDB text | same object as a local `/api/search` result |
+| `GET /api/structure/{db}/{sid}` | | PDB text |
+| `GET /api/domains?db=&q=&limit=` | | `[{"sid", "sccs", "protein", "L"}]` |

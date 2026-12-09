@@ -17,6 +17,8 @@ import subprocess
 import tempfile
 import threading
 import time
+import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
 from dataclasses import dataclass
@@ -483,6 +485,150 @@ class MmapGallery:
         return out
 
 
+class RemoteError(Exception):
+    """Upstream remote-backend failure mapped to an HTTP status for the client."""
+
+    def __init__(self, status: int, detail: str):
+        super().__init__(detail)
+        self.status = status
+        self.detail = detail
+
+
+class RemoteDatabase:
+    """A database served by another 0p-compatible HTTP backend.
+
+    Configured by a ``databases.json`` entry that has ``remote_url`` instead of ``prefix``::
+
+        {"id": "big_db", "label": "Big DB", "kind": "afdb",
+         "remote_url": "https://backend.example.org", "remote_token_env": "BIG_DB_TOKEN",
+         "remote_db": "big_db", "n_domains": 1000000, "remote_timeout_s": 300}
+
+    The upstream must implement three endpoints (bearer-token auth):
+
+    * ``POST {remote_url}/api/search`` with JSON
+      ``{"db", "query": {"name", "pdb"}, "top", "topk", "mode", "exclude"}``,
+      returning the same JSON object as :meth:`FastZeroPEngine.search`.
+    * ``GET {remote_url}/api/structure/{db}/{sid}`` returning PDB text.
+    * ``GET {remote_url}/api/domains?db=&q=&limit=`` returning a list of
+      ``{"sid", "sccs", "protein", "L"}``.
+    """
+
+    MAX_RESPONSE_BYTES = 64 * 1024 * 1024
+    backend = "remote"
+
+    def __init__(self, spec: dict):
+        self.id: str = spec["id"]
+        self.label: str = spec.get("label", self.id)
+        self.kind: str = spec.get("kind", "generic")
+        self.description: str = spec.get("description", "")
+        url = str(spec["remote_url"]).strip().rstrip("/")
+        if urllib.parse.urlsplit(url).scheme not in ("http", "https"):
+            raise ValueError(f"remote_url for {self.id!r} must be http(s): {url!r}")
+        self.url = url
+        self.remote_db: str = spec.get("remote_db", self.id)
+        self.token_env: str | None = spec.get("remote_token_env")
+        self.timeout = float(spec.get("remote_timeout_s", 300))
+        self.short_timeout = float(spec.get("remote_short_timeout_s", 60))
+        self.n_alignable: int = int(spec.get("n_domains", 0))
+        self.default_topk: int = int(spec.get("default_topk", 1000))
+        self.has_sva: bool = bool(spec.get("has_sva", False))
+        self.slots = threading.BoundedSemaphore(max(1, int(spec.get("remote_max_parallel", 4))))
+
+    def _token(self) -> str | None:
+        if not self.token_env:
+            return None
+        tok = os.environ.get(self.token_env, "").strip()
+        if not tok:
+            raise RemoteError(503, f"{self.label} backend is not configured on this server")
+        return tok
+
+    def _request(self, method: str, path: str, *, body: dict | None = None,
+                 timeout: float, want_json: bool = True):
+        headers = {"User-Agent": "zerop-web/2", "Accept": "application/json" if want_json else "text/plain"}
+        tok = self._token()
+        if tok:
+            headers["Authorization"] = f"Bearer {tok}"
+        data = None
+        if body is not None:
+            data = json.dumps(body).encode()
+            headers["Content-Type"] = "application/json"
+        req = urllib.request.Request(self.url + path, data=data, headers=headers, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                raw = r.read(self.MAX_RESPONSE_BYTES + 1)
+        except urllib.error.HTTPError as e:
+            detail = ""
+            try:
+                payload = json.loads(e.read(65536).decode("utf-8", "replace"))
+                if isinstance(payload, dict) and isinstance(payload.get("detail"), str):
+                    detail = payload["detail"][:500]
+            except Exception:
+                pass
+            if e.code in (400, 404, 413, 422):
+                raise RemoteError(e.code if e.code != 422 else 400, detail or f"{self.label} rejected the request")
+            if e.code in (401, 403):
+                raise RemoteError(502, f"{self.label} backend rejected this server's credentials")
+            if e.code in (429, 503):
+                raise RemoteError(503, f"{self.label} backend is busy; please retry shortly")
+            if e.code == 504:
+                raise RemoteError(504, f"{self.label} backend timed out")
+            raise RemoteError(502, f"{self.label} backend error (HTTP {e.code})")
+        except (TimeoutError, OSError) as e:
+            reason = getattr(e, "reason", e)
+            if isinstance(reason, TimeoutError) or "timed out" in str(reason).lower():
+                raise RemoteError(504, f"{self.label} backend timed out (it may be starting up; retry in a minute)")
+            raise RemoteError(502, f"{self.label} backend is unreachable")
+        if len(raw) > self.MAX_RESPONSE_BYTES:
+            raise RemoteError(502, f"{self.label} backend response is too large")
+        if not want_json:
+            return raw.decode("utf-8", "replace")
+        try:
+            return json.loads(raw)
+        except ValueError:
+            raise RemoteError(502, f"{self.label} backend returned invalid JSON")
+
+    def search(self, qchain: ChainInput, top: int, topk: int, exclude: str | None, mode: str) -> dict:
+        body = dict(
+            db=self.remote_db,
+            query=dict(name=qchain.name, pdb=qchain.pdb),
+            top=int(top),
+            topk=int(topk),
+            mode=mode,
+            exclude=exclude,
+        )
+        if not self.slots.acquire(blocking=False):
+            raise RemoteError(503, f"{self.label} backend is busy; please retry shortly")
+        try:
+            res = self._request("POST", "/api/search", body=body, timeout=self.timeout)
+        finally:
+            self.slots.release()
+        if not isinstance(res, dict) or not isinstance(res.get("hits"), list):
+            raise RemoteError(502, f"{self.label} backend returned an unexpected response")
+        # Present the result under this server's database id/label (frontend uses db for /api/structure)
+        res.update(db=self.id, db_label=self.label, db_kind=self.kind, backend="remote")
+        q = res.get("query")
+        if not isinstance(q, dict):
+            q = {}
+        q.setdefault("L", len(qchain.seq))
+        q.setdefault("seq", qchain.seq)
+        q.setdefault("labels", qchain.labels)
+        res["query"] = q
+        return res
+
+    def structure_pdb(self, sid: str) -> str:
+        path = f"/api/structure/{urllib.parse.quote(self.remote_db, safe='')}/{urllib.parse.quote(sid, safe='')}"
+        return self._request("GET", path, timeout=self.short_timeout, want_json=False)
+
+    def search_domains(self, q: str, limit: int = 12) -> list[dict]:
+        if len(q.strip()) < 2:
+            return []
+        qs = urllib.parse.urlencode(dict(db=self.remote_db, q=q, limit=int(limit)))
+        res = self._request("GET", f"/api/domains?{qs}", timeout=self.short_timeout)
+        if not isinstance(res, list):
+            raise RemoteError(502, f"{self.label} backend returned an unexpected response")
+        return res[: int(limit)]
+
+
 class FastZeroPEngine:
     """Zero-parameter 0p multi-database search and alignment engine using sw_fast_0p_mmap."""
 
@@ -503,9 +649,18 @@ class FastZeroPEngine:
         self.max_residues = max(50, int(max_residues))
         self.slots = threading.BoundedSemaphore(max_parallel)
         self.galleries: dict[str, MmapGallery] = {}
+        self.remotes: dict[str, RemoteDatabase] = {}
         self.default_db: str | None = None
         for spec in db_specs:
+            if spec.get("remote_url"):
+                rdb = RemoteDatabase(spec)
+                if rdb.id in self.galleries or rdb.id in self.remotes:
+                    raise RuntimeError(f"duplicate database id {rdb.id!r}")
+                self.remotes[rdb.id] = rdb
+                continue
             g = MmapGallery(spec)
+            if g.id in self.galleries or g.id in self.remotes:
+                raise RuntimeError(f"duplicate database id {g.id!r}")
             self.galleries[g.id] = g
             if self.default_db is None or spec.get("default"):
                 self.default_db = g.id
@@ -523,6 +678,10 @@ class FastZeroPEngine:
         if key not in self.galleries:
             raise KeyError(f"unknown database {key!r}")
         return self.galleries[key]
+
+    def get_remote(self, db_id: str | None) -> RemoteDatabase | None:
+        """Return the remote database for ``db_id``, or None if it is local or unknown."""
+        return self.remotes.get(db_id) if db_id else None
 
     @staticmethod
     def fetch_pdb(pdb_id: str) -> tuple[str, str]:
