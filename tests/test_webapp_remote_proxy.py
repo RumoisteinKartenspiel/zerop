@@ -474,3 +474,119 @@ def test_chains_skips_engine_slots_and_default_rpm(mini_db, upstream, monkeypatc
     assert r.status_code == 200, r.text
     r = client.post("/api/search", files=_upload(PDBS[0]), data=dict(db="mini"))
     assert r.status_code == 503 and "busy" in r.json()["detail"]
+
+
+# --------------------------------------------------------------------------- launch polish
+def test_index_content_hash_and_cache_headers(client):
+    import hashlib
+    import re as _re
+
+    static = ROOT / "webapp" / "static"
+    css8 = hashlib.sha256((static / "style.css").read_bytes()).hexdigest()[:8]
+    js8 = hashlib.sha256((static / "app.js").read_bytes()).hexdigest()[:8]
+    r = client.get("/")
+    assert r.status_code == 200 and r.headers["cache-control"] == "no-cache"
+    assert f'href="style.css?v={css8}"' in r.text and f'src="app.js?v={js8}"' in r.text
+    assert not _re.search(r'(href="style\.css"|src="app\.js")', r.text)
+    for name, sha8, ctype in (("style.css", css8, "text/css"), ("app.js", js8, "javascript")):
+        hashed = client.get(f"/{name}?v={sha8}")
+        assert hashed.status_code == 200 and ctype in hashed.headers["content-type"]
+        assert hashed.headers["cache-control"] == "public, max-age=31536000, immutable"
+        assert hashed.content == (static / name).read_bytes()
+        assert client.get(f"/{name}").headers["cache-control"] == "no-cache"
+        assert client.get(f"/{name}?v=deadbeef").headers["cache-control"] == "no-cache"
+
+
+def test_index_svgs_have_explicit_size():
+    import re as _re
+
+    html = (ROOT / "webapp" / "static" / "index.html").read_text()
+    tags = _re.findall(r"<svg\b[^>]*>", html)
+    assert tags, "expected inline SVG icons"
+    for tag in tags:
+        assert _re.search(r'\swidth="\d+"', tag) and _re.search(r'\sheight="\d+"', tag), tag
+    # Sensitivity control and 3D legend toggles are present
+    assert "Standard (90%)" in html and "Focused (80%)" in html and "Sensitivity" in html
+    assert 'id="lg-q-btn"' in html and 'id="lg-t-btn"' in html and html.count('aria-pressed="true"') >= 2
+
+
+def test_search_cache_and_alpha_cutoffs(client):
+    from webapp.engine import CONFORMAL_STAGE1_LAMBDA
+
+    lam = CONFORMAL_STAGE1_LAMBDA["scope"]["Fold"]
+    r1 = client.post("/api/search", files=_upload(PDBS[2]), data=dict(db="mini", alpha="0.10")).json()
+    assert r1["cached"] is False
+    cp = r1["conformal"]
+    assert cp["alpha_cutoffs"] == {"0.10": pytest.approx(lam[0.10], abs=1e-4), "0.20": pytest.approx(lam[0.20], abs=1e-4)}
+    assert set(cp["n_passing_by_alpha"]) == {"0.10", "0.20"}
+    assert cp["n_passing_by_alpha"]["0.20"] <= cp["n_passing_by_alpha"]["0.10"] == cp["n_conformal"]
+    assert all("stage1_score" in h for h in r1["hits"])
+    # Same query again -> served from the engine LRU cache
+    t0 = time.monotonic()
+    r2 = client.post("/api/search", files=_upload(PDBS[2]), data=dict(db="mini", alpha="0.10")).json()
+    assert r2["cached"] is True and [h["sid"] for h in r2["hits"]] == [h["sid"] for h in r1["hits"]]
+    assert time.monotonic() - t0 < 2.0
+    # Switching alpha reuses the wide run and matches what the client derives from by_alpha
+    r3 = client.post("/api/search", files=_upload(PDBS[2]), data=dict(db="mini", alpha="0.20")).json()
+    assert r3["cached"] is True and r3["conformal"]["alpha"] == pytest.approx(0.20)
+    assert [h["sid"] for h in r3["hits"]] == cp["by_alpha"]["0.20"]["sids"]
+    pool = {h["sid"] for h in r1["hits"] + r1["extra_hits"]}
+    assert set(cp["by_alpha"]["0.20"]["sids"]) <= pool
+    for h in r3["hits"]:
+        assert h["conformal_pass"] == h["conformal_pass_by_alpha"]["0.20"]
+
+
+def test_select_conformal_hits_borderline():
+    from webapp.engine import FALLBACK_SHOW, P_CONFIDENT, select_conformal_hits
+
+    # 120 candidates, best score first; cosine falls with rank, P(Fold) falls with rank
+    rows = [(f"d{i:03d}", dict(score=100.0 - i)) for i in range(120)]
+    stage1 = {sid: 0.95 - 0.004 * i for i, (sid, _) in enumerate(rows)}
+    probs = {sid: (0.0, 0.0, 0.895 - 0.02 * i) for i, (sid, _) in enumerate(rows)}   # 20 rows >= 0.50
+    sel = select_conformal_hits(rows, stage1, probs, lam=0.64, cap=200, min_k=50)
+    n_hi = sum(1 for sid in sel["sids"] if probs[sid][2] >= P_CONFIDENT)
+    assert sel["selection"] == "confident_borderline" and sel["n_confident"] == n_hi == 20
+    assert len(sel["sids"]) == FALLBACK_SHOW and sel["n_high_confidence"] == 20
+    assert sel["sids"] == [sid for sid, _ in rows[:FALLBACK_SHOW]]
+    assert all(stage1[sid] >= 0.64 for sid in sel["sids"])
+    # Many confident hits -> no borderline rows, capped
+    probs_hi = {sid: (0.0, 0.0, 0.99) for sid, _ in rows}
+    sel = select_conformal_hits(rows, stage1, probs_hi, lam=0.64, cap=60, min_k=50)
+    assert sel["selection"] == "confident" and len(sel["sids"]) == 60
+    # Tighter cutoff is a subset; the min_k nearest still define the pool for the fallback
+    sel20 = select_conformal_hits(rows, stage1, probs, lam=0.70, cap=200, min_k=50)
+    assert sel20["n_conformal"] < 78 and all(stage1[sid] >= 0.70 for sid in sel20["sids"])
+    none = select_conformal_hits(rows, stage1, probs, lam=0.99, cap=200, min_k=50)
+    assert none["selection"] == "nearest" and none["n_stage1"] == 50 and len(none["sids"]) == 50
+    unc = select_conformal_hits(rows, stage1, None, lam=0.64, cap=200, min_k=50)
+    assert unc["selection"] == "uncalibrated" and unc["n_high_confidence"] is None
+
+
+def test_engine_borderline_flags_with_sva(mini_db, monkeypatch):
+    """Local engine tags high_confidence per hit and n_high_confidence when SVA probabilities exist."""
+    import numpy as _np
+    from webapp.engine import FastZeroPEngine
+
+    eng = FastZeroPEngine([dict(id="mini", label="Mini", kind="scope", prefix=str(mini_db))], BINARY, threads=2)
+    if not eng.has_tmalign:
+        pytest.skip("binary built without TM-align")
+    g = eng.get_gallery("mini")
+
+    class FakeSVA:   # P(Fold) = 0.9 for the best row, 0.2 for the rest
+        def predict(self, scores):
+            n = len(scores)
+            fold = _np.array([0.9] + [0.2] * (n - 1))
+            return dict(fam_p=fold, sfam_p=fold, fold_p=fold)
+
+    monkeypatch.setattr(g, "sva", FakeSVA())
+    from webapp.engine import parse_chain_text
+
+    ch = parse_chain_text(PDBS[0].read_text(), PDBS[0].name, None, "query")
+    res = eng.search(ch, "mini", alpha=0.10)
+    cp = res["conformal"]
+    flags = [h["high_confidence"] for h in res["hits"]]
+    assert flags[0] is True and cp["n_high_confidence"] == flags.count(True)
+    if False in flags:
+        assert cp["selection"] == "confident_borderline" and flags == sorted(flags, reverse=True)
+    again = eng.search(ch, "mini", alpha=0.20)
+    assert again["cached"] is True and again["timing_ms"]["total"] < 50

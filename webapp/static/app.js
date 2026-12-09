@@ -47,7 +47,8 @@ const API_ORIGIN = (() => {
 })();
 const TOKEN_KEY = 'zerop_token:' + API_ORIGIN;
 
-// One-click presets: real RCSB PDB / AlphaFold DB IDs, fetched live and searched immediately.
+// Presets: real RCSB PDB / AlphaFold DB IDs. A click only fills the input (and lists its chains);
+// the user picks the database and sensitivity, then presses Search, so no search runs by surprise.
 const EXAMPLES = {
   search: [
     { label: 'LbuCas13a', sub: 'CRISPR ribonuclease', value: '5XWY' },
@@ -78,7 +79,17 @@ const state = {
   busy: false,
   sort: { key: 'rank', dir: 1 },
   pair: null,
+  showQ: true,
+  showT: true,
+  lastSearch: null,   // { key, resp, rt } of the last /api/search, for instant sensitivity switching
 };
+
+// Small bounded cache of hit coordinates, so re-selecting a hit (or switching sensitivity) is instant.
+const STRUCT_CACHE = new Map();
+function cacheStruct(key, text) {
+  STRUCT_CACHE.delete(key); STRUCT_CACHE.set(key, text);
+  while (STRUCT_CACHE.size > 64) STRUCT_CACHE.delete(STRUCT_CACHE.keys().next().value);
+}
 
 let token = '';
 try { token = localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { /* storage blocked */ }
@@ -189,15 +200,62 @@ function setDb(id) {
   setMode(state.mode);
 }
 
-function setAlpha(a) {
+const ALPHA_NAME = { '0.10': 'Standard (90%)', '0.20': 'Focused (80%)' };
+
+function setAlpha(a, fromUser = false) {
   const ok = (state.info && state.info.conformal && state.info.conformal.alphas) || [0.1, 0.2];
   const v = ok.find(x => Math.abs(x - parseFloat(a)) < 1e-6);
   if (v == null) return;
+  const prev = state.alpha;
   state.alpha = v.toFixed(2);
   $$('#alpha-seg button').forEach(b => {
     const on = b.dataset.alpha === state.alpha;
     b.classList.toggle('on', on); b.setAttribute('aria-checked', on);
   });
+  if (!fromUser || prev === state.alpha || state.busy || state.mode !== 'search' || $('#results').hidden) return;
+  // Results for this exact query and database are on screen: switch client-side when the last
+  // response carries every alpha's hit list, else rerun (the server answers from its cache).
+  const last = state.lastSearch;
+  if (last && last.key === searchKey() && applyAlphaLocal(last, state.alpha)) return;
+  if (last && last.key === searchKey() && !$('#run').disabled) run();
+}
+
+// Identity of the current search inputs (database, scoring mode, structure, chain).
+function searchKey() {
+  const s = state.slots['slot-a'];
+  if (!s) return '';
+  const src = s.src === 'file' && s.file ? `file:${s.file.name}:${s.file.size}:${s.file.lastModified}` : `id:${slotIdValue(s)}`;
+  return [activeDb(), scoreMode(), src, $('.chain', s.el).value || ''].join('|');
+}
+
+// Rebuild the hit list for another alpha from a response that holds every alpha's selection.
+function responseForAlpha(resp, a) {
+  const cp = resp.conformal || {};
+  const sel = cp.by_alpha && cp.by_alpha[a];
+  if (!sel || !Array.isArray(sel.sids)) return null;
+  const pool = new Map();
+  for (const h of [...(resp.hits || []), ...(resp.extra_hits || [])]) pool.set(h.sid, h);
+  if (!sel.sids.every(sid => pool.has(sid))) return null;
+  const hits = sel.sids.map((sid, i) => {
+    const h = pool.get(sid);
+    const pass = h.conformal_pass_by_alpha && h.conformal_pass_by_alpha[a];
+    return Object.assign({}, h, { rank: i + 1, conformal_pass: pass != null ? pass : h.conformal_pass });
+  });
+  const { sids, ...rest } = sel;
+  return Object.assign({}, resp, { hits, stage1_topk: sel.n_stage1, conformal: Object.assign({}, cp, rest, { n_shown: hits.length }) });
+}
+
+function applyAlphaLocal(last, a) {
+  const t0 = performance.now();
+  const r = responseForAlpha(last.resp, a);
+  if (!r) return false;
+  const keep = state.sel ? state.sel.sid : null;
+  showSearch(r, last.rt, keep);
+  const ms = performance.now() - t0;
+  const st = $('#status'); st.classList.remove('err');
+  st.innerHTML = `Switched to <b>${esc(ALPHA_NAME[a] || a)}</b> sensitivity in <b>${fmtMs(ms)} ms</b> <span class="muted">(no new search)</span>.`;
+  syncUrl();
+  return true;
 }
 
 // ---------------------------------------------------------------- structure slots
@@ -446,7 +504,7 @@ function renderExamples() {
   $('#example-chips').innerHTML = list.map((ex, i) => {
     const id = ex.value || `${ex.a} / ${ex.b}`;
     const cls = ex.value ? tagOf(ex.value) : (tagOf(ex.a) === tagOf(ex.b) ? tagOf(ex.a) : 'mixed');
-    const action = state.mode === 'align' ? 'Fetch both structures and align' : `Fetch from ${cls === 'afdb' ? 'AlphaFold DB' : 'RCSB PDB'} and search`;
+    const action = state.mode === 'align' ? 'Fill in both structures (then press Align)' : `Fill in this ${cls === 'afdb' ? 'AlphaFold DB' : 'RCSB PDB'} ID (then press Search)`;
     const tip = `${ex.label} · ${id} — ${action}`;
     return `<button type="button" class="chip" data-i="${i}" title="${esc(tip)}"><span class="tag ${cls}">${esc(id)}</span><span class="chip-label">${esc(ex.label)}</span><small class="chip-sub">${esc(ex.sub || '')}</small></button>`;
   }).join('');
@@ -454,6 +512,8 @@ function renderExamples() {
   refreshRun();
 }
 
+// Fills the ID box(es) and lists chains (/api/chains only). It never starts a search or an
+// alignment: the user first picks the database and sensitivity, then presses the button.
 // Holds state.busy for the whole fetch so a second click cannot race the first one.
 async function runExample(ex) {
   if (state.busy) return;
@@ -462,7 +522,7 @@ async function runExample(ex) {
   let ok = false, failed = '';
   try {
     if (state.mode === 'align') {
-      st.innerHTML = `<span class="spinner"></span>Fetching both structures (${esc(ex.a)} and ${esc(ex.b)})...`;
+      st.innerHTML = `<span class="spinner"></span>Loading ${esc(ex.a)} and ${esc(ex.b)}...`;
       const [okA, okB] = await Promise.all([
         state.slots['slot-a'].loadId(ex.a),
         state.slots['slot-b'].loadId(ex.b),
@@ -471,16 +531,30 @@ async function runExample(ex) {
       if (!ok) failed = !okA ? ex.a : ex.b;
     } else {
       const p = parseStructureId(ex.value);
-      st.innerHTML = `<span class="spinner"></span>Fetching ${esc(ex.value)} from ${p && p.kind === 'afdb' ? 'AlphaFold DB' : 'RCSB PDB'}...`;
+      st.innerHTML = `<span class="spinner"></span>Loading ${esc(ex.value)} from ${p && p.kind === 'afdb' ? 'AlphaFold DB' : 'RCSB PDB'}...`;
       ok = await state.slots['slot-a'].loadId(ex.value);
       if (!ok) failed = ex.value;
     }
   } finally {
     state.busy = false; refreshRun();
   }
-  if (ok) { run(); return; }
-  st.textContent = `Could not load ${failed}. See the message under the input and retry.`;
-  st.classList.add('err');
+  if (!ok) {
+    st.textContent = `Could not load ${failed}. See the message under the input and retry.`;
+    st.classList.add('err');
+    return;
+  }
+  st.innerHTML = state.mode === 'align'
+    ? `Loaded <b>${esc(ex.a)}</b> and <b>${esc(ex.b)}</b>. Press <b>Align</b> to compare them.`
+    : `Loaded <b>${esc(ex.value)}</b>. Choose a database and sensitivity, then press <b>Search</b>.`;
+  pulseRun();
+}
+
+function pulseRun() {
+  const btn = $('#run');
+  if (btn.disabled) return;
+  btn.focus({ preventScroll: true });
+  btn.classList.remove('pulse'); void btn.offsetWidth; btn.classList.add('pulse');
+  setTimeout(() => btn.classList.remove('pulse'), 2400);
 }
 
 // ---------------------------------------------------------------- share links
@@ -569,15 +643,18 @@ async function run() {
       fd.append('db', activeDb());
       fd.append('alpha', state.alpha);
       fd.append('mode', scoreMode());
+      const key = searchKey();
       const r = await api('/api/search', fd, { onRetry });
       const rt = performance.now() - t0;
       clearInterval(timer);
+      state.lastSearch = { key, resp: r, rt };
       showSearch(r, rt);
       const tm = r.timing_ms || {};
       const kern = tm.kernel != null ? tm.kernel : (r.seconds != null ? r.seconds * 1000 : rt);
       const rdb = (state.info.databases || []).find(d => d.id === r.db) || dbi;
       const searched = r.searched ?? (rdb && rdb.n_domains) ?? 0;
       st.innerHTML = `Searched <b>${searched.toLocaleString()}</b> ${dbNoun(rdb)} in <b>${fmtMs(kern)} ms</b>.` +
+        (r.cached ? ' <span class="muted">(cached result)</span>' : '') +
         (big ? ` <span class="muted">Round trip ${(rt / 1000).toFixed(1)} s.</span>` : '');
     } else {
       appendSlot(fd, state.slots['slot-a'], 'a');
@@ -617,7 +694,7 @@ const probCell = p => p == null ? '<span class="na">-</span>'
   : pbar(p, p >= 0.5 ? 'p-hi' : p >= 0.2 ? 'p-mid' : 'p-lo') + `${Math.round(p * 100)}%</span></span>`;
 const tmCell = tm => tm == null ? '<span class="na">-</span>' : pbar(tm, 'tm' + (tm >= 0.5 ? ' hi' : '')) + `${tm.toFixed(2)}</span></span>`;
 
-const SHIELD = '<svg class="shield" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.2l5.5 2v4.3c0 3.4-2.3 6-5.5 7.3C4.8 13.5 2.5 10.9 2.5 7.5V3.2z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M5.5 8.1l1.7 1.7 3.3-3.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const SHIELD = '<svg class="shield" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.2l5.5 2v4.3c0 3.4-2.3 6-5.5 7.3C4.8 13.5 2.5 10.9 2.5 7.5V3.2z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M5.5 8.1l1.7 1.7 3.3-3.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 // Conformal guarantee badge + explanation of how the hit list was chosen.
 function renderConformal(r) {
@@ -643,6 +720,9 @@ function renderConformal(r) {
   let msg = '', warn = false;
   if (cp.selection === 'confident' && cp.n_confident > cp.n_shown) {
     msg = `Showing top ${cp.n_shown} of ${cp.n_confident.toLocaleString()} conformal hits with ${pLab} ≥ ${Number(cp.p_min).toFixed(2)}.`;
+  } else if (cp.selection === 'confident_borderline') {
+    const nb = cp.n_shown - (cp.n_high_confidence ?? cp.n_confident ?? 0);
+    msg = `Few hits reach ${pLab} ≥ ${Number(cp.p_min).toFixed(2)}, so the next ${nb} conformal candidates (twilight zone) are listed below the divider.`;
   } else if (cp.selection === 'conformal_top') {
     msg = `No high-confidence hits (${pLab} ≥ ${Number(cp.p_min).toFixed(2)}); showing the top ${cp.n_shown} conformal candidates.`; warn = true;
   } else if (cp.selection === 'uncalibrated') {
@@ -670,8 +750,10 @@ function clearDetail(title, desc) {
   $('#dl-pdb').disabled = true; $('#dl-fasta').disabled = true;
 }
 
-function showSearch(r, rt) {
+function showSearch(r, rt, keepSid = null) {
   r.hits = Array.isArray(r.hits) ? r.hits : [];
+  // Remote backends may send calibrated probabilities without the flag; derive it the same way.
+  r.hits.forEach(h => { if (h.high_confidence == null && typeof h.p_fold === 'number') h.high_confidence = h.p_fold >= 0.5; });
   state.result = r; state.searchDbKind = r.db_kind; state.hits = r.hits; state.query = r.query;
   $('#results').hidden = false; $('#results').classList.remove('single');
   const cath = r.db_kind === 'cath';
@@ -694,9 +776,10 @@ function showSearch(r, rt) {
   state.sel = null;
   state.sort = { key: 'rank', dir: 1 };
   renderHits();
-  if (r.hits.length) selectHit(r.hits[0]);
+  const keep = keepSid && r.hits.find(h => h.sid === keepSid);
+  if (r.hits.length) selectHit(keep || r.hits[0]);
   else {
-    const alt = state.alpha === '0.10' ? ' or the 80% recall setting' : '';
+    const alt = state.alpha === '0.20' ? ' or the Standard (90%) sensitivity' : '';
     clearDetail('No hits', `No similar structures found in ${r.db_label || dbShort(dbi)}. Try another database${alt}.`);
   }
 }
@@ -731,7 +814,13 @@ function renderHits() {
     th.classList.toggle('asc', on && state.sort.dir > 0);
     th.setAttribute('aria-sort', on ? (state.sort.dir > 0 ? 'ascending' : 'descending') : 'none');
   });
-  $('#hits').innerHTML = rows.length ? rows.map(h => {
+  // Divider between calibrated high-confidence hits and borderline (P < 0.50) conformal candidates,
+  // drawn where the sorted rows cross from one group to the other (rank, score or probability order).
+  const firstLow = rows.findIndex(h => h.high_confidence === false);
+  const divideAt = firstLow > 0 && rows.slice(firstLow).every(h => h.high_confidence !== true)
+    && rows.slice(0, firstLow).every(h => h.high_confidence === true) ? firstLow : -1;
+  const divider = '<tr class="borderline-divider"><td colspan="10">Borderline conformal candidates (calibrated P &lt; 0.50)</td></tr>';
+  $('#hits').innerHTML = rows.length ? rows.map((h, idx) => {
     const tm = h.superposition ? h.superposition.tm_query : null;
     const sub = h.family ? [h.superfamily, h.fold].filter(Boolean).join(' · ') : (h.cl || '');
     const clsHtml = h.family || h.superfamily
@@ -739,7 +828,8 @@ function renderHits() {
       : `<span class="fam-line"><span class="sccs">${esc(h.sccs || '-')}</span></span><small title="${esc(sub)}">${esc(sub)}</small>`;
     const species = (h.species || '').replace(/\s*\[TaxId.*\]/, '');
     const prot = h.protein && h.protein !== h.sid ? h.protein : '';
-    return `<tr data-sid="${esc(h.sid)}" class="${state.sel && state.sel.sid === h.sid ? 'sel' : ''}">
+    const cls = [state.sel && state.sel.sid === h.sid ? 'sel' : '', h.high_confidence === false && divideAt >= 0 ? 'borderline-row' : ''].filter(Boolean).join(' ');
+    return (idx === divideAt ? divider : '') + `<tr data-sid="${esc(h.sid)}" class="${cls}">
       <td class="num muted">${h.rank}${h.conformal_pass === false ? '<span class="cp-out" title="Below the conformal Stage-1 cutoff">†</span>' : ''}</td>
       <td class="dom"><span class="mono">${esc(h.sid)}</span>${prot ? `<small class="prot" title="${esc(prot)}">${esc(prot)}</small>` : ''}${species ? `<small title="${esc(species)}">${esc(species)}</small>` : ''}</td>
       <td class="cls col-cls">${clsHtml}</td>
@@ -783,8 +873,12 @@ async function selectHit(h) {
   const wrap = $('#viewer-wrap');
   wrap.classList.add('loading'); viewerMsg('');
   let tpdb = '', err = '';
-  try { tpdb = await api(`/api/structure/${encodeURIComponent(dbId)}/${encodeURIComponent(h.sid)}`); }
-  catch (e) { err = e.message; }
+  const skey = `${dbId}/${h.sid}`;
+  if (STRUCT_CACHE.has(skey)) tpdb = STRUCT_CACHE.get(skey);
+  else {
+    try { tpdb = await api(`/api/structure/${encodeURIComponent(dbId)}/${encodeURIComponent(h.sid)}`); if (tpdb) cacheStruct(skey, tpdb); }
+    catch (e) { err = e.message; }
+  }
   if (state.sel !== h) return;
   wrap.classList.remove('loading');
   renderMetrics(h, state.query.L, h.L, false, dbKind);
@@ -882,10 +976,22 @@ function draw(refit) {
     mq.setStyle({}, st(fade(qc))); mt.setStyle({}, st(fade(tc)));
     if (hl) { mq.setStyle({ resi: qa }, st(qc)); mt.setStyle({ resi: ta }, st(tc)); }
   }
+  applyVisibility(false);
   if (view) v.setView(view); else v.zoomTo();
   v.render();
   v.spin(state.spin ? 'y' : false);
   renderAln();
+}
+
+// Query / Hit legend toggles: show or hide each 3D model in place (no refetch, no redraw).
+function applyVisibility(render = true) {
+  $$('.lg-btn').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.which === 'q' ? state.showQ : state.showT)));
+  const v = state.viewer;
+  if (!v || !state.pair) return;
+  const mq = v.getModel(0), mt = v.getModel(1);
+  if (mq) { if (state.showQ) mq.show(); else mq.hide(); }
+  if (mt) { if (state.showT) mt.show(); else mt.hide(); }
+  if (render) v.render();
 }
 
 // Alignment block width: as many residues as fit the panel, in multiples of 10 (min 30, max 120).
@@ -1077,6 +1183,10 @@ function setupViewer() {
     e.currentTarget.classList.toggle('on', state.spin);
     if (state.viewer) state.viewer.spin(state.spin ? 'y' : false);
   };
+  $$('.lg-btn').forEach(b => b.onclick = () => {
+    if (b.dataset.which === 'q') state.showQ = !state.showQ; else state.showT = !state.showT;
+    applyVisibility(true);
+  });
   $('#reset-view').onclick = () => { if (state.viewer) { state.viewer.zoomTo(); state.viewer.render(); } };
   let rt;
   window.addEventListener('resize', () => {
@@ -1145,7 +1255,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   $$('.tab').forEach(t => t.onclick = () => setMode(t.dataset.mode));
   $('#db-select').onchange = () => setMode(state.mode);
   $('#run').onclick = run;
-  $$('#alpha-seg button').forEach(b => b.onclick = () => setAlpha(b.dataset.alpha));
+  $$('#alpha-seg button').forEach(b => b.onclick = () => setAlpha(b.dataset.alpha, true));
   $('#filter').oninput = renderHits;
   $$('#hits-card th[data-sort]').forEach(th => th.onclick = () => setSort(th.dataset.sort));
   $('#swap').onclick = swapAB;

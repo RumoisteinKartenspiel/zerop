@@ -9,6 +9,7 @@ from __future__ import annotations
 import collections
 import functools
 import gzip
+import hashlib
 import json
 import mmap
 import os
@@ -178,6 +179,68 @@ P_CONFIDENT = 0.50        # calibrated P(Fold) / P(Topology) needed to count as 
 DISPLAY_CAP = 200         # never send more than this many hits to the browser
 FALLBACK_SHOW = 50        # rows shown when no hit reaches P_CONFIDENT (or calibration is unavailable)
 STAGE1_MIN_K = FALLBACK_SHOW  # always score the nearest Stage-1 neighbours so the table is never blank
+# Stage 1 always runs at the widest offered cutoff (alpha = 0.10, 90% recall). Every narrower
+# operating point is an exact subset of that run, so the browser can switch 90% <-> 80% without
+# another search.
+ALPHA_WIDE = min(CONFORMAL_ALPHAS)
+SEARCH_CACHE_SIZE = int(os.environ.get("ZEROP_SEARCH_CACHE_SIZE", "32"))
+SEARCH_CACHE_TTL_S = float(os.environ.get("ZEROP_SEARCH_CACHE_TTL_S", "3600"))
+
+
+def alpha_key(alpha: float) -> str:
+    return f"{float(alpha):.2f}"
+
+
+def select_conformal_hits(
+    rows: list[tuple[str, dict]],
+    stage1: dict[str, float],
+    probs: dict[str, tuple[float, float, float]] | None,
+    lam: float,
+    cap: int,
+    min_k: int = STAGE1_MIN_K,
+) -> dict:
+    """Pick the hits shown at one conformal cutoff from a wider Stage-1 run.
+
+    ``rows`` are all Stage-2 scored candidates of the widest run, best score first. The pool for
+    cutoff ``lam`` is what a native run at ``lam`` would have admitted: every candidate whose
+    Stage-1 cosine reaches ``lam`` plus the ``min_k`` nearest candidates by cosine. With calibrated
+    probabilities (``probs``), all conformal hits with P >= P_CONFIDENT are kept (up to ``cap``).
+    If fewer than FALLBACK_SHOW qualify, the best remaining conformal candidates (P < P_CONFIDENT,
+    "borderline") fill the list up to FALLBACK_SHOW rows.
+    """
+    lam32 = float(np.float32(lam))   # float32 kernel cosines: compare at float32 precision
+    cos = lambda sid: stage1.get(sid, lam32)   # noqa: E731  (missing cosine: treat as admitted)
+    nearest = {sid for sid, _ in sorted(rows, key=lambda r: -cos(r[0]))[: max(0, min_k)]}
+    pool_rows = [(sid, row) for sid, row in rows if cos(sid) >= lam32 or sid in nearest]
+    passing = [(sid, row) for sid, row in pool_rows if cos(sid) >= lam32]
+    if probs is not None:
+        confident = [(sid, row) for sid, row in passing if probs[sid][2] >= P_CONFIDENT]
+        n_confident = len(confident)
+        if confident:
+            chosen = confident[:cap]
+            room = min(cap, FALLBACK_SHOW) - len(chosen)
+            borderline = [(sid, row) for sid, row in passing if probs[sid][2] < P_CONFIDENT][: max(0, room)]
+            selection = "confident_borderline" if borderline else "confident"
+            chosen = chosen + borderline
+        elif passing:
+            selection, chosen = "conformal_top", passing[: min(cap, FALLBACK_SHOW)]
+        else:
+            selection, chosen = "nearest", pool_rows[: min(cap, FALLBACK_SHOW)]
+        n_high = sum(1 for sid, _ in chosen if probs[sid][2] >= P_CONFIDENT)
+    else:
+        n_confident = n_high = None
+        if passing:
+            selection, chosen = "uncalibrated", passing[: min(cap, FALLBACK_SHOW)]
+        else:
+            selection, chosen = "nearest", pool_rows[: min(cap, FALLBACK_SHOW)]
+    return dict(
+        selection=selection,
+        sids=[sid for sid, _ in chosen],
+        n_stage1=len(pool_rows),
+        n_conformal=len(passing),
+        n_confident=n_confident,
+        n_high_confidence=n_high,
+    )
 
 
 def conformal_operating_point(kind: str, alpha: float) -> dict:
@@ -768,6 +831,10 @@ class RemoteDatabase:
             res["hits"] = res["hits"][:DISPLAY_CAP]
         if not isinstance(res.get("conformal"), dict):
             res.pop("conformal", None)
+        # Tag calibrated rows the same way as local results so the browser can mark borderline hits
+        for h in res["hits"]:
+            if isinstance(h, dict) and "high_confidence" not in h and isinstance(h.get("p_fold"), (int, float)):
+                h["high_confidence"] = bool(h["p_fold"] >= P_CONFIDENT)
         q = res.get("query")
         if not isinstance(q, dict):
             q = {}
@@ -810,6 +877,8 @@ class FastZeroPEngine:
         self.tm_fast1 = tm_fast1
         self.max_residues = max(50, int(max_residues))
         self.slots = threading.BoundedSemaphore(max_parallel)
+        # Bounded thread-safe LRU of finished searches (repeat queries and sensitivity switches)
+        self.search_cache = _TTLCache(maxsize=SEARCH_CACHE_SIZE, ttl_s=SEARCH_CACHE_TTL_S)
         self.galleries: dict[str, MmapGallery] = {}
         self.remotes: dict[str, RemoteDatabase] = {}
         self.default_db: str | None = None
@@ -976,6 +1045,15 @@ class FastZeroPEngine:
             superposition=sup,
         )
 
+    @staticmethod
+    def query_sha256(qchain: ChainInput) -> str:
+        """Content hash of a parsed query chain (sequence, backbone coordinates, segments)."""
+        h = hashlib.sha256()
+        h.update(qchain.seq.encode())
+        h.update(np.ascontiguousarray(qchain.bb, dtype=np.float32).tobytes())
+        h.update(np.ascontiguousarray(qchain.seg, dtype=np.int32).tobytes())
+        return h.hexdigest()
+
     def search(
         self,
         qchain: ChainInput,
@@ -989,22 +1067,79 @@ class FastZeroPEngine:
     ) -> dict:
         """Conformal-recall-controlled search.
 
-        Stage 1 admits every gallery domain whose whole-chain cosine reaches the paper's conformal
-        cutoff for ``alpha`` (no fixed shortlist size). Stage 2 aligns and 3D-rescores all admitted
-        domains. The returned hits are the admitted domains whose calibrated P(Fold) / P(Topology)
-        is at least ``P_CONFIDENT``, best first, capped at ``top`` (at most ``DISPLAY_CAP``). If none
-        qualify, or calibration is unavailable, the best ``FALLBACK_SHOW`` admitted domains are
-        returned and ``conformal["selection"]`` says so. ``topk`` is accepted for API compatibility
-        and ignored.
+        Stage 1 admits every gallery domain whose whole-chain cosine reaches the widest offered
+        conformal cutoff (alpha = 0.10); Stage 2 aligns and 3D-rescores all admitted domains. The
+        hit list for each offered alpha is then derived from that one run (see
+        ``select_conformal_hits``): conformal hits with calibrated P(Fold) / P(Topology) >=
+        ``P_CONFIDENT``, best first, capped at ``top``; when fewer than ``FALLBACK_SHOW`` qualify,
+        the best borderline conformal candidates fill the list (``high_confidence`` is False on
+        those rows). ``hits`` is the list for ``alpha``; ``extra_hits`` holds rows that only the
+        other alpha shows, and ``conformal["by_alpha"]`` gives each alpha's ordered ids, so a
+        client can switch the recall target without another request. Results are kept in a small
+        LRU cache keyed by (database, query hash, mode, wide alpha). ``topk`` is ignored.
         """
         g = self.get_gallery(db_id)
         if len(qchain.seq) > self.max_residues:
             raise ValueError(f"This chain has {len(qchain.seq):,} residues; the limit is {self.max_residues:,}. Pick another chain or upload a single domain.")
-        op = conformal_operating_point(g.kind, alpha)
+        conformal_operating_point(g.kind, alpha)   # validates alpha
         cap = max(1, min(int(top or DISPLAY_CAP), DISPLAY_CAP))
-        t_all = time.monotonic()
-
         use_3d = (mode != "1d") and self.has_tmalign
+        t_all = time.monotonic()
+        key = (g.id, self.query_sha256(qchain), "3d" if use_3d else "1d", alpha_key(ALPHA_WIDE), exclude or "", cap)
+        wide = self.search_cache.get(key)
+        cached = wide is not None
+        if wide is None:
+            wide = self._search_wide(qchain, g, cap, exclude, use_3d, acquire_slot)
+            self.search_cache.put(key, wide)
+        res = self._assemble(wide, alpha)
+        res["cached"] = cached
+        res["timing_ms"]["total"] = round((time.monotonic() - t_all) * 1000.0, 1) if cached else wide["timing_ms"]["total"]
+        res["query"] = dict(L=len(qchain.seq), seq=qchain.seq, labels=qchain.labels)
+        return res
+
+    @staticmethod
+    def _assemble(wide: dict, alpha: float) -> dict:
+        """Build the response for ``alpha`` from a cached wide run (shallow copies only)."""
+        ak = alpha_key(alpha)
+        by_alpha = wide["by_alpha"]
+        cur = by_alpha[ak]
+        pool_hits = wide["pool"]
+        hits = [dict(pool_hits[sid], rank=i + 1, conformal_pass=pool_hits[sid]["conformal_pass_by_alpha"][ak])
+                for i, sid in enumerate(cur["sids"])]
+        shown = set(cur["sids"])
+        extra = []
+        for k, sel in by_alpha.items():
+            for sid in sel["sids"]:
+                if sid not in shown:
+                    shown.add(sid)
+                    extra.append(dict(pool_hits[sid]))
+        conformal = dict(cur["op"])
+        conformal.update({k: v for k, v in cur.items() if k not in ("op", "sids")})
+        conformal.update(
+            stage1_lambda=round(cur["op"]["stage1_lambda"], 4),
+            n_shown=len(hits),
+            display_cap=wide["cap"],
+            alpha_cutoffs={k: round(v["op"]["stage1_lambda"], 4) for k, v in by_alpha.items()},
+            n_passing_by_alpha={k: v["n_conformal"] for k, v in by_alpha.items()},
+            by_alpha={
+                k: dict({kk: vv for kk, vv in v.items() if kk not in ("op",)},
+                        alpha=v["op"]["alpha"], recall_target=v["op"]["recall_target"],
+                        stage1_lambda=round(v["op"]["stage1_lambda"], 4), heldout_cfnr=v["op"]["heldout_cfnr"],
+                        n_shown=len(v["sids"]))
+                for k, v in by_alpha.items()
+            },
+            wide_alpha=wide["wide_alpha"],
+        )
+        out = {k: v for k, v in wide.items() if k not in ("pool", "by_alpha", "cap", "wide_alpha")}
+        out.update(hits=hits, extra_hits=extra, conformal=conformal, timing_ms=dict(wide["timing_ms"]),
+                   stage1_topk=cur["n_stage1"])
+        return out
+
+    def _search_wide(self, qchain: ChainInput, g: MmapGallery, cap: int, exclude: str | None,
+                     use_3d: bool, acquire_slot: bool) -> dict:
+        """Run the kernel once at the widest conformal cutoff and derive every alpha's hit list."""
+        t_all = time.monotonic()
+        wide_op = conformal_operating_point(g.kind, ALPHA_WIDE)
         min_k = min(STAGE1_MIN_K, g.n_alignable)
 
         if acquire_slot:
@@ -1028,7 +1163,7 @@ class FastZeroPEngine:
                     str(qdb),
                     str(g.prefix),
                     str(hits_tsv),
-                    "--stage1-thresh", repr(float(op["stage1_lambda"])),
+                    "--stage1-thresh", repr(float(wide_op["stage1_lambda"])),
                     "--stage1-min-k", str(min_k),
                     "--stage1-max-k", "0",
                     "--threads", str(self.threads),
@@ -1038,8 +1173,9 @@ class FastZeroPEngine:
                     "--comp-bias",
                     "--dump-pre3d", str(pre_tsv),
                     "--dump-aln", str(aln_tsv),
-                    # up to min_k sub-cutoff neighbours can outrank the hits we keep
-                    "--dump-top", str(cap + min_k),
+                    # alignments for the hits of every offered alpha; up to min_k sub-cutoff
+                    # neighbours can outrank the hits we keep
+                    "--dump-top", str(len(CONFORMAL_ALPHAS) * cap + min_k),
                     "--timing-json", str(timing_json),
                 ]
                 if use_3d:
@@ -1072,7 +1208,7 @@ class FastZeroPEngine:
                     ordered_rows.append((sid, dict(score=score, lddt=lddt, approx_tm=tm)))
                 ordered_rows.sort(key=lambda x: -x[1]["score"])   # stable: keeps kernel order on ties
 
-                # Stage-1 cosine per admitted target (column 8 of the pre-3D dump)
+                # Stage-1 cosine for every admitted target (column 8 of the pre-3D dump, all candidates)
                 stage1: dict[str, float] = {}
                 if pre_tsv.exists():
                     for line in pre_tsv.read_text().splitlines():
@@ -1097,85 +1233,72 @@ class FastZeroPEngine:
             if acquire_slot:
                 self.slots.release()
 
-        lam = float(op["stage1_lambda"])
-        # float32 kernel cosines vs float64 lambda: compare at float32 precision like the kernel does
-        lam32 = float(np.float32(lam))
-        passing = [(sid, row) for sid, row in ordered_rows if stage1.get(sid, lam32) >= lam32]
-        n_stage1 = len(ordered_rows)
-        n_conformal = len(passing)
-
         # Simplified Venn-Abers calibrated probabilities (valid for the paper's scalar 2-pass 3D profile)
         sva_ok = use_3d and (not self.vec3d) and (not self.tm_fast1) and g.sva is not None
-        probs: dict[str, tuple[float, float, float]] = {}
-        if sva_ok and ordered_rows:
-            pred = g.sva.predict([row["score"] for _, row in ordered_rows])
-            for i, (sid, _) in enumerate(ordered_rows):
-                probs[sid] = (float(pred["fam_p"][i]), float(pred["sfam_p"][i]), float(pred["fold_p"][i]))
-
+        probs: dict[str, tuple[float, float, float]] | None = None
         if sva_ok:
-            confident = [(sid, row) for sid, row in passing if probs[sid][2] >= P_CONFIDENT]
-            n_confident = len(confident)
-            if confident:
-                selection, chosen = "confident", confident[:cap]
-            elif passing:
-                selection, chosen = "conformal_top", passing[: min(cap, FALLBACK_SHOW)]
-            else:
-                selection, chosen = "nearest", ordered_rows[: min(cap, FALLBACK_SHOW)]
-        else:
-            n_confident = None
-            if passing:
-                selection, chosen = "uncalibrated", passing[: min(cap, FALLBACK_SHOW)]
-            else:
-                selection, chosen = "nearest", ordered_rows[: min(cap, FALLBACK_SHOW)]
+            probs = {}
+            if ordered_rows:
+                pred = g.sva.predict([row["score"] for _, row in ordered_rows])
+                for i, (sid, _) in enumerate(ordered_rows):
+                    probs[sid] = (float(pred["fam_p"][i]), float(pred["sfam_p"][i]), float(pred["fold_p"][i]))
 
-        hits = []
-        for idx, (sid, row) in enumerate(chosen):
-            m = g.get_meta(sid)
-            tseq, tca = g.get_seq_ca(sid)
-            h = self._describe(qchain, tseq, tca, row, paths.get(sid, []))
-            h.update(
-                rank=idx + 1,
-                sid=sid,
-                L=len(tseq),
-                sccs=m.get("sccs", ""),
-                pdb=m.get("pdb", ""),
-                region=m.get("region", ""),
-                cl=m.get("cl", ""),
-                fold=m.get("fold", ""),
-                superfamily=m.get("superfamily", ""),
-                family=m.get("family", ""),
-                protein=m.get("protein", sid),
-                species=m.get("species", ""),
-            )
-            if sid in stage1:
-                h["stage1_cos"] = round(stage1[sid], 4)
-            h["conformal_pass"] = stage1.get(sid, lam32) >= lam32
-            if sid in probs:
-                h["p_fam"] = round(probs[sid][0], 3)
-                h["p_sfam"] = round(probs[sid][1], 3)
-                h["p_fold"] = round(probs[sid][2], 3)
-            hits.append(h)
+        by_alpha: dict[str, dict] = {}
+        for a in CONFORMAL_ALPHAS:
+            op = conformal_operating_point(g.kind, a)
+            sel = select_conformal_hits(ordered_rows, stage1, probs, float(op["stage1_lambda"]), cap, min_k)
+            sel.update(op=op, p_min=P_CONFIDENT if sva_ok else None)
+            by_alpha[alpha_key(a)] = sel
 
-        conformal = dict(
-            op,
-            stage1_lambda=round(lam, 4),
-            n_stage1=n_stage1,
-            n_conformal=n_conformal,
-            n_confident=n_confident,
-            p_min=P_CONFIDENT if sva_ok else None,
-            selection=selection,
-            n_shown=len(hits),
-            display_cap=cap,
-        )
+        rows_by_sid = dict(ordered_rows)
+        lam_wide32 = float(np.float32(wide_op["stage1_lambda"]))
+        pool_hits: dict[str, dict] = {}
+        for sel in by_alpha.values():
+            lam32 = float(np.float32(sel["op"]["stage1_lambda"]))
+            for sid in sel["sids"]:
+                if sid in pool_hits:
+                    continue
+                row = rows_by_sid[sid]
+                m = g.get_meta(sid)
+                tseq, tca = g.get_seq_ca(sid)
+                h = self._describe(qchain, tseq, tca, row, paths.get(sid, []))
+                h.update(
+                    sid=sid,
+                    L=len(tseq),
+                    sccs=m.get("sccs", ""),
+                    pdb=m.get("pdb", ""),
+                    region=m.get("region", ""),
+                    cl=m.get("cl", ""),
+                    fold=m.get("fold", ""),
+                    superfamily=m.get("superfamily", ""),
+                    family=m.get("family", ""),
+                    protein=m.get("protein", sid),
+                    species=m.get("species", ""),
+                )
+                if sid in stage1:
+                    h["stage1_cos"] = round(stage1[sid], 4)
+                    h["stage1_score"] = round(stage1[sid], 6)
+                h["conformal_pass"] = stage1.get(sid, lam_wide32) >= lam_wide32
+                if probs is not None and sid in probs:
+                    h["p_fam"] = round(probs[sid][0], 3)
+                    h["p_sfam"] = round(probs[sid][1], 3)
+                    h["p_fold"] = round(probs[sid][2], 3)
+                    h["high_confidence"] = bool(probs[sid][2] >= P_CONFIDENT)
+                pool_hits[sid] = h
+        # conformal_pass is per alpha; store the per-alpha flag on each row for client-side filtering
+        for h in pool_hits.values():
+            s1 = stage1.get(h["sid"])
+            h["conformal_pass_by_alpha"] = {
+                k: (s1 is None or s1 >= float(np.float32(v["op"]["stage1_lambda"]))) for k, v in by_alpha.items()
+            }
+
         total_ms = (time.monotonic() - t_all) * 1000.0
         return dict(
             db=g.id,
             db_label=g.label,
             db_kind=g.kind,
-            hits=hits,
             searched=g.n_alignable,
-            stage1_topk=n_stage1,
-            conformal=conformal,
+            stage1_topk=len(ordered_rows),
             mode="3d" if use_3d else "1d",
             scoring_profile=dict(vec3d=self.vec3d, tm_fast1=self.tm_fast1, sva_applied=sva_ok),
             seconds=round(search_ms / 1000.0, 4),
@@ -1186,7 +1309,10 @@ class FastZeroPEngine:
                 kernel=round(float(timing.get("internal_ms_per_query", search_ms)), 1),
                 total=round(total_ms, 1),
             ),
-            query=dict(L=len(qchain.seq), seq=qchain.seq, labels=qchain.labels),
+            pool=pool_hits,
+            by_alpha=by_alpha,
+            cap=cap,
+            wide_alpha=ALPHA_WIDE,
         )
 
     def align(self, a: ChainInput, b: ChainInput, mode: str = "3d", acquire_slot: bool = True) -> dict:

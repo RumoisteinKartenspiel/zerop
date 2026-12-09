@@ -22,7 +22,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.formparsers import MultiPartException
 
@@ -112,6 +112,25 @@ def parse_alpha(raw) -> float:
         if abs(a - ok) < 1e-6:
             return ok
     raise HTTPException(400, "alpha must be one of " + ", ".join(f"{x:.2f}" for x in CONFORMAL_ALPHAS))
+
+
+IMMUTABLE_CACHE = "public, max-age=31536000, immutable"
+HASHED_ASSETS = {"style.css": "text/css; charset=utf-8", "app.js": "text/javascript; charset=utf-8"}
+
+
+def load_hashed_assets(static_dir: Path) -> dict[str, tuple[bytes, str, str]]:
+    """Read the front-end assets once and return {name: (bytes, media type, sha256[:8])}."""
+    out = {}
+    for name, media_type in HASHED_ASSETS.items():
+        body = (Path(static_dir) / name).read_bytes()
+        out[name] = (body, media_type, hashlib.sha256(body).hexdigest()[:8])
+    return out
+
+
+def render_index_html(html: str, assets: dict[str, tuple[bytes, str, str]]) -> str:
+    """Point index.html at the content-hashed asset URLs."""
+    html = html.replace('href="style.css"', f'href="style.css?v={assets["style.css"][2]}"')
+    return html.replace('src="app.js"', f'src="app.js?v={assets["app.js"][2]}"')
 
 
 def afdb_fetch_error(af_id: str, exc: Exception) -> str:
@@ -694,17 +713,27 @@ def create_app(engine: FastZeroPEngine, static_dir: str | Path) -> FastAPI:
     static_dir = Path(static_dir)
     app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
 
+    # Content-hashed cache busting: index.html is never cached and points at style.css?v=<sha8> /
+    # app.js?v=<sha8>, so browsers keep each asset version forever and pick up a new one at once.
+    assets = load_hashed_assets(static_dir)
+    index_html = render_index_html((static_dir / "index.html").read_text(), assets)
+
+    def asset_response(name: str, request: Request) -> Response:
+        body, media_type, sha8 = assets[name]
+        cache = IMMUTABLE_CACHE if request.query_params.get("v") == sha8 else "no-cache"
+        return Response(body, media_type=media_type, headers={"Cache-Control": cache, "ETag": f'"{sha8}"'})
+
     @app.get("/style.css")
-    def root_css():
-        return FileResponse(static_dir / "style.css")
+    def root_css(request: Request):
+        return asset_response("style.css", request)
 
     @app.get("/app.js")
-    def root_js():
-        return FileResponse(static_dir / "app.js")
+    def root_js(request: Request):
+        return asset_response("app.js", request)
 
     @app.get("/")
     def index():
-        return FileResponse(static_dir / "index.html")
+        return HTMLResponse(index_html, headers={"Cache-Control": "no-cache"})
 
     return app
 
