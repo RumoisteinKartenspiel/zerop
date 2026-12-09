@@ -511,9 +511,10 @@ function dbLatency(d) {
   const n = d.n_domains || 0;
   if (d.kind === 'scope') return { text: '~30 ms', slow: false };
   if (d.kind === 'cath') return { text: '~40 ms', slow: false };
-  if (d.kind === 'afdb' || n >= 1e6) return { text: '~5–10 s', slow: true };
+  if (d.kind === 'afdb' || n >= 1e6) return { text: '~5–15 s', slow: true };
+  if (d.kind === 'pdb') return { text: '~2–8 s', slow: true };
   if (d.backend === 'remote' || n >= 2e5) return { text: '~1–3 s', slow: true };
-  return { text: n >= 5e4 ? '~0.3 s' : '~50 ms', slow: false };
+  return { text: n >= 5e4 ? '~1–3 s' : '~50 ms', slow: n >= 5e4 };
 }
 function renderDbHint() {
   const el = $('#db-hint'), d = activeDbInfo();
@@ -680,14 +681,15 @@ async function run() {
   const results = $('#results');
   results.classList.add('stale');
   const dbi = activeDbInfo();
-  const big = state.mode === 'search' && dbi && (dbi.backend === 'remote' || isBigDb(dbi));
+  const lat = dbi ? dbLatency(dbi) : { text: '', slow: false };
+  const big = state.mode === 'search' && dbi && (dbi.backend === 'remote' || lat.slow);
   const label = state.mode === 'search' ? `Searching ${dbi ? dbi.label : activeDb()}` : 'Aligning';
   const t0 = performance.now();
   let retryMsg = '';
   const tick = () => {
     const sec = ((performance.now() - t0) / 1000).toFixed(1);
     st.innerHTML = `<span class="spinner"></span>${esc(retryMsg || label + '...')} <span class="elapsed">${sec} s</span>` +
-      (big ? `<span class="muted slow-note"> · Large ${esc(fmtCount(dbi.n_domains))}-structure database searches typically take 5–15 s.</span>` : '');
+      (big ? `<span class="muted slow-note"> · ${esc(fmtCount1(dbi.n_domains))}-structure searches typically take ${esc(lat.text.replace(/^~/, ''))}.</span>` : '');
   };
   tick();
   const timer = setInterval(tick, 100);
