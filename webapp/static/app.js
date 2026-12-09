@@ -12,10 +12,18 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const fmtCount1 = n => n == null || !isFinite(n) ? '-' : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}k` : String(n);
 // Calibrated probabilities: honest at the ends, so 0.997 and 0.993 both read ">99%" (never "100%").
 const fmtProb = p => p == null || !isFinite(p) ? '-' : p >= 0.99 ? '>99%' : p < 0.01 ? '<1%' : `${Math.round(p * 100)}%`;
+const fmtRangePct = (lo, hi) => {
+  if (lo == null || hi == null || !isFinite(lo) || !isFinite(hi)) return '';
+  const f = v => {
+    const pct = Math.max(0, Math.min(100, v * 100));
+    return (pct >= 99 && pct < 100) || (pct > 0 && pct < 1) ? pct.toFixed(1) : String(Math.round(pct));
+  };
+  return `${f(lo)}–${f(hi)}%`;
+};
 // "AFDB-Clusters (2.0M)" -> "AFDB-Clusters"
 const dbShort = d => String((d && d.label) || '').replace(/\s*\([^)]*\)\s*$/, '') || (d && d.id) || 'database';
-// AlphaFold DB and other very large collections hold whole structures; SCOPe and CATH hold domains.
-const isBigDb = d => !!d && (d.kind === 'afdb' || (d.n_domains || 0) >= 1e6);
+// AlphaFold DB, PDB, and other very large collections hold whole structures; SCOPe and CATH hold domains.
+const isBigDb = d => !!d && (d.kind === 'afdb' || d.kind === 'pdb' || (d.n_domains || 0) >= 1e6);
 const dbNoun = d => isBigDb(d) ? 'structures' : 'domains';
 
 // Supports same-origin hosting and configured split frontends (window.ZEROP_API_BASE).
@@ -503,7 +511,7 @@ function dbLatency(d) {
   const n = d.n_domains || 0;
   if (d.kind === 'scope') return { text: '~30 ms', slow: false };
   if (d.kind === 'cath') return { text: '~40 ms', slow: false };
-  if (d.kind === 'afdb' || n >= 1e6) return { text: `~5–10 s${d.backend === 'remote' || d.kind === 'afdb' ? ' GPU' : ''}`, slow: true };
+  if (d.kind === 'afdb' || n >= 1e6) return { text: '~5–10 s', slow: true };
   if (d.backend === 'remote' || n >= 2e5) return { text: '~1–3 s', slow: true };
   return { text: n >= 5e4 ? '~100 ms' : '~50 ms', slow: false };
 }
@@ -1052,8 +1060,24 @@ function renderMetrics(h, qL, tL, pair, dbKind) {
   if (h.p_fold != null) {
     const flab = dbKind === 'cath' ? 'P(Topology)' : 'P(Fold)';
     const slab = dbKind === 'cath' ? 'P(Homology)' : 'P(Superfam)';
-    m.push([flab, fmtProb(h.p_fold), `Calibrated probability of the same ${dbKind === 'cath' ? 'topology' : 'fold'}`, 'prob']);
-    if (h.p_sfam != null) m.push([slab, fmtProb(h.p_sfam), `Calibrated probability of the same ${dbKind === 'cath' ? 'homologous superfamily' : 'superfamily'}`, 'prob']);
+    const fRng = fmtRangePct(h.p_fold_lo, h.p_fold_hi);
+    const sRng = fmtRangePct(h.p_sfam_lo, h.p_sfam_hi);
+    m.push([
+      flab,
+      fmtProb(h.p_fold),
+      `Calibrated probability of the same ${dbKind === 'cath' ? 'topology' : 'fold'}${fRng ? ` (Venn–Abers interval: ${fRng})` : ''}`,
+      'prob',
+      fRng ? `[${fRng}]` : '',
+    ]);
+    if (h.p_sfam != null) {
+      m.push([
+        slab,
+        fmtProb(h.p_sfam),
+        `Calibrated probability of the same ${dbKind === 'cath' ? 'homologous superfamily' : 'superfamily'}${sRng ? ` (Venn–Abers interval: ${sRng})` : ''}`,
+        'prob',
+        sRng ? `[${sRng}]` : '',
+      ]);
+    }
   }
   m.push(
     ['0p score', h.score != null ? h.score.toFixed(1) : '-', 'The 0p alignment score, rescored by 3D agreement. Higher is more similar.', 'key-m'],
@@ -1065,7 +1089,7 @@ function renderMetrics(h, qL, tL, pair, dbKind) {
     ['Aligned', `${h.aligned}`, `of ${qL} / ${tL} residues`],
     ['Identity', `${Math.round(100 * h.identity)}%`],
   );
-  $('#metrics').innerHTML = m.map(([k, v, t, c]) => `<div class="metric ${c || ''}" title="${esc(t || '')}"><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('');
+  $('#metrics').innerHTML = m.map(([k, v, t, c, sub]) => `<div class="metric ${c || ''}" title="${esc(t || '')}"><b>${esc(v)}</b>${sub ? `<small class="sva-range">${esc(sub)}</small>` : ''}<span>${esc(k)}</span></div>`).join('');
 }
 
 // ---------------------------------------------------------------- 3D + alignment

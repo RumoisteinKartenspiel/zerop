@@ -598,14 +598,35 @@ class MmapGallery:
             urls.append((f"https://alphafold.ebi.ac.uk/files/AF-{acc}-F1-model_v4.pdb", f"{acc}.pdb"))
         elif self.kind == "scope":
             urls.append((f"https://scop.berkeley.edu/astral/pdbstyle/ver=2.01&id={sid}&output=txt", f"{sid}.pdb"))
+        elif self.kind == "pdb":
+            m = self.meta_by_id.get(sid) or {}
+            pdb_code = (m.get("pdb") or "").strip().upper()
+            chain = (m.get("chain") or "").strip() or None
+            if not pdb_code:
+                mt = re.match(r"^([0-9][A-Za-z0-9]{3})", sid)
+                if mt:
+                    pdb_code = mt.group(1).upper()
+            if not chain:
+                mc = re.search(r"_([A-Za-z0-9]+)$", sid)
+                if mc:
+                    chain = mc.group(1)
+            if len(pdb_code) == 4:
+                urls.append((f"https://files.rcsb.org/download/{pdb_code}.pdb", f"{pdb_code}.pdb"))
+                urls.append((f"https://files.rcsb.org/download/{pdb_code}.cif", f"{pdb_code}.cif"))
 
+        want_chain = chain if self.kind == "pdb" else None
         for url, fname in urls:
             try:
                 req = urllib.request.Request(url, headers={"User-Agent": "zerop-web/2"})
                 with urllib.request.urlopen(req, timeout=8) as r:
                     data = r.read(10_000_000).decode("utf-8", "replace")
                 if "ATOM  " in data or "_atom_site." in data:
-                    return _extract_chain_pdb_from_text(data, fname, None)
+                    try:
+                        return _extract_chain_pdb_from_text(data, fname, want_chain)
+                    except Exception:
+                        if want_chain is not None:
+                            return _extract_chain_pdb_from_text(data, fname, None)
+                        raise
             except Exception:
                 continue
         seq, ca = self.get_seq_ca(sid)
@@ -1236,12 +1257,21 @@ class FastZeroPEngine:
         # Simplified Venn-Abers calibrated probabilities (valid for the paper's scalar 2-pass 3D profile)
         sva_ok = use_3d and (not self.vec3d) and (not self.tm_fast1) and g.sva is not None
         probs: dict[str, tuple[float, float, float]] | None = None
+        prob_bounds: dict[str, tuple[float, float, float, float, float, float]] | None = None
         if sva_ok:
             probs = {}
+            prob_bounds = {}
             if ordered_rows:
                 pred = g.sva.predict([row["score"] for _, row in ordered_rows])
+                has_bounds = all(k in pred for k in ("fam_p_low", "fam_p_high", "sfam_p_low", "sfam_p_high", "fold_p_low", "fold_p_high"))
                 for i, (sid, _) in enumerate(ordered_rows):
                     probs[sid] = (float(pred["fam_p"][i]), float(pred["sfam_p"][i]), float(pred["fold_p"][i]))
+                    if has_bounds:
+                        prob_bounds[sid] = (
+                            float(pred["fam_p_low"][i]), float(pred["fam_p_high"][i]),
+                            float(pred["sfam_p_low"][i]), float(pred["sfam_p_high"][i]),
+                            float(pred["fold_p_low"][i]), float(pred["fold_p_high"][i]),
+                        )
 
         by_alpha: dict[str, dict] = {}
         for a in CONFORMAL_ALPHAS:
@@ -1275,6 +1305,12 @@ class FastZeroPEngine:
                     protein=m.get("protein", sid),
                     species=m.get("species", ""),
                 )
+                if m.get("title"):
+                    h["title"] = m["title"]
+                if m.get("chain"):
+                    h["chain"] = m["chain"]
+                if m.get("uniprot"):
+                    h["uniprot"] = m["uniprot"]
                 if sid in stage1:
                     h["stage1_cos"] = round(stage1[sid], 4)
                     h["stage1_score"] = round(stage1[sid], 6)
@@ -1283,6 +1319,11 @@ class FastZeroPEngine:
                     h["p_fam"] = round(probs[sid][0], 3)
                     h["p_sfam"] = round(probs[sid][1], 3)
                     h["p_fold"] = round(probs[sid][2], 3)
+                    if prob_bounds is not None and sid in prob_bounds:
+                        b = prob_bounds[sid]
+                        h["p_fam_lo"], h["p_fam_hi"] = round(b[0], 3), round(b[1], 3)
+                        h["p_sfam_lo"], h["p_sfam_hi"] = round(b[2], 3), round(b[3], 3)
+                        h["p_fold_lo"], h["p_fold_hi"] = round(b[4], 3), round(b[5], 3)
                     h["high_confidence"] = bool(probs[sid][2] >= P_CONFIDENT)
                 pool_hits[sid] = h
         # conformal_pass is per alpha; store the per-alpha flag on each row for client-side filtering

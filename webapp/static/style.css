@@ -212,6 +212,7 @@ tbody tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--orange); }
 .metric span { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
 .metric.prob { background: var(--teal-soft); border-color: #c4e6d8; }
 .metric.prob b { color: var(--teal-ink); }
+.metric small.sva-range { display: block; font-size: 10.5px; color: var(--teal-ink); opacity: .78; font-variant-numeric: tabular-nums; margin-top: 1px; line-height: 1.2; }
 .metric.key-m { background: var(--orange-soft); border-color: #f5d3b6; }
 .metric.key-m b { color: var(--orange-ink); }
 .viewer-wrap { position: relative; margin: 12px 16px 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
