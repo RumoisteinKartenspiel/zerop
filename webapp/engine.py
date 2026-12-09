@@ -408,26 +408,72 @@ class MmapGallery:
         ql = q.strip().lower()
         if len(ql) < 2:
             return []
+        synonyms = {
+            "cas": ["crispr"],
+            "crispr": ["cas"],
+            "gfp": ["fluorescent"],
+            "tim": ["triosephosphate"],
+        }
+        token_groups = [[tok, *synonyms.get(tok, [])] for tok in ql.split()]
+
+        def has_term(text: str, term: str) -> bool:
+            if len(term) <= 3 and term.isalpha():
+                return re.search(r"(?<![a-z0-9])" + re.escape(term) + r"(?![a-z0-9])", text) is not None
+            return term in text
+
+        def matches(text: str) -> bool:
+            return all(any(has_term(text, term) for term in group) for group in token_groups)
+
         out = []
         if self.meta_list:
-            for m in self.meta_list:
-                if (
-                    ql in m.get("sid", "").lower()
-                    or ql in m.get("pdb", "").lower()
-                    or ql in m.get("protein", "").lower()
-                    or ql in m.get("sccs", "").lower()
-                    or ql in m.get("superfamily", "").lower()
-                ):
-                    out.append(
-                        dict(
-                            sid=m["sid"],
-                            sccs=m.get("sccs", ""),
-                            protein=m.get("protein", m["sid"]),
-                            L=m.get("L", self.records.get(m["sid"], (0, 0))[1]),
-                        )
+            scored = []
+            for order, m in enumerate(self.meta_list):
+                fields = {
+                    "sid": m.get("sid", "").lower(),
+                    "pdb": m.get("pdb", "").lower(),
+                    "protein": m.get("protein", "").lower(),
+                    "sccs": m.get("sccs", "").lower(),
+                    "fold": m.get("fold", "").lower(),
+                    "superfamily": m.get("superfamily", "").lower(),
+                    "family": m.get("family", "").lower(),
+                    "cl": m.get("cl", "").lower(),
+                    "species": m.get("species", "").lower(),
+                }
+                hay = " ".join(fields.values())
+                if not matches(hay):
+                    continue
+                sid_l = fields["sid"]
+                protein_l = fields["protein"]
+                if ql == sid_l:
+                    rank = 0
+                elif sid_l.startswith(ql):
+                    rank = 1
+                elif ql in sid_l:
+                    rank = 2
+                elif ql == protein_l or protein_l.startswith(ql):
+                    rank = 3
+                elif matches(protein_l):
+                    rank = 4
+                elif matches(" ".join([fields["family"], fields["fold"], fields["superfamily"]])):
+                    rank = 5
+                else:
+                    rank = 6
+                scored.append((rank, order, m))
+            for _, _, m in sorted(scored, key=lambda x: (x[0], x[1]))[:limit]:
+                out.append(
+                    dict(
+                        sid=m["sid"],
+                        sccs=m.get("sccs", ""),
+                        protein=m.get("protein", m["sid"]),
+                        fold=m.get("fold", ""),
+                        superfamily=m.get("superfamily", ""),
+                        family=m.get("family", ""),
+                        cl=m.get("cl", ""),
+                        pdb=m.get("pdb", ""),
+                        species=m.get("species", ""),
+                        L=m.get("L", self.records.get(m["sid"], (0, 0))[1]),
                     )
-                    if len(out) >= limit:
-                        break
+                )
         else:
             for sid, (_, L) in self.records.items():
                 if ql in sid.lower():

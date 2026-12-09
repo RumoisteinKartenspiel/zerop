@@ -36,8 +36,8 @@
       <a class="pill" href="#how" id="how-link">
         <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6.3 6.2a1.8 1.8 0 113 1.4c-.7.5-1.3.9-1.3 1.8M8 11.4v.1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>Method</a>
       <div class="token" id="token-box" hidden>
-        <label for="token">Token</label>
-        <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="access token">
+        <label for="token">Server API Key</label>
+        <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="Server API Key" aria-label="Server API Key">
       </div>
     </nav>
   </div>
@@ -98,7 +98,8 @@
         <div class="head-tools">
           <span class="latency" id="latency" hidden></span>
           <input id="filter" type="search" placeholder="Filter by ID, fold, or name" aria-label="Filter hits">
-          <button class="ghost" id="csv" title="Download all hits as CSV">CSV</button>
+          <button class="ghost" id="dl-hits-tsv" title="Download all hits as TSV">TSV</button>
+          <button class="ghost" id="dl-hits-json" title="Download all hits as JSON">JSON</button>
           <button class="ghost" id="share" title="Copy a link that reruns this search">Share</button>
         </div>
       </div>
@@ -194,7 +195,7 @@
       <span class="drop-text"><b>Drop a .pdb / .cif file</b> (.gz OK) or click to choose</span></label>
   </div>
   <div class="src src-pdb" hidden>
-    <input class="pdb-id" placeholder="RCSB PDB ID, e.g. 6E9E" maxlength="4" spellcheck="false" autocomplete="off" aria-label="PDB ID">
+    <input class="pdb-id" placeholder="RCSB PDB ID, e.g. 6E9E or 6E9E:A" maxlength="7" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="PDB ID with optional chain">
   </div>
   <div class="src src-afdb" hidden>
     <input class="af-id" placeholder="UniProt accession, e.g. A0A7C5SD50" maxlength="20" spellcheck="false" autocomplete="off" aria-label="AlphaFold UniProt accession">

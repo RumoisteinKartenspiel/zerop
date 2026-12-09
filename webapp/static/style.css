@@ -87,7 +87,9 @@ main { max-width: 1480px; margin: 0 auto; padding: 8px 24px 40px; }
 .chip .tag.pdb { background: var(--orange-soft); color: var(--orange-ink); }
 .chip .tag.afdb { background: #e8eefb; color: #2a4a9a; }
 .chip .tag.gallery { background: var(--teal-soft); color: var(--teal-ink); }
-.chip .cid { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.chip-label { font-weight: 500; }
+.chip-sub { font-size: 11px; color: var(--muted); }
+.chip .tag.mixed { background: #efe7f7; color: #67408f; }
 
 .slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
 .slot { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--bg); }
@@ -265,7 +267,7 @@ tbody tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--orange); }
   .col-cls, .col-score, .col-aln { display: none; }
   .head-tools input { width: 130px; }
   #viewer { height: 320px; }
-  .chip .cid { display: none; }
+  .chip .chip-sub { display: none; }
   .blk .lab { width: 52px; }
 }
 @media (max-width: 420px) {

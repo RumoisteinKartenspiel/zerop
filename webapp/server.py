@@ -17,6 +17,7 @@ import os
 import re
 import threading
 import time
+import urllib.error
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
@@ -36,6 +37,62 @@ MAX_UPLOAD = 20 * 1024 * 1024
 MAX_BODY_SINGLE = 22 * 1024 * 1024
 MAX_BODY_ALIGN = 44 * 1024 * 1024
 _ID_SAFE = re.compile(r"^[A-Za-z0-9._-]{2,64}$")
+_PDB_INPUT_RE = re.compile(r"^([A-Za-z0-9]{4})(?:[:_]([A-Za-z0-9]{1,2}))?$")
+
+
+def split_pdb_input(raw: str) -> tuple[str, str | None]:
+    """Split a PDB accession with an optional `:A` or `_A` chain suffix."""
+    value = (raw or "").strip()
+    m = _PDB_INPUT_RE.fullmatch(value)
+    if not m:
+        raise ValueError("PDB ID must be 4 letters or digits, optionally followed by :A or _A for a chain")
+    return m.group(1).lower(), (m.group(2) or None)
+
+
+def resolve_chain_id(chain: str | None, chains: list[tuple[str, int]]) -> str | None:
+    """Resolve exact or case-insensitive chain IDs against chains present in the structure."""
+    if chain is None:
+        return None
+    ids = [c for c, _ in chains]
+    if chain in ids:
+        return chain
+    ci = [c for c in ids if c.lower() == chain.lower()]
+    return ci[0] if len(ci) == 1 else chain
+
+
+def public_structure_error(exc: Exception, chain: str | None = None, chains: list[tuple[str, int]] | None = None) -> str:
+    """Convert parser failures into stable user-facing text (no paths, tracebacks, or install commands)."""
+    msg = str(exc)
+    low = msg.lower()
+    if chain and "not found" in low:
+        available = ""
+        if chains:
+            ids = [c for c, _ in chains]
+            available = " Available chain" + ("s" if len(ids) != 1 else "") + ": " + ", ".join(ids[:10])
+            if len(ids) > 10:
+                available += ", ..."
+        return f"Chain {chain} was not found in this structure.{available}"
+    if "mmcif input needs gemmi" in low or isinstance(exc, ImportError):
+        return "mmCIF support is temporarily unavailable on this server. Please try a PDB file instead."
+    if "no residues with ca" in low:
+        return "No protein alpha-carbon residues were found in that structure."
+    if "ca residues" in low and "minimum" in low:
+        return "The selected protein chain is too short to align (minimum 5 alpha-carbon residues)."
+    return "Could not parse that structure. Use a valid PDB or mmCIF file with protein backbone atoms."
+
+
+def rcsb_fetch_error(pdb_id: str, exc: Exception) -> str:
+    code = pdb_id.strip().upper()
+    if isinstance(exc, urllib.error.HTTPError) and exc.code == 404:
+        return f"PDB ID {code} was not found in the RCSB PDB. Check the four-character ID."
+    return f"Could not download {code} from the RCSB PDB right now. Check the ID or try again shortly."
+
+
+def afdb_fetch_error(af_id: str, exc: Exception) -> str:
+    acc = af_id.strip().upper()
+    if isinstance(exc, urllib.error.HTTPError) and exc.code == 404:
+        return f"No AlphaFold DB model was found for UniProt accession {acc}. Check the accession."
+    return f"Could not download the AlphaFold DB model for {acc} right now. Check the accession or try again shortly."
 
 
 class SlidingWindowLimiter:
@@ -300,29 +357,36 @@ def create_app(engine: FastZeroPEngine, static_dir: str | Path) -> FastAPI:
                 text, fname, acc = await asyncio.to_thread(engine.fetch_alphafold, af_id)
             except ValueError as e:
                 raise HTTPException(400, str(e))
-            except Exception:
-                raise HTTPException(400, f"could not fetch AlphaFold structure for {af_id.strip()}")
+            except Exception as e:
+                raise HTTPException(400, afdb_fetch_error(af_id, e))
             label, kind = f"AF-{acc}", "afdb"
         elif pdb_id.strip():
             try:
-                text, fname = await asyncio.to_thread(engine.fetch_pdb, pdb_id)
+                pdb_clean, embedded_chain = split_pdb_input(pdb_id)
             except ValueError as e:
                 raise HTTPException(400, str(e))
-            except Exception:
-                raise HTTPException(400, f"could not fetch {pdb_id.strip()} from RCSB")
-            label, kind = pdb_id.strip().upper(), "pdb"
+            if chain is None:
+                chain = embedded_chain
+            try:
+                text, fname = await asyncio.to_thread(engine.fetch_pdb, pdb_clean)
+            except ValueError as e:
+                raise HTTPException(400, str(e))
+            except Exception as e:
+                raise HTTPException(400, rcsb_fetch_error(pdb_clean, e))
+            label, kind = pdb_clean.upper(), "pdb"
         else:
             raise HTTPException(400, "provide a structure file, PDB ID, AlphaFold ID, or gallery domain ID")
 
+        chains: list[tuple[str, int]] = []
+        requested_chain = chain
         try:
             chains = await asyncio.to_thread(list_chains_from_text, text, fname)
+            chain = resolve_chain_id(chain, chains)
             if chain is None and len(chains) > 1:
                 chain = chains[0][0]
             ch = await asyncio.to_thread(parse_chain_text, text, fname, chain, name)
-        except ValueError as e:
-            raise HTTPException(400, str(e))
         except Exception as e:
-            raise HTTPException(400, f"could not read structure: {e}")
+            raise HTTPException(400, public_structure_error(e, requested_chain, chains))
 
         return ch, dict(
             kind=kind,
@@ -339,9 +403,8 @@ def create_app(engine: FastZeroPEngine, static_dir: str | Path) -> FastAPI:
     def healthz():
         return {"ok": True, "databases": list(engine.galleries.keys())}
 
-    @app.get("/api/info")
-    def info():
-        dbs = [
+    def database_payload() -> list[dict]:
+        return [
             dict(
                 id=g.id,
                 label=g.label,
@@ -353,6 +416,15 @@ def create_app(engine: FastZeroPEngine, static_dir: str | Path) -> FastAPI:
             )
             for g in engine.galleries.values()
         ]
+
+    @app.get("/api/databases")
+    def databases():
+        default_g = engine.get_gallery(None)
+        return dict(default_db=default_g.id, databases=database_payload())
+
+    @app.get("/api/info")
+    def info():
+        dbs = database_payload()
         default_g = engine.get_gallery(None)
         return dict(
             engine="sw_fast_0p_mmap (int8 AVX2, zero-parameter)",
@@ -372,7 +444,9 @@ def create_app(engine: FastZeroPEngine, static_dir: str | Path) -> FastAPI:
         file: UploadFile | None = File(None),
         pdb_id: str = Form(""),
         af_id: str = Form(""),
+        chain: str = Form(""),
     ):
+        requested_chain = chain.strip() or None
         if file is not None and file.filename:
             data = await file.read(MAX_UPLOAD + 1)
             if len(data) > MAX_UPLOAD:
@@ -381,20 +455,33 @@ def create_app(engine: FastZeroPEngine, static_dir: str | Path) -> FastAPI:
         elif af_id.strip():
             try:
                 text, fname, _ = await asyncio.to_thread(engine.fetch_alphafold, af_id)
-            except Exception as e:
+            except ValueError as e:
                 raise HTTPException(400, str(e))
+            except Exception as e:
+                raise HTTPException(400, afdb_fetch_error(af_id, e))
         elif pdb_id.strip():
             try:
-                text, fname = await asyncio.to_thread(engine.fetch_pdb, pdb_id)
-            except Exception as e:
+                pdb_clean, embedded_chain = split_pdb_input(pdb_id)
+            except ValueError as e:
                 raise HTTPException(400, str(e))
+            if requested_chain is None:
+                requested_chain = embedded_chain
+            try:
+                text, fname = await asyncio.to_thread(engine.fetch_pdb, pdb_clean)
+            except ValueError as e:
+                raise HTTPException(400, str(e))
+            except Exception as e:
+                raise HTTPException(400, rcsb_fetch_error(pdb_clean, e))
         else:
             raise HTTPException(400, "no structure provided")
         try:
             cs = await asyncio.to_thread(list_chains_from_text, text, fname)
-            return dict(chains=[dict(id=c, n=n) for c, n in cs])
         except Exception as e:
-            raise HTTPException(400, f"could not read structure: {e}")
+            raise HTTPException(400, public_structure_error(e))
+        selected = resolve_chain_id(requested_chain, cs) if requested_chain else (cs[0][0] if cs else None)
+        if requested_chain and selected not in [c for c, _ in cs]:
+            raise HTTPException(400, public_structure_error(ValueError(f"chain {requested_chain!r} not found"), requested_chain, cs))
+        return dict(chains=[dict(id=c, n=n) for c, n in cs], selected_chain=selected)
 
     @app.post("/api/search")
     async def search(
@@ -461,6 +548,7 @@ def create_app(engine: FastZeroPEngine, static_dir: str | Path) -> FastAPI:
         except KeyError:
             raise HTTPException(404, "unknown domain")
 
+    @app.get("/api/autocomplete")
     @app.get("/api/domains")
     def domains(db: str = "", q: str = "", limit: int = 12):
         try:
@@ -493,6 +581,24 @@ def create_app_from_env() -> FastAPI:
     if not cfg_path.exists():
         raise RuntimeError(f"Database config not found: {cfg_path}. Run webapp/build_meta.py or set ZEROP_DB_CONFIG.")
     specs = json.loads(cfg_path.read_text())
+    def resolve_config_path(value: str | None, key: str) -> str | None:
+        if not value or Path(value).is_absolute():
+            return value
+        rel = Path(value)
+        repoish_root = cfg_path.parent.parent.parent
+        candidates = [Path.cwd() / rel, cfg_path.parent / rel, repoish_root / rel]
+        for cand in candidates:
+            if key == "prefix" and Path(str(cand) + ".meta").exists():
+                return str(cand)
+            if key != "prefix" and cand.exists():
+                return str(cand)
+        return str(candidates[0])
+
+    for spec in specs:
+        for key in ("prefix", "meta_json", "structures_zip"):
+            if key in spec:
+                spec[key] = resolve_config_path(spec[key], key)
+
     binary = Path(os.environ.get("ZEROP_BINARY", str(here.parent / "bin" / "sw_fast_0p_mmap")))
     if not binary.exists():
         binary = here.parent / "bin" / "sw_fast_0p_mmap"

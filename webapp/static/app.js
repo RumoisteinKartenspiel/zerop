@@ -42,18 +42,19 @@ const TOKEN_KEY = 'zerop_token:' + API_ORIGIN;
 // PDB / AlphaFold examples are fetched live from RCSB / AFDB.
 const EXAMPLES = {
   search: [
-    { label: 'Myoglobin', src: 'gallery', value: 'd1mbaa_', db: 'scope40', tag: 'SCOPe' },
-    { label: 'TIM barrel', src: 'gallery', value: 'd2vxna_', db: 'scope40', tag: 'SCOPe' },
-    { label: 'T4 lysozyme', src: 'gallery', value: 'd1swya_', db: 'scope40', tag: 'SCOPe' },
-    { label: 'Globin', src: 'gallery', value: '1h97A00', db: 'cath_s40', tag: 'CATH' },
-    { label: 'EsCas13d', src: 'pdb', value: '6E9E', tag: 'PDB' },
-    { label: 'Ancestral Cas13an13', src: 'afdb', value: 'A0A7C5SD50', tag: 'AFDB' },
-    { label: 'dCas9', src: 'pdb', value: '4OO8', tag: 'PDB' },
+    { label: 'Ancestral Cas13an13', sub: 'microbial ribonuclease', src: 'afdb', value: 'A0A7C5SD50', tag: 'AFDB' },
+    { label: 'EsCas13d', sub: 'CRISPR RNA-guided RNase', src: 'pdb', value: '6E9E', tag: 'PDB' },
+    { label: 'Myoglobin', sub: 'all-α globin fold', src: 'gallery', value: 'd1mbaa_', db: 'scope40', tag: 'SCOPe' },
+    { label: 'Hemoglobin', sub: 'CATH globin fold', src: 'gallery', value: '1a00B00', db: 'cath_s40', tag: 'CATH' },
+    { label: 'TIM barrel', sub: 'triose-phosphate isomerase', src: 'gallery', value: 'd1w0ma_', db: 'scope40', tag: 'SCOPe' },
+    { label: 'GFP', sub: 'green fluorescent protein', src: 'pdb', value: '1EMA', tag: 'PDB' },
+    { label: 'Immunoglobulin', sub: 'human antibody constant domain', src: 'gallery', value: 'd1dn0b2', db: 'scope40', tag: 'SCOPe' },
   ],
   align: [
-    { label: 'Myoglobin vs trematode globin', a: { src: 'gallery', value: 'd1mbaa_' }, b: { src: 'gallery', value: 'd1h97a_' }, db: 'scope40', tag: 'SCOPe' },
-    { label: 'Two TIM barrels', a: { src: 'gallery', value: 'd2vxna_' }, b: { src: 'gallery', value: 'd1w0ma_' }, db: 'scope40', tag: 'SCOPe' },
-    { label: 'Adenylate kinases', a: { src: 'gallery', value: 'd1zina1' }, b: { src: 'gallery', value: 'd1khta_' }, db: 'scope40', tag: 'SCOPe' },
+    { label: 'Cas13an13 vs EsCas13d', sub: 'AlphaFold vs PDB', a: { src: 'afdb', value: 'A0A7C5SD50' }, b: { src: 'pdb', value: '6E9E' }, tag: 'AF+PDB' },
+    { label: 'Myoglobin vs trematode globin', sub: 'two globin folds', a: { src: 'gallery', value: 'd1mbaa_' }, b: { src: 'gallery', value: 'd1h97a_' }, db: 'scope40', tag: 'SCOPe' },
+    { label: 'Two TIM barrels', sub: 'cross-species isomerases', a: { src: 'gallery', value: 'd1w0ma_' }, b: { src: 'gallery', value: 'd2vxna_' }, db: 'scope40', tag: 'SCOPe' },
+    { label: 'GFP vs coral fluoroprotein', sub: 'fluorescent β-barrels', a: { src: 'gallery', value: 'd2wura_' }, b: { src: 'gallery', value: 'd3neda_' }, db: 'scope40', tag: 'SCOPe' },
   ],
 };
 
@@ -98,6 +99,25 @@ function activeDbInfo() {
 
 function hasDb(id) {
   return !!(state.info && (state.info.databases || []).some(d => d.id === id));
+}
+
+function parsePdbInput(value) {
+  const m = String(value || '').trim().match(/^([A-Za-z0-9]{4})(?:[:_]([A-Za-z0-9]{1,2}))?$/);
+  if (!m) return null;
+  return { id: m[1].toUpperCase(), chain: m[2] || '' };
+}
+
+function autocompleteDesc(it) {
+  const parts = [];
+  const add = v => {
+    if (v && !parts.some(x => x.toLowerCase() === String(v).toLowerCase())) parts.push(v);
+  };
+  if (it.protein && !/^CATH\s/.test(it.protein)) add(it.protein);
+  else add(it.cl);
+  add(it.family);
+  add(it.fold);
+  add(it.superfamily);
+  return parts.filter(Boolean).slice(0, 3).join(' · ') || it.protein || it.sid;
 }
 
 function setDb(id) {
@@ -154,8 +174,13 @@ function makeSlot(id, title) {
   pdbIn.oninput = () => {
     clearTimeout(pdbTimer); s.seq++; s.chains = []; $('.chain-row', el).hidden = true; refreshRun();
     const v = pdbIn.value.trim();
-    if (v.length !== 4) { note(v ? 'PDB IDs have 4 characters' : ''); return; }
-    pdbTimer = setTimeout(() => { const fd = new FormData(); fd.append('pdb_id', v); loadChains(s, fd, 'pdb'); }, 300);
+    const parsed = parsePdbInput(v);
+    if (!parsed) { note(v ? 'Use a 4-character PDB ID, optionally with :A or _A for a chain' : ''); return; }
+    pdbTimer = setTimeout(() => {
+      const fd = new FormData(); fd.append('pdb_id', parsed.id);
+      if (parsed.chain) fd.append('chain', parsed.chain);
+      loadChains(s, fd, 'pdb');
+    }, 300);
   };
 
   const afIn = $('.af-id', el);
@@ -174,7 +199,14 @@ function makeSlot(id, title) {
     const inp = src === 'pdb' ? pdbIn : afIn;
     clearTimeout(pdbTimer); clearTimeout(afTimer);
     inp.value = value;
-    const fd = new FormData(); fd.append(src === 'pdb' ? 'pdb_id' : 'af_id', value);
+    const fd = new FormData();
+    if (src === 'pdb') {
+      const parsed = parsePdbInput(value);
+      fd.append('pdb_id', parsed ? parsed.id : value);
+      if (parsed && parsed.chain) fd.append('chain', parsed.chain);
+    } else {
+      fd.append('af_id', value);
+    }
     await loadChains(s, fd, src);
     return slotReady(s);
   };
@@ -184,7 +216,7 @@ function makeSlot(id, title) {
   const pick = it => {
     sidIn.value = it.sid;
     list.hidden = true;
-    note(`${it.sccs ? it.sccs + ' · ' : ''}${it.protein} · ${it.L} residues`, 'ok');
+    note(`${it.sccs ? it.sccs + ' · ' : ''}${autocompleteDesc(it)} · ${it.L} residues`, 'ok');
     refreshRun();
   };
   sidIn.oninput = () => {
@@ -192,12 +224,16 @@ function makeSlot(id, title) {
     const q = sidIn.value.trim();
     if (q.length < 2) { list.hidden = true; return; }
     acTimer = setTimeout(async () => {
+      const dbAtQuery = activeDb();
+      let items;
       try {
-        acItems = await api('/api/domains?db=' + encodeURIComponent(activeDb()) + '&q=' + encodeURIComponent(q));
+        items = await api('/api/domains?db=' + encodeURIComponent(dbAtQuery) + '&q=' + encodeURIComponent(q));
       } catch (e) { note(e.message, true); return; }
+      if (sidIn.value.trim() !== q || activeDb() !== dbAtQuery) return;
+      acItems = items;
       acHl = -1;
       list.innerHTML = acItems.map((it, i) =>
-        `<li data-i="${i}"><span class="mono">${esc(it.sid)}</span><small>${esc(it.sccs ? it.sccs + ' · ' : '')}${esc(it.protein)} · ${esc(it.L)} aa</small></li>`
+        `<li data-i="${i}"><span class="mono">${esc(it.sid)}</span><small>${esc(it.sccs ? it.sccs + ' · ' : '')}${esc(autocompleteDesc(it))} · ${esc(it.L)} aa</small></li>`
       ).join('');
       list.hidden = !acItems.length;
       if (!acItems.length) note(`No ${activeDbInfo() ? activeDbInfo().label : 'gallery'} domains match "${q}"`);
@@ -231,9 +267,12 @@ async function loadChains(s, fd, src) {
     s.chains = r.chains; s.chainsFor = src;
     const sel = $('.chain', s.el);
     sel.innerHTML = r.chains.map(c => `<option value="${esc(c.id)}">${esc(c.id)} · ${c.n} residues</option>`).join('');
+    const selected = r.selected_chain && r.chains.some(c => c.id === r.selected_chain) ? r.selected_chain : (r.chains[0] && r.chains[0].id);
+    if (selected) sel.value = selected;
     $('.chain-row', s.el).hidden = r.chains.length <= 1;
+    const selectedMeta = r.chains.find(c => c.id === selected) || r.chains[0];
     s.note(r.chains.length
-      ? `${r.chains.length} protein chain${r.chains.length > 1 ? 's' : ''} · chain ${r.chains[0].id}: ${r.chains[0].n} residues`
+      ? `${r.chains.length} protein chain${r.chains.length > 1 ? 's' : ''} · chain ${selectedMeta.id}: ${selectedMeta.n} residues`
       : 'No protein chain found', r.chains.length ? 'ok' : 'err');
   } catch (e) { if (my === s.seq) s.note(e.message, true); }
   refreshRun();
@@ -241,21 +280,27 @@ async function loadChains(s, fd, src) {
 
 function slotReady(s) {
   if (s.src === 'file') return !!s.file && s.chains.length > 0 && s.chainsFor === 'file';
-  if (s.src === 'pdb') return $('.pdb-id', s.el).value.trim().length === 4 && s.chains.length > 0 && s.chainsFor === 'pdb';
+  if (s.src === 'pdb') return !!parsePdbInput($('.pdb-id', s.el).value) && s.chains.length > 0 && s.chainsFor === 'pdb';
   if (s.src === 'afdb') return $('.af-id', s.el).value.trim().length >= 6 && s.chains.length > 0 && s.chainsFor === 'afdb';
   return $('.sid', s.el).value.trim().length >= 4;
 }
 
 function appendSlot(fd, s, suffix) {
   const k = n => suffix ? `${n}_${suffix}` : n;
+  let embeddedChain = '';
   if (s.src === 'file') fd.append(k('file'), s.file);
-  if (s.src === 'pdb') fd.append(k('pdb_id'), $('.pdb-id', s.el).value.trim());
+  if (s.src === 'pdb') {
+    const raw = $('.pdb-id', s.el).value.trim();
+    const parsed = parsePdbInput(raw);
+    fd.append(k('pdb_id'), parsed ? parsed.id : raw);
+    embeddedChain = parsed ? parsed.chain : '';
+  }
   if (s.src === 'afdb') fd.append(k('af_id'), $('.af-id', s.el).value.trim());
   if (s.src === 'gallery') {
     fd.append(k('sid'), $('.sid', s.el).value.trim());
     if (suffix) fd.append(k('db'), activeDb());
   }
-  if (s.src !== 'gallery') fd.append(k('chain'), $('.chain', s.el).value || '');
+  if (s.src !== 'gallery') fd.append(k('chain'), $('.chain', s.el).value || embeddedChain || '');
 }
 
 function refreshRun() {
@@ -283,12 +328,13 @@ function renderExamples() {
   const list = (EXAMPLES[state.mode] || []).filter(ex => !ex.db || !state.info || hasDb(ex.db));
   $('#examples').hidden = !list.length;
   $('#example-chips').innerHTML = list.map((ex, i) => {
-    const cls = ex.src === 'pdb' ? 'pdb' : ex.src === 'afdb' ? 'afdb' : 'gallery';
+    const cls = ex.src ? ex.src : (ex.a.src === ex.b.src ? ex.a.src : 'mixed');
     const id = ex.value || `${ex.a.value} / ${ex.b.value}`;
-    const tip = ex.src === 'pdb' ? 'Fetch from RCSB PDB and search'
+    const action = ex.src === 'pdb' ? 'Fetch from RCSB PDB and search'
       : ex.src === 'afdb' ? 'Fetch the AlphaFold DB model and search'
-      : state.mode === 'align' ? 'Align two gallery domains' : 'Search with a gallery domain (instant)';
-    return `<button class="chip" data-i="${i}" title="${esc(tip)}"><span class="tag ${cls}">${esc(ex.tag)}</span>${esc(ex.label)}<span class="cid">${esc(id)}</span></button>`;
+      : state.mode === 'align' ? 'Load both structures and align' : 'Search with a gallery domain (instant)';
+    const tip = `${ex.label} · ${id} — ${action}`;
+    return `<button class="chip" data-i="${i}" title="${esc(tip)}"><span class="tag ${cls}">${esc(ex.tag)}</span><span class="chip-label">${esc(ex.label)}</span><small class="chip-sub">${esc(ex.sub || id)}</small></button>`;
   }).join('');
   $$('#example-chips .chip').forEach(c => c.onclick = () => runExample(list[+c.dataset.i]));
   refreshRun();
@@ -316,7 +362,10 @@ function shareParams() {
   const p = new URLSearchParams();
   const keep = new URLSearchParams(location.search).get('api');
   if (keep) p.set('api', keep);
-  if (s.src === 'pdb') p.set('pdb', $('.pdb-id', s.el).value.trim());
+  if (s.src === 'pdb') {
+    const parsed = parsePdbInput($('.pdb-id', s.el).value);
+    p.set('pdb', parsed ? parsed.id : $('.pdb-id', s.el).value.trim());
+  }
   else if (s.src === 'afdb') p.set('af', $('.af-id', s.el).value.trim());
   else if (s.src === 'gallery') p.set('sid', $('.sid', s.el).value.trim());
   else return null;
@@ -330,12 +379,15 @@ async function applyUrlQuery() {
   const src = p.get('pdb') ? 'pdb' : p.get('af') ? 'afdb' : p.get('sid') ? 'gallery' : null;
   if (!src) return;
   const value = (p.get('pdb') || p.get('af') || p.get('sid') || '').trim().slice(0, 64);
-  if (!/^[A-Za-z0-9._-]{2,64}$/.test(value)) return;
+  if (!/^[A-Za-z0-9._:-]{2,64}$/.test(value)) return;
   if (p.get('db')) setDb(p.get('db'));
   const s = state.slots['slot-a'];
   const ok = await s.loadId(src, value);
   const chain = p.get('chain');
-  if (chain && s.chains.some(c => c.id === chain)) $('.chain', s.el).value = chain;
+  if (chain) {
+    const hit = s.chains.find(c => c.id === chain) || s.chains.find(c => c.id.toLowerCase() === chain.toLowerCase());
+    if (hit) $('.chain', s.el).value = hit.id;
+  }
   if (ok) run();
 }
 
@@ -476,10 +528,10 @@ async function selectHit(h) {
   const lineage = [h.cl, h.fold, h.superfamily, h.family].filter(Boolean).join(' › ');
   const ext = externalLinks(h, dbKind);
   $('#detail-desc').innerHTML = `<b>${esc(h.protein)}</b>${h.species ? ' · ' + esc(h.species) : ''}<br><span class="muted">${esc(lineage)}</span>${ext ? ' · ' + ext : ''}`;
-  renderMetrics(h, state.query.L, h.L, false, dbKind);
-  let tpdb = '';
-  try { tpdb = await api(`/api/structure/${encodeURIComponent(dbId)}/${encodeURIComponent(h.sid)}`); } catch (e) { $('#status').textContent = e.message; }
+  const tpdb = await api(`/api/structure/${encodeURIComponent(dbId)}/${encodeURIComponent(h.sid)}`)
+    .catch(e => { $('#status').textContent = e.message; return ''; });
   if (state.sel !== h) return;
+  renderMetrics(h, state.query.L, h.L, false, dbKind);
   state.pair = { qLabel: state.query.label, tLabel: h.sid, qpdb: state.query.pdb, tpdb, res: h };
   draw(true);
 }
@@ -632,39 +684,59 @@ function download(name, text, type = 'text/plain') {
 }
 const safe = s => String(s).replace(/[^A-Za-z0-9._-]+/g, '_');
 
-function setupDownloads() {
-  $('#csv').onclick = () => {
-    const isCath = state.searchDbKind === 'cath';
-    const head = isCath
-      ? ['rank', 'sid', 'cath_code', 'class', 'architecture', 'topology', 'homology', 'protein', 'species', 'length', 'score', 'p_topology', 'p_homology', 'p_s35', 'tm_query', 'tm_hit', 'lddt', 'approx_tm', 'rmsd', 'identity', 'aligned']
-      : ['rank', 'sid', 'sccs', 'class', 'fold', 'superfamily', 'family', 'protein', 'species', 'length', 'score', 'p_fold', 'p_sfam', 'tm_query', 'tm_hit', 'lddt', 'approx_tm', 'rmsd', 'identity', 'aligned'];
-    const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const rows = state.hits.map(h => {
-      const commonTail = [
-        h.superposition ? h.superposition.tm_query.toFixed(4) : '',
-        h.superposition ? h.superposition.tm_target.toFixed(4) : '',
-        h.lddt, h.approx_tm,
-        h.superposition ? h.superposition.rmsd.toFixed(3) : '',
-        h.identity, h.aligned,
-      ];
-      if (isCath) {
-        const parts = (h.sccs || '').split('.').filter(Boolean);
-        const arch = parts.length >= 2 ? parts.slice(0, 2).join('.') : '';
-        const topo = h.fold || (parts.length >= 3 ? parts.slice(0, 3).join('.') : '');
-        const hom = h.superfamily || h.sccs || '';
-        return [
-          h.rank, h.sid, h.sccs, h.cl, arch, topo, hom, h.protein, h.species, h.L, h.score,
-          h.p_fold ?? '', h.p_sfam ?? '', h.p_fam ?? '',
-          ...commonTail,
-        ].map(q).join(',');
-      }
+function hitExportRows() {
+  const isCath = state.searchDbKind === 'cath';
+  const head = isCath
+    ? ['rank', 'sid', 'cath_code', 'class', 'architecture', 'topology', 'homology', 'protein', 'species', 'length', 'score', 'p_topology', 'p_homology', 'p_s35', 'tm_query', 'tm_hit', 'lddt', 'approx_tm', 'rmsd', 'identity', 'aligned']
+    : ['rank', 'sid', 'sccs', 'class', 'fold', 'superfamily', 'family', 'protein', 'species', 'length', 'score', 'p_fold', 'p_sfam', 'tm_query', 'tm_hit', 'lddt', 'approx_tm', 'rmsd', 'identity', 'aligned'];
+  const rows = state.hits.map(h => {
+    const commonTail = [
+      h.superposition ? h.superposition.tm_query.toFixed(4) : '',
+      h.superposition ? h.superposition.tm_target.toFixed(4) : '',
+      h.lddt, h.approx_tm,
+      h.superposition ? h.superposition.rmsd.toFixed(3) : '',
+      h.identity, h.aligned,
+    ];
+    if (isCath) {
+      const parts = (h.sccs || '').split('.').filter(Boolean);
+      const arch = parts.length >= 2 ? parts.slice(0, 2).join('.') : '';
+      const topo = h.fold || (parts.length >= 3 ? parts.slice(0, 3).join('.') : '');
+      const hom = h.superfamily || h.sccs || '';
       return [
-        h.rank, h.sid, h.sccs, h.cl, h.fold, h.superfamily, h.family, h.protein, h.species, h.L, h.score,
-        h.p_fold ?? '', h.p_sfam ?? '',
+        h.rank, h.sid, h.sccs, h.cl, arch, topo, hom, h.protein, h.species, h.L, h.score,
+        h.p_fold ?? '', h.p_sfam ?? '', h.p_fam ?? '',
         ...commonTail,
-      ].map(q).join(',');
-    });
-    download(`0p_search_${safe(state.query.label)}.csv`, [head.join(','), ...rows].join('\n'), 'text/csv');
+      ];
+    }
+    return [
+      h.rank, h.sid, h.sccs, h.cl, h.fold, h.superfamily, h.family, h.protein, h.species, h.L, h.score,
+      h.p_fold ?? '', h.p_sfam ?? '',
+      ...commonTail,
+    ];
+  });
+  return { head, rows };
+}
+
+function setupDownloads() {
+  $('#dl-hits-tsv').onclick = () => {
+    const { head, rows } = hitExportRows();
+    const cell = v => String(v ?? '').replace(/[\t\r\n]+/g, ' ');
+    const text = [head.join('\t'), ...rows.map(r => r.map(cell).join('\t'))].join('\n');
+    download(`0p_search_${safe(state.query.label)}.tsv`, text, 'text/tab-separated-values');
+  };
+  $('#dl-hits-json').onclick = () => {
+    const { head, rows } = hitExportRows();
+    const q = state.query || {};
+    const r = state.result || {};
+    const payload = {
+      query: { id: q.id, kind: q.kind, label: q.label, chain: q.chain, length: q.L, sequence: q.seq },
+      database: { id: r.db, label: r.db_label, kind: r.db_kind, searched: r.searched, stage1_topk: r.stage1_topk },
+      mode: r.mode,
+      scoring_profile: r.scoring_profile,
+      timing_ms: r.timing_ms,
+      hits: rows.map(row => Object.fromEntries(head.map((k, i) => [k, row[i]]))),
+    };
+    download(`0p_search_${safe(state.query.label)}.json`, JSON.stringify(payload, null, 2) + '\n', 'application/json');
   };
   $('#dl-pdb').onclick = () => {
     const p = state.pair; if (!p) return;

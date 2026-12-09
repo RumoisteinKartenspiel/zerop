@@ -3,4 +3,4 @@ uvicorn[standard]>=0.32
 python-multipart>=0.0.12
 numpy>=1.26
 scipy>=1.11
-gemmi>=0.6.5
+gemmi>=0.7.0

@@ -47,7 +47,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 \
     && rm -rf /var/lib/apt/lists/*
 
 COPY webapp/requirements.txt /app/webapp/requirements.txt
-RUN pip install --no-cache-dir -r /app/webapp/requirements.txt
+RUN pip install --no-cache-dir -r /app/webapp/requirements.txt \
+    && python -c "import gemmi, importlib.metadata as md; v=md.version('gemmi'); parts=tuple(int(x) for x in v.split('.')[:2]); assert parts >= (0, 7), v"
 
 # Install zerop Python package and ship license + third-party notices in the runtime image
 COPY pyproject.toml README.md LICENSE THIRD_PARTY_LICENSES.md /app/
