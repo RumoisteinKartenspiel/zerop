@@ -3,39 +3,70 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>0p Structure Search</title>
+<title>0p · Zero-parameter Cα protein structure search</title>
+<meta name="description" content="0p: millisecond protein structure search and alignment from pure Cα geometry. Zero trained weights, no discrete structural alphabet, calibrated homology probabilities.">
+<meta property="og:title" content="0p · Zero-parameter Cα protein structure search">
+<meta property="og:description" content="Search SCOPe40 and CATH S40 in milliseconds from pure Cα geometry. Zero trained weights. Calibrated fold and homology probabilities.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#FAF8F4">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23D95F02'/%3E%3Ctext x='32' y='43' font-family='Helvetica,Arial,sans-serif' font-size='30' font-weight='700' text-anchor='middle' fill='white'%3E0p%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <script src="https://cdn.jsdelivr.net/npm/3dmol@2.4.2/build/3Dmol-min.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body>
 <header class="top">
-  <div class="brand">
-    <span class="mark">0p</span>
-    <div>
-      <h1>Zero-parameter protein structure search</h1>
-      <p class="sub">Millisecond two-stage protein structure search and pairwise alignment on CPU. Zero learned weights, zero discrete alphabets, calibrated homology probabilities.</p>
-    </div>
-  </div>
-  <div class="top-right">
-    <a class="ghost sm link-btn" href="https://github.com/ronboger/zerop" target="_blank" rel="noopener">GitHub</a>
-    <div class="token" id="token-box" hidden>
-      <label for="token">Access token</label>
-      <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="paste token">
-    </div>
+  <div class="top-inner">
+    <a class="brand" href="./" aria-label="0p home">
+      <span class="mark">0p</span>
+      <span class="brand-text">
+        <span class="wordmark">0p</span>
+        <span class="tagline">Zero-parameter Cα protein structure search</span>
+      </span>
+    </a>
+    <nav class="top-links" aria-label="Project links">
+      <a class="pill pill-accent" href="https://www.biorxiv.org/content/10.64898/2026.12.03.771265v1" target="_blank" rel="noopener">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.5h5.5L13 5v9.5H4z M9.5 1.5V5H13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>bioRxiv Preprint</a>
+      <a class="pill" href="https://github.com/ronboger/zerop" target="_blank" rel="noopener">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a>
+      <a class="pill" href="#how" id="how-link">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6.3 6.2a1.8 1.8 0 113 1.4c-.7.5-1.3.9-1.3 1.8M8 11.4v.1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>Method</a>
+      <div class="token" id="token-box" hidden>
+        <label for="token">Token</label>
+        <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="access token">
+      </div>
+    </nav>
   </div>
 </header>
 
 <main>
-  <nav class="tabs" role="tablist">
+  <section class="hero">
+    <div class="hero-copy">
+      <h1>Find structural homologs in <em>milliseconds</em>, from Cα geometry alone.</h1>
+      <p class="lede">0p aligns proteins with a 55-dimensional continuous description of local Cα geometry. It has <b>zero trained weights</b> and <b>no discrete 20-letter structural alphabet</b>, and it reports calibrated fold and homology probabilities.</p>
+    </div>
+    <ul class="stats" aria-label="Key facts">
+      <li><b>0</b><span>trained weights</span></li>
+      <li><b>55D</b><span>Cα geometry per residue</span></li>
+      <li><b id="stat-domains">42k</b><span>SCOPe40 + CATH S40 domains</span></li>
+      <li><b>ms</b><span>CPU search time</span></li>
+    </ul>
+  </section>
+
+  <nav class="tabs" role="tablist" aria-label="Mode">
     <button role="tab" class="tab active" data-mode="search" aria-selected="true">Database search</button>
     <button role="tab" class="tab" data-mode="align" aria-selected="false">Align two structures</button>
   </nav>
 
-  <section class="inputs card">
+  <section class="inputs card" aria-label="Input">
+    <div class="examples" id="examples">
+      <span class="examples-label">Try an example</span>
+      <div class="chips" id="example-chips"></div>
+    </div>
     <div class="slots">
       <div class="slot" id="slot-a"></div>
       <div class="slot" id="slot-b" hidden></div>
@@ -43,36 +74,47 @@
     <div class="run-row">
       <div class="opts" id="search-opts">
         <label>Database <select id="db-select"></select></label>
-        <label>Hits <select id="top"><option>25</option><option selected>50</option><option>100</option><option>200</option></select></label>
+        <label class="opt-search">Hits <select id="top"><option>25</option><option selected>50</option><option>100</option><option>200</option></select></label>
         <label>Scoring <select id="score-mode">
           <option value="3d" selected>3D-rescored (TM + lDDT)</option>
-          <option value="1d">Unsuperposed 1D SW (fastest)</option>
+          <option value="1d">1D Smith-Waterman only (fastest)</option>
         </select></label>
-        <label class="check"><input type="checkbox" id="exclude-self" checked> Hide self hit</label>
+        <label class="check opt-search"><input type="checkbox" id="exclude-self" checked> Hide self hit</label>
       </div>
-      <button class="primary" id="run" disabled>Search</button>
+      <button class="primary" id="run" disabled>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.6 10.6L14 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span id="run-label">Search</span></button>
     </div>
-    <p class="status" id="status" role="status"></p>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
   </section>
 
   <section class="results" id="results" hidden>
     <div class="hits card" id="hits-card">
       <div class="card-head">
-        <h2 id="hits-title">Hits</h2>
+        <div class="head-title">
+          <h2 id="hits-title">Hits</h2>
+          <p class="head-sub" id="hits-sub"></p>
+        </div>
         <div class="head-tools">
-          <input id="filter" type="search" placeholder="Filter by ID, fold, or name">
-          <button class="ghost" id="csv">CSV</button>
+          <span class="latency" id="latency" hidden></span>
+          <input id="filter" type="search" placeholder="Filter by ID, fold, or name" aria-label="Filter hits">
+          <button class="ghost" id="csv" title="Download all hits as CSV">CSV</button>
+          <button class="ghost" id="share" title="Copy a link that reruns this search">Share</button>
         </div>
       </div>
       <div class="table-wrap">
         <table>
           <thead><tr>
-            <th>#</th><th>Target</th><th>Classification</th>
-            <th class="num" title="0p score: (forward - reversed) SW score x sqrt(lDDT * TM)">Score</th>
-            <th class="num" id="th-prob" title="Simplified Venn-Abers calibrated Fold / Topology homology probability">P(Fold)</th>
-            <th class="num" title="TM-score after superposing the 0p alignment, normalized by query length">TM</th>
-            <th class="num" title="lDDT of aligned pairs">lDDT</th>
-            <th class="num">Id%</th><th class="num">Aln</th>
+            <th class="num">#</th>
+            <th>Target</th>
+            <th class="col-cls">Classification</th>
+            <th id="th-prob" class="col-p1" title="Simplified Venn-Abers calibrated probability of the same fold (SCOPe) or topology (CATH)">P(Fold)</th>
+            <th id="th-prob2" class="col-p2" title="Simplified Venn-Abers calibrated probability of the same superfamily (SCOPe) or homologous superfamily (CATH)">P(Superfam)</th>
+            <th class="num col-score" title="0p score: (forward - reversed) SW score x sqrt(lDDT x TM)">0p score</th>
+            <th title="TM-score after superposing the 0p alignment, normalized by query length">TM</th>
+            <th class="num col-lddt" title="lDDT of aligned pairs">lDDT</th>
+            <th class="num col-id" title="Sequence identity over aligned pairs">Id%</th>
+            <th class="num col-aln" title="Aligned residue pairs / target length">Aln</th>
           </tr></thead>
           <tbody id="hits"></tbody>
         </table>
@@ -81,7 +123,9 @@
 
     <div class="detail card" id="detail">
       <div class="card-head">
-        <h2 id="detail-title">Alignment</h2>
+        <div class="head-title">
+          <h2 id="detail-title">Alignment</h2>
+        </div>
         <div class="head-tools">
           <button class="ghost" id="dl-pdb" title="Download the superposition as one PDB file">PDB</button>
           <button class="ghost" id="dl-fasta" title="Download the pairwise alignment">FASTA</button>
@@ -91,58 +135,72 @@
       <div class="metrics" id="metrics"></div>
       <div class="viewer-wrap">
         <div id="viewer" aria-label="3D superposition"></div>
-        <div class="legend">
-          <span><i class="sw q"></i><b id="lg-q">Query</b></span>
-          <span><i class="sw t"></i><b id="lg-t">Target</b></span>
-          <span class="muted">Pale = unaligned</span>
-          <span class="view-btns">
-            <button class="ghost sm" data-style="cartoon">Cartoon</button>
-            <button class="ghost sm" data-style="trace">Trace</button>
-            <button class="ghost sm" id="spin">Spin</button>
-          </span>
+        <div class="viewer-tools">
+          <div class="legend">
+            <span><i class="sw q"></i><b id="lg-q">Query</b></span>
+            <span><i class="sw t"></i><b id="lg-t">Target</b></span>
+          </div>
+          <div class="view-btns">
+            <div class="seg seg-sm" role="radiogroup" aria-label="Representation">
+              <button class="on" data-style="cartoon">Cartoon</button>
+              <button data-style="trace">Cα trace</button>
+            </div>
+            <button class="toggle on" id="aligned-toggle" title="Fade residues that are not in the alignment">Highlight aligned</button>
+            <button class="toggle" id="spin" title="Rotate the view">Spin</button>
+            <button class="ghost sm" id="reset-view" title="Reset the camera">Reset</button>
+          </div>
         </div>
       </div>
       <div class="aln-head">
         <h3>Residue alignment</h3>
-        <span class="key"><i class="d1"></i>&lt;2 Å <i class="d2"></i>2-4 Å <i class="d3"></i>4-8 Å <i class="d4"></i>&gt;8 Å after superposition</span>
+        <span class="key"><i class="d1"></i>&lt;2 Å <i class="d2"></i>2–4 Å <i class="d3"></i>4–8 Å <i class="d4"></i>&gt;8 Å <span class="muted">after superposition</span></span>
       </div>
+      <div class="aln-overview" id="aln-overview" title="Cα distance along the alignment. Click to jump."></div>
       <div class="aln" id="aln"></div>
     </div>
   </section>
 
-  <section class="about card">
-    <h2>How 0p works</h2>
-    <ol>
-      <li><b>Zero-parameter local geometry (55D).</b> The <code>ca_reflect</code> descriptor reflects the midpoint of each residue's two Cα neighbors through Cα<sub>i</sub> and uses those centers to select 4 nearby non-adjacent residues. The resulting distances, angles, sequence separations, chirality terms, and their 45 pairwise products are standardized against an analytical 3D Gaussian-polymer model.</li>
-      <li><b>Stage 1 whole-chain prefilter (512D).</b> Fixed deterministic pooling turns each chain into a single 512D unit vector scanned via F16C+AVX2 cosine similarity directly from an on-disk <code>mmap</code> store in sub-millisecond time.</li>
-      <li><b>Stage 2 striped AVX2 Smith-Waterman + 3D rescoring.</b> Top candidates are aligned with 16-lane AVX2 <code>int8/int16</code> Gotoh Smith-Waterman on <code>55*cos - 20 + 1.4*BLOSUM62</code> (gaps 21/2.1, reversed-query subtraction, window-40 composition bias) and rescored by <code>sqrt(lDDT * TM)</code>.</li>
-      <li><b>Calibrated probabilities.</b> Fold / Superfamily (SCOPe40) and Topology / Homology (CATH S40) probabilities come from Simplified Venn-Abers (SVA) tables fitted on <code>ca_reflect</code> scores. Probabilities are applied only under the validated scalar 2-pass 3D-rescored profile.</li>
+  <details class="about card" id="how">
+    <summary>
+      <span class="about-title">How 0p works</span>
+      <span class="about-sub">Pure Cα geometry · 0 trained weights · no discrete alphabet</span>
+    </summary>
+    <ol class="steps">
+      <li><span class="step-n">1</span><div><b>55D local Cα geometry, zero parameters.</b> For each residue, the midpoint of its two Cα neighbors is reflected through Cα<sub>i</sub>. These centers pick 4 nearby non-adjacent residues. Their distances, angles, sequence separations, chirality terms, and 45 pairwise products form a 55D vector, standardized against an analytical 3D Gaussian-polymer model. Nothing is learned from data.</div></li>
+      <li><span class="step-n">2</span><div><b>Stage 1: whole-chain prefilter.</b> Fixed, deterministic pooling turns each chain into one 512D unit vector. The query is compared to every database chain by F16C+AVX2 cosine similarity, read straight from an on-disk <code>mmap</code> store in under a millisecond.</div></li>
+      <li><span class="step-n">3</span><div><b>Stage 2: continuous Smith-Waterman + 3D rescoring.</b> Shortlisted targets are aligned with striped AVX2 <code>int8/int16</code> Gotoh Smith-Waterman on <code>55·cos − 20 + 1.4·BLOSUM62</code> (gaps 21/2.1, reversed-query background subtraction, window-40 composition bias). Hits are rescored by <code>sqrt(lDDT × TM)</code> after superposition.</div></li>
+      <li><span class="step-n">4</span><div><b>Calibrated probabilities.</b> Simplified Venn-Abers (SVA) tables map the 0p score to P(Fold) and P(Superfamily) on SCOPe40, or P(Topology) and P(Homology) on CATH S40. They are shown only for the validated scalar 2-pass 3D-rescored profile.</div></li>
     </ol>
-    <p class="muted" id="assets-line"></p>
-  </section>
+    <p class="muted small" id="assets-line"></p>
+  </details>
+
+  <footer class="foot">
+    <span>0p · zero-parameter structure search</span>
+    <span class="muted">Cite the <a href="https://www.biorxiv.org/content/10.64898/2026.12.03.771265v1" target="_blank" rel="noopener">bioRxiv preprint</a> · Code on <a href="https://github.com/ronboger/zerop" target="_blank" rel="noopener">GitHub</a></span>
+  </footer>
 </main>
 
 <template id="slot-tpl">
   <div class="slot-head"><h3 class="slot-title"></h3>
-    <div class="seg" role="radiogroup">
-      <button data-src="file" class="on">File</button>
+    <div class="seg" role="radiogroup" aria-label="Input type">
+      <button data-src="file" class="on">Upload</button>
       <button data-src="pdb">PDB ID</button>
-      <button data-src="afdb">AlphaFold ID</button>
-      <button data-src="gallery">Gallery ID</button>
+      <button data-src="afdb">AlphaFold</button>
+      <button data-src="gallery">Gallery</button>
     </div>
   </div>
   <div class="src src-file">
     <label class="drop"><input type="file" accept=".pdb,.ent,.cif,.mmcif,.gz" hidden>
-      <span class="drop-text"><b>Drop a PDB or mmCIF file</b> or click to choose</span></label>
+      <span class="drop-text"><b>Drop a .pdb / .cif file</b> (.gz OK) or click to choose</span></label>
   </div>
   <div class="src src-pdb" hidden>
-    <input class="pdb-id" placeholder="e.g. 1ubq or 5xwy" maxlength="4" spellcheck="false">
+    <input class="pdb-id" placeholder="RCSB PDB ID, e.g. 6E9E" maxlength="4" spellcheck="false" autocomplete="off" aria-label="PDB ID">
   </div>
   <div class="src src-afdb" hidden>
-    <input class="af-id" placeholder="e.g. P00533 or A0A7C5SD50" maxlength="20" spellcheck="false">
+    <input class="af-id" placeholder="UniProt accession, e.g. A0A7C5SD50" maxlength="20" spellcheck="false" autocomplete="off" aria-label="AlphaFold UniProt accession">
   </div>
   <div class="src src-gallery" hidden>
-    <div class="ac"><input class="sid" placeholder="e.g. d1dlwa_, 12asA00, or globin" spellcheck="false" autocomplete="off"><ul class="ac-list" hidden></ul></div>
+    <div class="ac"><input class="sid" placeholder="Domain ID or keyword, e.g. d1mbaa_, 12asA00, globin" spellcheck="false" autocomplete="off" aria-label="Gallery domain ID"><ul class="ac-list" hidden></ul></div>
   </div>
   <div class="chain-row" hidden><label>Chain <select class="chain"></select></label></div>
   <p class="slot-note"></p>
