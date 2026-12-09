@@ -3,402 +3,1137 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>0p: Interactive Biophysics &amp; Geometry Explorer</title>
+<title>A zero-parameter biophysical model outperforms learned protein structural alignments</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
 <style>
   :root {
-    --bg: #ffffff;
-    --surface: #f8fafc;
-    --surface-2: #f1f5f9;
-    --border: #e2e8f0;
-    --fg: #0f172a;
-    --muted: #475569;
-    --c1: #0072b2;
-    --c2: #009e73;
-    --c3: #d55e00;
-    --c4: #7c3aed;
-    --err: #dc2626;
-    --accent: #0f172a;
-    --accent-fg: #ffffff;
+    --serif: "IBM Plex Serif", Georgia, "Times New Roman", serif;
+    --sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+    --paper: #f7f8f9;
+    --surface: #ffffff;
+    --surface-subtle: #eff2f5;
+    --ink: #161616;
+    --ink-fill: #262626;
+    --ink-muted: #525252;
+    --ink-faint: #737373;
+    --line: #dde1e6;
+    --line-strong: #c1c7cd;
+    --wash: rgba(22, 22, 22, 0.04);
+
+    /* Scientific palette: cool steel accent + colorblind-safe Okabe-Ito series */
+    --accent: #4c7692;
+    --c-0p: #c84b11;       /* 0p vermilion */
+    --c-0p-soft: #fff4ed;
+    --c-blue: #0072b2;     /* 0p backbone / blue */
+    --c-blue-soft: #eef6fb;
+    --c-green: #008a64;    /* active site / DALI / pass */
+    --c-green-soft: #edf9f4;
+    --c-amber: #c97a00;    /* Foldseek 3Di */
+    --c-amber-soft: #fdf6e9;
+    --c-purple: #6d4aff;   /* chirality / normal */
+    --c-red: #b91c1c;      /* mismatch / flip */
+    --c-red-soft: #fef2f2;
+
+    --measure: 660px;
+    --figure-measure: 774px;
+    --text-size: 18px;
+    --leading: 1.64;
   }
-  [data-theme="dark"] {
-    --bg: #0b1120;
-    --surface: #111827;
-    --surface-2: #1e293b;
-    --border: #334155;
-    --fg: #f1f5f9;
-    --muted: #94a3b8;
-    --c1: #38bdf8;
-    --c2: #34d399;
-    --c3: #fb923c;
-    --c4: #c084fc;
-    --err: #f87171;
-    --accent: #38bdf8;
-    --accent-fg: #0b1120;
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html {
+    font-size: 18px;
+    scroll-behavior: smooth;
   }
-  * { box-sizing: border-box; }
+
   body {
     margin: 0;
-    background: var(--bg);
-    color: var(--fg);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--serif);
+    font-weight: 400;
+    line-height: var(--leading);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: rgba(76, 118, 146, 0.5);
+    text-underline-offset: 3px;
+  }
+  a:hover {
+    text-decoration-color: var(--accent);
+  }
+
+  /* ---------- Sticky Left Contents Rail (Holotype / Press layout) ---------- */
+  .press-contents {
+    position: fixed;
+    top: 48px;
+    left: max(20px, calc((100vw - var(--figure-measure)) / 2 - 224px));
+    width: 196px;
+    font-family: var(--sans);
+    font-size: 0.72rem;
+    line-height: 1.45;
+    color: var(--ink-muted);
+    z-index: 20;
+  }
+  .press-contents-home {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: var(--ink);
+    text-decoration: none;
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+    width: 100%;
+    letter-spacing: 0.02em;
+  }
+  .press-contents-label {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-faint);
+    margin: 0 0 8px;
+  }
+  .press-contents ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .press-contents li {
+    margin: 0 0 5px;
+  }
+  .press-contents li a {
+    display: flex;
+    gap: 8px;
+    color: var(--ink-muted);
+    text-decoration: none;
+    padding: 2px 0;
+    transition: color 0.12s ease;
+  }
+  .press-contents li a .toc-num {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    color: var(--ink-faint);
+    min-width: 1.5em;
+  }
+  .press-contents li a:hover,
+  .press-contents li a.active {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .press-contents li a.active .toc-num {
+    color: var(--c-0p);
+  }
+  .press-contents-mobile {
+    display: none;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(247, 248, 249, 0.94);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+    padding: 10px 18px;
+    font-family: var(--mono);
+    font-size: 0.74rem;
+  }
+  .press-contents-mobile summary {
+    cursor: pointer;
+    color: var(--ink);
+    font-weight: 500;
+    list-style: none;
+  }
+  .press-contents-mobile nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    margin-top: 8px;
+    font-family: var(--sans);
+  }
+  .press-contents-mobile nav a {
+    text-decoration: none;
+    color: var(--ink-muted);
+  }
+
+  @media (max-width: 1200px) {
+    .press-contents { display: none; }
+    .press-contents-mobile { display: block; }
+  }
+
+  /* ---------- Main Editorial Column ---------- */
+  .press-paper {
+    max-width: calc(var(--figure-measure) + 3rem);
+    margin: 0 auto;
+    padding: 3.2rem 1.5rem 5.5rem;
+  }
+
+  .press-paper > :not(.press-figure):not(.press-frontmatter),
+  .press-figure figcaption {
+    max-width: var(--measure);
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  /* ---------- Front Matter ---------- */
+  .press-frontmatter {
+    max-width: calc((var(--measure) + var(--figure-measure)) / 2);
+    margin: 0 auto 2.6rem;
+    padding-bottom: 1.4rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .press-kicker {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 0.7rem;
+  }
+  .press-title {
+    font-family: var(--serif);
+    font-size: 2.05rem;
+    font-weight: 500;
+    line-height: 1.18;
+    letter-spacing: -0.012em;
+    margin: 0 0 1rem;
+    color: var(--ink);
+  }
+  .press-authors {
+    font-family: var(--sans);
+    font-size: 0.94rem;
+    font-weight: 600;
+    color: var(--ink-fill);
+    margin: 0 0 0.35rem;
+  }
+  .press-affil {
+    font-family: var(--sans);
+    font-size: 0.78rem;
+    color: var(--ink-muted);
+    margin: 0 0 0.75rem;
+  }
+  .press-meta-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    color: var(--ink-muted);
+  }
+  .press-meta-links a {
+    color: var(--ink-muted);
+    text-decoration: none;
+  }
+  .press-meta-links a:hover {
+    color: var(--ink);
+    text-decoration: underline;
+  }
+  .sep { color: var(--line-strong); }
+
+  /* ---------- Prose & Hanging Section Numbers ---------- */
+  .press-abstract {
+    font-size: 0.96rem;
+    line-height: 1.62;
+    color: var(--ink-fill);
+    padding: 0 0 1.4rem;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 2rem;
+  }
+  .press-abstract-label {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-muted);
+    margin: 0 0 0.55rem;
+  }
+
+  h2 {
+    position: relative;
+    font-family: var(--serif);
+    font-size: 1.42rem;
+    font-weight: 500;
+    line-height: 1.24;
+    color: var(--ink);
+    margin: 2.8rem auto 0.85rem;
+    padding-top: 0.4rem;
+  }
+  h2 .sec-num {
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    font-weight: 500;
+    color: var(--ink-faint);
+    margin-right: 0.7rem;
+  }
+  @media (min-width: 960px) {
+    h2 .sec-num {
+      position: absolute;
+      left: -3.2rem;
+      top: 0.76rem;
+      width: 2.4rem;
+      text-align: right;
+      margin-right: 0;
+    }
+  }
+
+  h3 {
+    font-family: var(--serif);
+    font-size: 1.1rem;
+    font-weight: 500;
+    font-style: italic;
+    color: var(--ink-fill);
+    margin: 1.8rem auto 0.5rem;
+  }
+
+  p {
+    font-size: var(--text-size);
+    line-height: var(--leading);
+    margin: 0 auto 0.9rem;
+    text-align: justify;
+    hyphens: auto;
+    -webkit-hyphens: auto;
+  }
+  @media (max-width: 640px) {
+    p { text-align: left; }
+    .press-title { font-size: 1.6rem; }
+  }
+
+  code, .mono {
+    font-family: var(--mono);
+    font-size: 0.84em;
+  }
+  p code {
+    background: var(--wash);
+    padding: 0.06em 0.3em;
+    border-radius: 3px;
+  }
+
+  /* ---------- Interactive Figure Frame (774px wide, hairline rules) ---------- */
+  .press-figure {
+    max-width: var(--figure-measure);
+    margin: 2.1rem auto 2.3rem;
+    font-family: var(--sans);
+  }
+  .fig-stage {
+    background: var(--surface);
+    border-top: 1px solid var(--ink);
+    border-bottom: 1px solid var(--line-strong);
+    padding: 18px 20px 16px;
+  }
+  .fig-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.76rem;
+  }
+  .fig-toolbar-title {
+    font-weight: 600;
+    color: var(--ink);
+    font-size: 0.82rem;
+  }
+  .fig-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .seg-btn {
+    font-family: var(--mono);
+    font-size: 0.70rem;
+    background: var(--paper);
+    color: var(--ink-muted);
+    border: 1px solid var(--line-strong);
+    padding: 4px 9px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+  .seg-btn:hover {
+    color: var(--ink);
+    border-color: var(--ink);
+  }
+  .seg-btn.active {
+    background: var(--ink);
+    color: #ffffff;
+    border-color: var(--ink);
+  }
+  .slider-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--ink-fill);
+  }
+  input[type="range"] {
+    accent-color: var(--c-0p);
+    cursor: pointer;
+  }
+
+  .press-figure figcaption {
+    margin-top: 0.7rem;
+    font-family: var(--sans);
+    font-size: 0.77rem;
+    line-height: 1.5;
+    color: var(--ink-muted);
+  }
+  .press-figure figcaption strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  /* ---------- Figure Internal Grids & Micro-Components ---------- */
+  .fig-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  @media (min-width: 720px) {
+    .fig-grid-2 { grid-template-columns: 1.12fr 0.88fr; }
+    .fig-grid-eq { grid-template-columns: 1fr 1fr; }
+  }
+  .fig-subhead {
+    font-family: var(--mono);
+    font-size: 0.67rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-faint);
+    margin: 0 0 6px;
+  }
+  .metric-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .metric-box {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    padding: 7px 10px;
+    border-radius: 3px;
+  }
+  .metric-k {
+    font-family: var(--mono);
+    font-size: 0.64rem;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+  }
+  .metric-v {
+    font-family: var(--mono);
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--ink);
+    margin-top: 2px;
+  }
+  .bar-track {
+    height: 7px;
+    background: var(--surface-subtle);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    transition: width 0.16s ease, background-color 0.16s ease;
+  }
+
+  /* ---------- Interactive 10x10 Cross-Product Matrix ---------- */
+  .mat-wrap {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+  @media (min-width: 720px) {
+    .mat-wrap { grid-template-columns: 1.15fr 0.85fr; }
+  }
+  .mat-grid {
+    display: grid;
+    grid-template-columns: 74px repeat(10, 1fr);
+    gap: 2px;
+    font-family: var(--mono);
+    font-size: 0.60rem;
+    user-select: none;
+  }
+  .mat-hdr {
+    text-align: center;
+    color: var(--ink-muted);
+    padding: 3px 0;
+    font-weight: 500;
+  }
+  .mat-rlbl {
+    text-align: right;
+    padding-right: 6px;
+    color: var(--ink-fill);
+    line-height: 24px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mat-cell {
+    height: 24px;
+    border-radius: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 0.62rem;
+    cursor: pointer;
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+  }
+  .mat-cell.empty { background: transparent; cursor: default; }
+  .mat-cell.diag {
+    background: repeating-linear-gradient(-45deg, #eceff3, #eceff3 3px, #ffffff 3px, #ffffff 6px);
+    color: #9aa3ad;
+    border: 1px solid #e2e6eb;
+  }
+  .mat-cell.sep {
+    background: #d8f1ea;
+    color: #065f46;
+    border: 1px solid #a7dfd0;
+  }
+  .mat-cell.geo {
+    background: #dcebf7;
+    color: #0b4f78;
+    border: 1px solid #b5d4ec;
+  }
+  .mat-cell.sel {
+    outline: 2px solid var(--ink);
+    transform: scale(1.08);
+    z-index: 2;
+  }
+  .inspector-card {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    padding: 12px 14px;
+    border-radius: 3px;
+    font-size: 0.78rem;
     line-height: 1.5;
   }
-  .wrap { max-width: 1020px; margin: 0 auto; padding: 24px 18px 48px; }
-  header {
-    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start;
-    gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 18px;
+  .inspector-card h4 {
+    font-family: var(--sans);
+    font-style: normal;
+    font-size: 0.84rem;
+    font-weight: 600;
+    margin: 0 0 6px;
+    color: var(--ink);
   }
-  h1 { margin: 0; font-size: 1.35rem; letter-spacing: -0.01em; }
-  .sub { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; max-width: 720px; }
-  .btn {
-    border: 1px solid var(--border); background: var(--surface); color: var(--fg);
-    padding: 6px 12px; border-radius: 6px; font-size: 0.85rem; font-weight: 500; cursor: pointer;
+
+  /* ---------- Clean Press Tables ---------- */
+  table.press-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--sans);
+    font-size: 0.76rem;
+    line-height: 1.42;
   }
-  .btn:hover { border-color: var(--c1); }
-  .btn.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
-  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
-  .panel { display: none; }
-  .panel.active { display: block; }
-  .grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
-  @media (min-width: 820px) {
-    .grid-2 { grid-template-columns: 1fr 1fr; }
-    .grid-5 { grid-template-columns: 3fr 2fr; }
-    .grid-5r { grid-template-columns: 2fr 3fr; }
+  table.press-table th {
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1.5px solid var(--ink);
   }
-  .card {
-    background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px;
+  table.press-table td {
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
   }
-  .card h2 { margin: 0 0 8px; font-size: 0.98rem; }
-  .card h3 { margin: 0 0 6px; font-size: 0.88rem; }
-  .muted { color: var(--muted); font-size: 0.86rem; }
-  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.84rem; }
-  .pill {
-    display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--surface-2);
-    border: 1px solid var(--border); font-size: 0.8rem; font-weight: 600;
+  table.press-table tr.hl td {
+    background: var(--c-0p-soft);
+    font-weight: 600;
   }
-  .bar-bg { height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
-  .bar-fill { height: 100%; border-radius: 999px; transition: width 0.12s ease; }
-  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
-  .stat { background: var(--surface-2); border-radius: 6px; padding: 6px; text-align: center; }
-  svg { width: 100%; height: auto; display: block; }
-  footer { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.82rem; }
+  table.press-table td.num, table.press-table th.num {
+    text-align: right;
+    font-family: var(--mono);
+  }
+
+  /* ---------- HEPN2 Sequence Alignment Tiles ---------- */
+  .seq-row {
+    display: grid;
+    grid-template-columns: 150px 1fr 1fr;
+    gap: 10px;
+    align-items: center;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.74rem;
+  }
+  .seq-tiles {
+    display: inline-flex;
+    gap: 3px;
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    font-weight: 600;
+  }
+  .tile {
+    width: 22px;
+    height: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 2px;
+    background: var(--surface-subtle);
+    color: var(--ink);
+    border: 1px solid var(--line);
+  }
+  .tile.cat-q { background: var(--c-0p); color: #fff; border-color: var(--c-0p); }
+  .tile.cat-ok { background: var(--c-green-soft); color: var(--c-green); border-color: #79cbb2; }
+  .tile.cat-ala { background: var(--c-blue-soft); color: var(--c-blue); border-color: #91c3e2; }
+  .tile.cat-miss { background: var(--c-red-soft); color: var(--c-red); border-color: #f4b4b4; }
+  .tile.cat-fs-ok { background: var(--c-amber-soft); color: #8c5200; border-color: #e6c07b; }
+
+  .press-footer {
+    max-width: var(--measure);
+    margin: 4rem auto 0;
+    padding-top: 1.4rem;
+    border-top: 1px solid var(--line);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--ink-muted);
+    text-align: center;
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <div>
-      <h1>0p: Zero-Parameter Protein Structure Geometry Explorer</h1>
-      <p class="sub">
-        Interactive companion to <em>A zero-parameter biophysical model outperforms learned protein structural alignments</em>.
-        All equations and constants match <code>src/zerop/features.py</code> exactly.
-      </p>
+
+<details class="press-contents-mobile">
+  <summary>Contents</summary>
+  <nav>
+    <a href="#sec-intro">1. Motivation</a>
+    <a href="#sec-geom">2. Local 3D Geometry</a>
+    <a href="#sec-k4">3. Neighbor Stability</a>
+    <a href="#sec-55d">4. Chirality &amp; 55D Basis</a>
+    <a href="#sec-null">5. Unfolded-Chain Null</a>
+    <a href="#sec-bench">6. Benchmarks &amp; Speed</a>
+    <a href="#sec-crispr">7. CRISPR-Cas &amp; Dead Mutants</a>
+  </nav>
+</details>
+
+<aside class="press-contents" aria-label="Contents">
+  <a class="press-contents-home" href="#top">0p / zerop</a>
+  <div class="press-contents-label">Contents</div>
+  <ol id="tocList">
+    <li><a href="#sec-intro"><span class="toc-num">1</span>Motivation</a></li>
+    <li><a href="#sec-geom"><span class="toc-num">2</span>Local 3D geometry</a></li>
+    <li><a href="#sec-k4"><span class="toc-num">3</span>Four-neighbor blend</a></li>
+    <li><a href="#sec-55d"><span class="toc-num">4</span>Chirality &amp; 55D basis</a></li>
+    <li><a href="#sec-null"><span class="toc-num">5</span>Unfolded-chain null</a></li>
+    <li><a href="#sec-bench"><span class="toc-num">6</span>Retrieval &amp; speed</a></li>
+    <li><a href="#sec-crispr"><span class="toc-num">7</span>CRISPR-Cas &amp; mutants</a></li>
+  </ol>
+</aside>
+
+<main class="press-paper" id="top">
+
+  <header class="press-frontmatter">
+    <div class="press-kicker">Interactive Companion &middot; Zero-Parameter Protein Structure Search</div>
+    <h1 class="press-title">A zero-parameter biophysical model outperforms learned protein structural alignments</h1>
+    <div class="press-authors">Ron S. Boger &amp; Jennifer A. Doudna</div>
+    <div class="press-affil">Interactive visual walkthrough of the <code>0p</code> geometric representation, unfolded-polymer reference, and benchmark results.</div>
+    <div class="press-meta-links">
+      <a href="https://www.biorxiv.org/content/10.64898/2026.12.03.771265v1">Paper (bioRxiv, doi:10.64898/2026.12.03.771265)</a>
+      <span class="sep">&middot;</span>
+      <a href="https://github.com/ronboger/zerop">Code (MIT, github.com/ronboger/zerop)</a>
+      <span class="sep">&middot;</span>
+      <span>0 neural weights</span>
+      <span class="sep">&middot;</span>
+      <span>0 discrete letters</span>
+      <span class="sep">&middot;</span>
+      <span>0 database-fitted statistics</span>
     </div>
-    <button class="btn" onclick="toggleTheme()" id="themeBtn">Dark mode</button>
   </header>
 
-  <div class="tabs">
-    <button class="btn active" id="tb0" onclick="showTab(0)">1. Backbone Arrows (u₁–u₅) &amp; Virtual Centers</button>
-    <button class="btn" id="tb1" onclick="showTab(1)">2. K=1 Cliff vs. K=4 Gaussian Slider</button>
-    <button class="btn" id="tb2" onclick="showTab(2)">3. Mirror Chirality (χ₁, χ₂) &amp; 55D Expansion</button>
-    <button class="btn" id="tb3" onclick="showTab(3)">4. Random-Coil Polymer Null &amp; Pipeline</button>
-  </div>
+  <section class="press-abstract">
+    <div class="press-abstract-label">Overview</div>
+    Protein structures stay conserved long after amino-acid sequences diverge beyond recognition. Fast structure search lets biologists annotate uncharacterized proteins and trace distant evolutionary relationships across hundreds of millions of predicted structures, from microbial immune systems to ancestral CRISPR-Cas nucleases. Current fast tools such as Foldseek compress 3D geometry into a learned 20-letter structural alphabet (3Di), discarding continuous distances, handedness, and multi-neighbor context. <code>0p</code> replaces that learned alphabet with 55 closed-form geometric coordinates computed directly from local backbone vectors around each residue's four closest spatial neighbors and standardized against an idealized unfolded polymer.
+  </section>
 
-  <!-- PANEL 0 -->
-  <section class="panel active" id="p0">
-    <div class="grid grid-5">
-      <div class="card">
-        <h2>Two Jobs, Two Clean Views: Cα Vectors (top) &amp; Virtual-Center Ranking (bottom)</h2>
-        <svg viewBox="0 0 470 215">
-          <defs>
-            <marker id="m1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="var(--c1)"/></marker>
-            <marker id="m2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="var(--c2)"/></marker>
-            <marker id="m3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="var(--c3)"/></marker>
-            <marker id="m4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="var(--c4)"/></marker>
-          </defs>
-          <polygon points="48,166 120,114 192,164 120,202" fill="var(--c1)" fill-opacity="0.10" stroke="var(--c1)" stroke-opacity="0.32" stroke-dasharray="4,3"/>
-          <text x="120" y="192" text-anchor="middle" font-size="11" fill="var(--muted)">local backbone plane at i</text>
+  <!-- SECTION 1 -->
+  <h2 id="sec-intro"><span class="sec-num">1</span>Why continuous geometry beats discrete alphabets</h2>
+  <p>
+    When comparing a newly predicted protein against a database of hundreds of millions of structures, two questions matter: can a search recover distant relatives fast enough to run routinely, and does the resulting alignment place catalytic residues in the right register? Classical 3D aligners such as DALI and TM-align find remote relatives accurately, but pairwise coordinate optimization is too slow for proteome-scale databases. Foldseek bridged the speed gap by encoding each residue into one of 20 learned 3Di letters so it could reuse fast sequence-search indexing.
+  </p>
+  <p>
+    Discretizing 3D structure into 20 letters drops geometric signal at four places: picking a single nearest neighbor creates a fragile step function under small coordinate shifts; 20 discrete states compress continuous distances and angles into coarse bins; Foldseek's 10 input features are mirror-invariant and unnormalized by chain length; and its six-letter word prefilter drops half of distant same-Fold relatives before alignment begins. Below, each interactive diagram lets you test how <code>0p</code> solves these four bottlenecks without training a single parameter.
+  </p>
 
-          <line x1="48" y1="166" x2="111" y2="120" stroke="var(--c1)" stroke-width="3" marker-end="url(#m1)"/>
-          <line x1="129" y1="120" x2="184" y2="159" stroke="var(--c1)" stroke-width="3" marker-end="url(#m1)"/>
+  <!-- SECTION 2 -->
+  <h2 id="sec-geom"><span class="sec-num">2</span>Local 3D geometry: ten measurements per spatial partner</h2>
+  <p>
+    For each residue <em>i</em> along a protein chain, <code>0p</code> uses backbone-inferred side-chain virtual centers (3.07 &Aring; from C&alpha;, inherited from Foldseek) solely to rank and weight spatial partners <em>j</em> (excluding immediate covalent neighbors <em>i</em> &plusmn; 1 in the same segment). All ten physical measurements are then computed directly from the C&alpha; backbone vectors around <em>i</em> and <em>j</em>: four directional cosines, one C&alpha;&ndash;C&alpha; distance, three sequence-separation terms, and two mirror-sensitive handedness terms.
+  </p>
 
-          <line x1="120" y1="106" x2="120" y2="28" stroke="var(--c4)" stroke-width="2.5" stroke-dasharray="4,2" marker-end="url(#m4)"/>
-          <text x="132" y="34" font-size="12.5" font-weight="700" fill="var(--c4)">eₙ(i) = (u₁ × u₂)^</text>
-          <text x="132" y="50" font-size="11" fill="var(--muted)">unit normal (length = 1, "top face")</text>
+  <figure class="press-figure" id="fig-geom">
+    <div class="fig-stage">
+      <div class="fig-toolbar">
+        <div class="fig-toolbar-title">Interactive 1. Local backbone vectors (u<sub>1</sub>&ndash;u<sub>5</sub>) and the 10-feature swap vs. Foldseek</div>
+        <div class="fig-controls">
+          <button class="seg-btn active" onclick="selectFeatGroup('all', this)">All 10</button>
+          <button class="seg-btn" onclick="selectFeatGroup('shared', this)">7 shared</button>
+          <button class="seg-btn" onclick="selectFeatGroup('added', this)">3 added by 0p</button>
+          <button class="seg-btn" onclick="selectFeatGroup('dropped', this)">3 dropped from 3Di</button>
+        </div>
+      </div>
 
-          <line x1="408" y1="42" x2="354" y2="102" stroke="var(--c2)" stroke-width="3" marker-end="url(#m2)"/>
-          <line x1="340" y1="120" x2="292" y2="178" stroke="var(--c2)" stroke-width="3" marker-end="url(#m2)"/>
+      <div class="fig-grid-2">
+        <div>
+          <div class="fig-subhead">Backbone vectors around residue i and spatial partner j</div>
+          <svg viewBox="0 0 470 232" style="width:100%;height:auto;display:block">
+            <defs>
+              <marker id="ar-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#0072b2"/></marker>
+              <marker id="ar-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#008a64"/></marker>
+              <marker id="ar-0p" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#c84b11"/></marker>
+              <marker id="ar-purp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#6d4aff"/></marker>
+            </defs>
+            <polygon points="46,174 120,120 194,170 120,210" fill="#0072b2" fill-opacity="0.08" stroke="#0072b2" stroke-opacity="0.32" stroke-dasharray="4,3"/>
+            <text x="120" y="200" text-anchor="middle" font-size="10.5" fill="#525252" font-family="IBM Plex Sans">local backbone plane at i</text>
 
-          <line x1="130" y1="114" x2="334" y2="112" stroke="var(--c3)" stroke-width="3.2" marker-end="url(#m3)"/>
-          <text x="234" y="102" text-anchor="middle" font-size="12" font-weight="700" fill="var(--c3)">u₅ = (Cαⱼ − Cαᵢ)^</text>
-          <text x="234" y="132" text-anchor="middle" font-size="11" fill="var(--muted)">Cα–Cα distance rᵢⱼ</text>
+            <line x1="46" y1="174" x2="111" y2="126" stroke="#0072b2" stroke-width="3" marker-end="url(#ar-blue)"/>
+            <line x1="129" y1="126" x2="186" y2="165" stroke="#0072b2" stroke-width="3" marker-end="url(#ar-blue)"/>
 
-          <circle cx="48" cy="166" r="5" fill="var(--c1)"/>
-          <circle cx="120" cy="114" r="7" fill="var(--c1)" stroke="var(--surface)" stroke-width="2"/>
-          <circle cx="192" cy="164" r="5" fill="var(--c1)"/>
-          <circle cx="408" cy="42" r="5" fill="var(--c2)"/>
-          <circle cx="347" cy="111" r="7" fill="var(--c2)" stroke="var(--surface)" stroke-width="2"/>
-          <circle cx="287" cy="184" r="5" fill="var(--c2)"/>
+            <line x1="120" y1="112" x2="120" y2="28" stroke="#6d4aff" stroke-width="2.4" stroke-dasharray="4,2" marker-end="url(#ar-purp)"/>
+            <text x="131" y="34" font-size="12" font-weight="600" fill="#6d4aff" font-family="IBM Plex Mono">eₙ(i) = (u₁ × u₂)^</text>
+            <text x="131" y="49" font-size="10.5" fill="#525252" font-family="IBM Plex Sans">backbone plane normal ("top face")</text>
 
-          <text x="26" y="168" font-size="11" fill="var(--muted)">i−1</text>
-          <text x="76" y="106" font-size="12" font-weight="700" fill="var(--fg)">Cα(i)</text>
-          <text x="200" y="168" font-size="11" fill="var(--muted)">i+1</text>
-          <text x="70" y="135" font-size="12" font-weight="700" fill="var(--c1)">u₁</text>
-          <text x="162" y="136" font-size="12" font-weight="700" fill="var(--c1)">u₂</text>
-          <text x="415" y="46" font-size="11" fill="var(--muted)">j−1</text>
-          <text x="360" y="116" font-size="12" font-weight="700" fill="var(--fg)">Cα(j)</text>
-          <text x="264" y="196" font-size="11" fill="var(--muted)">j+1</text>
-          <text x="386" y="84" font-size="12" font-weight="700" fill="var(--c2)">u₃</text>
-          <text x="325" y="158" font-size="12" font-weight="700" fill="var(--c2)">u₄</text>
-        </svg>
-        <div style="background:var(--surface-2);border-radius:8px;padding:8px 12px;margin-top:10px">
-          <svg viewBox="0 0 450 48">
-            <circle cx="62" cy="24" r="7" fill="none" stroke="var(--c1)" stroke-width="2.5"/>
-            <text x="16" y="28" font-size="11.5" font-weight="700" fill="var(--c1)">vcᵢ</text>
-            <text x="62" y="44" text-anchor="middle" font-size="10" fill="var(--muted)">3.07 Å from Cα(i)</text>
-            <line x1="72" y1="24" x2="378" y2="24" stroke="var(--muted)" stroke-width="2"/>
-            <text x="225" y="16" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--fg)">d_vc: ranks K=4 non-adjacent partners (|j−i| ≥ 2) &amp; sets Gaussian weights</text>
-            <circle cx="388" cy="24" r="7" fill="none" stroke="var(--c2)" stroke-width="2.5"/>
-            <text x="404" y="28" font-size="11.5" font-weight="700" fill="var(--c2)">vcⱼ</text>
-            <text x="388" y="44" text-anchor="middle" font-size="10" fill="var(--muted)">3.07 Å from Cα(j)</text>
+            <line x1="410" y1="42" x2="354" y2="106" stroke="#008a64" stroke-width="3" marker-end="url(#ar-green)"/>
+            <line x1="340" y1="125" x2="290" y2="186" stroke="#008a64" stroke-width="3" marker-end="url(#ar-green)"/>
+
+            <line x1="130" y1="120" x2="334" y2="117" stroke="#c84b11" stroke-width="3" marker-end="url(#ar-0p)"/>
+            <text x="234" y="106" text-anchor="middle" font-size="12" font-weight="600" fill="#c84b11" font-family="IBM Plex Mono">u₅ = (Cαⱼ − Cαᵢ)^</text>
+            <text x="234" y="138" text-anchor="middle" font-size="10.5" fill="#525252" font-family="IBM Plex Sans">Cα–Cα distance rᵢⱼ (Å)</text>
+
+            <circle cx="46" cy="174" r="4.5" fill="#0072b2"/>
+            <circle cx="120" cy="120" r="6.8" fill="#0072b2" stroke="#ffffff" stroke-width="2"/>
+            <circle cx="194" cy="170" r="4.5" fill="#0072b2"/>
+            <circle cx="410" cy="42" r="4.5" fill="#008a64"/>
+            <circle cx="347" cy="116" r="6.8" fill="#008a64" stroke="#ffffff" stroke-width="2"/>
+            <circle cx="285" cy="192" r="4.5" fill="#008a64"/>
+
+            <text x="22" y="177" font-size="10.5" fill="#525252" font-family="IBM Plex Mono">i−1</text>
+            <text x="74" y="112" font-size="11.5" font-weight="600" fill="#161616" font-family="IBM Plex Mono">Cα(i)</text>
+            <text x="202" y="175" font-size="10.5" fill="#525252" font-family="IBM Plex Mono">i+1</text>
+            <text x="68" y="142" font-size="11.5" font-weight="600" fill="#0072b2" font-family="IBM Plex Mono">u₁</text>
+            <text x="163" y="143" font-size="11.5" font-weight="600" fill="#0072b2" font-family="IBM Plex Mono">u₂</text>
+            <text x="417" y="46" font-size="10.5" fill="#525252" font-family="IBM Plex Mono">j−1</text>
+            <text x="360" y="121" font-size="11.5" font-weight="600" fill="#161616" font-family="IBM Plex Mono">Cα(j)</text>
+            <text x="260" y="205" font-size="10.5" fill="#525252" font-family="IBM Plex Mono">j+1</text>
+            <text x="387" y="86" font-size="11.5" font-weight="600" fill="#008a64" font-family="IBM Plex Mono">u₃</text>
+            <text x="325" y="165" font-size="11.5" font-weight="600" fill="#008a64" font-family="IBM Plex Mono">u₄</text>
           </svg>
         </div>
-      </div>
 
-      <div class="card">
-        <h2>Two Coordinate Conventions + 10D Swap</h2>
-        <p class="muted" style="margin-top:0">
-          <strong>Virtual centers (vc, 3.07 Å from Cα)</strong> select the 4 closest non-adjacent partners and set Gaussian weights <span class="mono">wₐ ∝ exp(−d_vc²/32)</span>.
-          <strong>Cα coordinates</strong> define <span class="mono">u₁–u₅</span>, <span class="mono">eₙ</span>, and distance <span class="mono">r = ‖Cαⱼ − Cαᵢ‖</span>.
-        </p>
-        <h3>Foldseek 3Di encoder layer-0 weight L2 norms (decoded from Foldseek)</h3>
-        <div id="fsWeights" style="display:flex;flex-direction:column;gap:5px;margin-top:6px;"></div>
-        <p class="muted" style="margin:8px 0 0;font-size:0.8rem">
-          Decoded layer-0 column weight L2 norms of Foldseek's 10→10→10→2 neural encoder (derived from Foldseek commit <code>d5b1d3d</code> <code>data/encoder_weights_3di.kerasify</code>; complementary to the input-scaled encoder sensitivity in Supplementary Table S1e) are largest on 1D self-bend (<span class="mono">u₁·u₂</span>, 3.01) and smallest among angular terms on inter-strand orientation (<span class="mono">u₁·u₃</span>, 0.54; among all 10 inputs, <span class="mono">log sep</span> is lowest at 0.39).
-          <code>0p</code> drops <span class="mono">u₁·u₂, u₁·u₅, u₃·u₅</span> and adds <span class="mono">|j−i|/L, χ₁, χ₂</span>.
-        </p>
+        <div>
+          <div class="fig-subhead">Feature comparison (click filter above)</div>
+          <div id="featList" style="display:flex;flex-direction:column;gap:5px;font-size:0.73rem;"></div>
+        </div>
       </div>
     </div>
-  </section>
+    <figcaption>
+      <strong>Figure 1. Ten local geometric measurements per spatial partner.</strong>
+      <code>0p</code> keeps seven of Foldseek's ten C&alpha; backbone inputs, drops three redundant channels (central bend <code>u₁&middot;u₂</code>, which over-weights generic helix matching once four neighbors are blended, and two connector cosines <code>u₁&middot;u₅, u₃&middot;u₅</code>; pruning them lifts 1D Fold ROC5 by +1.22 pp), and adds fractional chain span <code>|j&minus;i|/L</code> plus two mirror-sensitive chirality pseudoscalars (<code>&chi;₁, &chi;₂</code>).
+    </figcaption>
+  </figure>
 
-  <!-- PANEL 1 -->
-  <section class="panel" id="p1">
-    <div class="card" style="margin-bottom:14px">
-      <div class="row" style="flex-wrap:wrap">
-        <label class="row" style="font-weight:600;font-size:0.9rem">
-          Thermal shift of Homolog relative to Query (in d_vc):
-          <input id="shiftSlider" type="range" min="-0.50" max="0.50" step="0.02" value="0.00" oninput="updateK()" style="width:200px" />
+  <!-- SECTION 3 -->
+  <h2 id="sec-k4"><span class="sec-num">3</span>Four-neighbor Gaussian blending eliminates step-function flips</h2>
+  <p>
+    In densely packed secondary structure, a residue's nearest spatial partner often sits within a fraction of an &Aring;ngstr&ouml;m of its second-nearest partner. Any single-partner descriptor (<em>K</em> = 1) behaves like a cliff: a 0.20 &Aring; coordinate perturbation across 999 SCOPe40 domains swaps the nearest partner for 18.0% of residues and flips 14.7% of <em>K</em> = 1 descriptors (cosine &lt; 0.5). Blending up to <em>K</em> = 4 closest non-adjacent partners with smooth Gaussian distance weights (&sigma;<sub>vc</sub> = 4.0 &Aring;) cuts descriptor flips 29-fold to 0.51%.
+  </p>
+
+  <figure class="press-figure" id="fig-k4">
+    <div class="fig-stage">
+      <div class="fig-toolbar">
+        <div class="fig-toolbar-title">Interactive 2. Drag residue i across a mixed &beta;-sheet (K=1 cliff vs. K=4 smooth blend)</div>
+        <label class="slider-wrap">
+          Shift:
+          <input id="shiftSlider" type="range" min="-0.50" max="0.50" step="0.02" value="0.00" oninput="updateK()" style="width:170px" />
+          <span id="shiftLabel" style="min-width:68px">+0.00 &Aring;</span>
         </label>
-        <span id="shiftLabel" class="pill mono">Homolog shift = 0.00 Å</span>
-      </div>
-    </div>
-    <div class="grid grid-5r">
-      <div class="card">
-        <h3>Illustrative β-sheet environment (Query fixed: d_vc = 4.60, 4.80 Å)</h3>
-        <svg viewBox="0 0 260 175">
-          <rect x="20" y="30" width="24" height="108" rx="6" fill="var(--c1)" fill-opacity="0.20" stroke="var(--c1)" stroke-width="2"/>
-          <text x="32" y="21" text-anchor="middle" font-size="11" font-weight="700" fill="var(--c1)">Left β (anti)</text>
-          <text id="dLeftTxt" x="32" y="154" text-anchor="middle" font-size="11" font-family="monospace" fill="var(--fg)">4.60 Å</text>
-
-          <rect x="216" y="30" width="24" height="108" rx="6" fill="var(--c3)" fill-opacity="0.20" stroke="var(--c3)" stroke-width="2"/>
-          <text x="228" y="21" text-anchor="middle" font-size="11" font-weight="700" fill="var(--c3)">Right β (par)</text>
-          <text id="dRightTxt" x="228" y="154" text-anchor="middle" font-size="11" font-family="monospace" fill="var(--fg)">4.80 Å</text>
-
-          <ellipse cx="130" cy="24" rx="38" ry="11" fill="var(--c2)" fill-opacity="0.18" stroke="var(--c2)" stroke-width="1.6"/>
-          <text x="130" y="28" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--c2)">Helix (5.5 Å)</text>
-          <ellipse cx="130" cy="148" rx="34" ry="10" fill="var(--c4)" fill-opacity="0.16" stroke="var(--c4)" stroke-width="1.4"/>
-          <text x="130" y="152" text-anchor="middle" font-size="10.5" fill="var(--c4)">Loop (6.4 Å)</text>
-
-          <circle cx="130" cy="84" r="10" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="2,2"/>
-          <line id="lnLeft" x1="130" y1="84" x2="44" y2="84" stroke="var(--c1)" stroke-width="2.5" stroke-dasharray="3,2"/>
-          <line id="lnRight" x1="130" y1="84" x2="216" y2="84" stroke="var(--c3)" stroke-width="2.5" stroke-dasharray="3,2"/>
-          <circle id="resDot" cx="130" cy="84" r="10" fill="var(--fg)"/>
-          <text id="resLbl" x="130" y="88" text-anchor="middle" font-size="12" font-weight="700" fill="var(--bg)">i</text>
-        </svg>
-        <p class="muted" style="text-align:center;margin:4px 0 0;font-size:0.8rem">Drag right past <span class="mono">+0.10 Å</span> to cross the K=1 cliff.</p>
       </div>
 
-      <div style="display:flex;flex-direction:column;gap:12px">
-        <div class="card">
-          <div class="row">
-            <h3>Foldseek (K = 1 hard nearest partner)</h3>
-            <span id="fsSim" class="pill mono">u₁·u₃ = −1.00 (Match)</span>
+      <div class="fig-grid-2">
+        <div>
+          <div class="fig-subhead">Illustrative packing (method does not use explicit secondary-structure labels)</div>
+          <svg viewBox="0 0 320 185" style="width:100%;height:auto;display:block">
+            <rect x="24" y="34" width="28" height="114" rx="4" fill="#eef6fb" stroke="#0072b2" stroke-width="1.8"/>
+            <text x="38" y="24" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0072b2" font-family="IBM Plex Sans">Left strand (anti)</text>
+            <text id="dLeftTxt" x="38" y="166" text-anchor="middle" font-size="10.5" font-family="IBM Plex Mono" fill="#161616">4.60 Å</text>
+
+            <rect x="268" y="34" width="28" height="114" rx="4" fill="#fff4ed" stroke="#c84b11" stroke-width="1.8"/>
+            <text x="282" y="24" text-anchor="middle" font-size="10.5" font-weight="600" fill="#c84b11" font-family="IBM Plex Sans">Right strand (∥)</text>
+            <text id="dRightTxt" x="282" y="166" text-anchor="middle" font-size="10.5" font-family="IBM Plex Mono" fill="#161616">4.80 Å</text>
+
+            <ellipse cx="160" cy="28" rx="44" ry="12" fill="#edf9f4" stroke="#008a64" stroke-width="1.4"/>
+            <text x="160" y="32" text-anchor="middle" font-size="10" font-weight="600" fill="#008a64" font-family="IBM Plex Sans">Partner 3 (5.5 Å)</text>
+            <ellipse cx="160" cy="158" rx="44" ry="12" fill="#f3f0ff" stroke="#6d4aff" stroke-width="1.4"/>
+            <text x="160" y="162" text-anchor="middle" font-size="10" font-weight="600" fill="#6d4aff" font-family="IBM Plex Sans">Partner 4 (6.4 Å)</text>
+
+            <circle cx="160" cy="91" r="11" fill="none" stroke="#9aa3ad" stroke-width="1.3" stroke-dasharray="2,2"/>
+            <line id="lnLeft" x1="160" y1="91" x2="52" y2="91" stroke="#0072b2" stroke-width="2.2" stroke-dasharray="3,2"/>
+            <line id="lnRight" x1="160" y1="91" x2="268" y2="91" stroke="#c84b11" stroke-width="2.2" stroke-dasharray="3,2"/>
+            <circle id="resDot" cx="160" cy="91" r="11" fill="#161616"/>
+            <text id="resLbl" x="160" y="95" text-anchor="middle" font-size="11.5" font-weight="600" fill="#ffffff" font-family="IBM Plex Mono">i</text>
+          </svg>
+          <div style="text-align:center;font-family:var(--mono);font-size:0.68rem;color:var(--ink-faint);margin-top:2px;">
+            Cross +0.10 &Aring; to watch K=1 flip partner while K=4 stays smooth.
           </div>
-          <p class="muted" style="margin:6px 0 8px">
-            Query picks <strong style="color:var(--c1)">Left β (antiparallel, u₁·u₃ ≈ −1)</strong>.
-            Homolog picks: <strong id="fsBadge" style="color:var(--c1)">Left β (antiparallel)</strong>.
-          </p>
-          <div class="bar-bg"><div id="fsBar" class="bar-fill" style="width:100%;background:var(--c2)"></div></div>
         </div>
 
-        <div class="card">
-          <div class="row">
-            <h3>0p (K = 4 Gaussian weights, σ = 4.0 Å)</h3>
-            <span id="zpSim" class="pill mono" style="color:var(--c2)">Weight cosine: +1.000</span>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div style="background:var(--paper);border:1px solid var(--line);padding:10px 12px;border-radius:3px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+              <strong style="font-size:0.78rem;">Single partner (K = 1)</strong>
+              <span id="fsSim" class="mono" style="font-size:0.72rem;font-weight:600;color:var(--c-green);">u₁&middot;u₃ = &minus;1.00 (match)</span>
+            </div>
+            <div style="font-size:0.74rem;color:var(--ink-muted);margin-bottom:6px;">
+              Selected partner: <strong id="fsBadge" style="color:var(--c-blue)">Left strand (antiparallel)</strong>
+            </div>
+            <div class="bar-track"><div id="fsBar" class="bar-fill" style="width:100%;background:var(--c-green)"></div></div>
           </div>
-          <div class="stat-grid mono">
-            <div class="stat"><div class="muted">Left β</div><div id="zpPct0" style="color:var(--c1);font-weight:700">0.33</div></div>
-            <div class="stat"><div class="muted">Right β</div><div id="zpPct1" style="color:var(--c3);font-weight:700">0.31</div></div>
-            <div class="stat"><div class="muted">Helix</div><div id="zpPct2" style="color:var(--c2);font-weight:700">0.23</div></div>
-            <div class="stat"><div class="muted">Loop</div><div id="zpPct3" style="color:var(--c4);font-weight:700">0.13</div></div>
+
+          <div style="background:var(--paper);border:1px solid var(--line);padding:10px 12px;border-radius:3px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <strong style="font-size:0.78rem;">0p Gaussian blend (K = 4, &sigma; = 4.0 &Aring;)</strong>
+              <span id="zpSim" class="mono" style="font-size:0.72rem;font-weight:600;color:var(--c-green);">cosine +1.000</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;font-family:var(--mono);font-size:0.72rem;margin-bottom:8px;">
+              <div style="background:#fff;border:1px solid var(--line);padding:4px;"><div style="font-size:0.62rem;color:var(--ink-faint)">P1</div><div id="zpPct0" style="color:var(--c-blue);font-weight:600">0.33</div></div>
+              <div style="background:#fff;border:1px solid var(--line);padding:4px;"><div style="font-size:0.62rem;color:var(--ink-faint)">P2</div><div id="zpPct1" style="color:var(--c-0p);font-weight:600">0.31</div></div>
+              <div style="background:#fff;border:1px solid var(--line);padding:4px;"><div style="font-size:0.62rem;color:var(--ink-faint)">P3</div><div id="zpPct2" style="color:var(--c-green);font-weight:600">0.23</div></div>
+              <div style="background:#fff;border:1px solid var(--line);padding:4px;"><div style="font-size:0.62rem;color:var(--ink-faint)">P4</div><div id="zpPct3" style="color:var(--c-purple);font-weight:600">0.13</div></div>
+            </div>
+            <div class="bar-track"><div id="zpBar" class="bar-fill" style="width:100%;background:var(--c-green)"></div></div>
           </div>
-          <div class="bar-bg" style="margin-top:10px"><div id="zpBar" class="bar-fill" style="width:100%;background:var(--c2)"></div></div>
-          <p class="muted" style="margin:8px 0 0;font-size:0.8rem">
-            Illustrative 4-neighbor cosine stays smooth (&gt;0.96 even at +0.50 Å). In the 77D exhaustive 1D Gotoh alignment ablation (Table S1a), K=4 vs K=1 raises SCOPe40 Superfamily ROC5 by <strong>+12.4 pp</strong> and CATH Homology by <strong>+9.3 pp</strong>.
-          </p>
+
+          <div style="font-size:0.73rem;color:var(--ink-muted);line-height:1.48;">
+            <strong style="color:var(--ink)">Neighbor-decay sweep (SCOPe40 q250, 3D +seq Fold ROC5):</strong>
+            <code>K=1</code> 0.1792 &rarr; <code>K=2</code> 0.1834 &rarr; <strong><code>K=4</code> 0.2060</strong> &rarr; <code>K=6</code> 0.2105 &rarr; <code>K=8</code> 0.2110.
+            All-neighbor decay needs tighter &sigma;=3 &Aring; (0.2075); &sigma;=4 &Aring; blurs local contacts (0.2036), and hard &le;8 &Aring; cutoffs leave 0.49% of residues empty (16.0% at &le;6 &Aring;).
+          </div>
         </div>
       </div>
     </div>
-  </section>
+    <figcaption>
+      <strong>Figure 2. Eliminating the single-neighbor cliff.</strong>
+      Moving residue <em>i</em> by +0.20 &Aring; flips a single-partner descriptor from antiparallel (&minus;1) to parallel (+1), whereas four-partner Gaussian weighting glides smoothly (cosine &gt; 0.96 across &plusmn;0.50 &Aring;). Across 11,202 SCOPe40 domains, 65.1% of residues have neighbor 5 within 0.5 &Aring; of neighbor 4, yet <em>K</em> = 4 already captures the bulk of the multi-neighbor retrieval gain (Supplementary Table S1b(iv)).
+    </figcaption>
+  </figure>
 
-  <!-- PANEL 2 -->
-  <section class="panel" id="p2">
-    <div class="card" style="margin-bottom:14px">
-      <div class="row" style="flex-wrap:wrap">
-        <span id="mirrorState" style="font-weight:600">Current hand: Right-handed crossover (native motif)</span>
-        <button class="btn active" onclick="toggleMirror()">Reflect in Mirror (↔)</button>
-      </div>
-    </div>
-    <div class="grid grid-2">
-      <div class="card">
-        <h3>χ₁ = (u₁ × u₃) · u₅: Inter-Segment Packing Torque</h3>
-        <svg viewBox="0 0 280 135">
-          <g id="c1Back">
-            <line x1="65" y1="102" x2="210" y2="30" stroke="var(--c2)" stroke-width="6.5" stroke-linecap="round" opacity="0.65"/>
-            <text x="214" y="29" font-size="11.5" font-weight="700" fill="var(--c2)">u₃ (back)</text>
-          </g>
-          <g id="c1Front">
-            <line x1="65" y1="30" x2="210" y2="102" stroke="var(--c1)" stroke-width="6.5" stroke-linecap="round"/>
-            <text x="214" y="108" font-size="11.5" font-weight="700" fill="var(--c1)">u₁ (front)</text>
-          </g>
-          <text id="c1Angle" x="140" y="128" text-anchor="middle" font-size="11.5" fill="var(--muted)">+30° right-handed crossing</text>
-        </svg>
-        <div class="grid grid-2" style="margin-top:8px;gap:8px">
-          <div class="stat mono"><div class="muted">Fixed-partner u₁·u₃</div><strong>+0.87 (invariant)</strong></div>
-          <div class="stat mono"><div class="muted">0p χ₁</div><strong id="c1Val" style="color:var(--c3)">+0.50 (flips!)</strong></div>
+  <!-- SECTION 4 -->
+  <h2 id="sec-55d"><span class="sec-num">4</span>Mirror chirality and the 55-dimensional pairwise basis</h2>
+  <p>
+    Angles and distances are mirror-even: reflecting a right-handed &beta;-&alpha;-&beta; crossover into its left-handed mirror image leaves all ten Foldseek inputs unchanged. <code>0p</code> adds two signed triple-product terms: crossing twist &chi;<sub>1</sub> = (u<sub>1</sub> &times; u<sub>3</sub>) &middot; u<sub>5</sub> and sheet-face hemisphere &chi;<sub>2</sub> = e<sub>n</sub>(i) &middot; u<sub>5</sub>. Both invert sign under reflection, lifting standalone Stage-1 Superfamily ROC5 by +2.4 pp.
+  </p>
+  <p>
+    Before averaging across the four spatial neighbors, <code>0p</code> computes all 45 distinct off-diagonal pairwise products (<em>z</em><sub>r</sub><em>z</em><sub>c</sub>, <em>r</em> &lt; <em>c</em>) of the 10 standardized measurements, omitting the 10 diagonal squares (which erase sign). Forming products per partner before averaging preserves contact conjunctions: a short distance to partner 1 cannot cross-wire with the strand orientation of partner 2. Hover or click any cell in the 10 &times; 10 triangle below to inspect its exact physical meaning.
+  </p>
+
+  <figure class="press-figure" id="fig-55d">
+    <div class="fig-stage">
+      <div class="fig-toolbar">
+        <div class="fig-toolbar-title">Interactive 3. Mirror reflection (&chi;<sub>1</sub>, &chi;<sub>2</sub>) and all 55 coordinates (10 linear + 45 products)</div>
+        <div class="fig-controls">
+          <button class="seg-btn active" id="mirrorBtn" onclick="toggleMirror()">Reflect in mirror (&harr;)</button>
         </div>
       </div>
 
-      <div class="card">
-        <h3>χ₂ = eₙ(i) · u₅: Top vs. Bottom Sheet Face</h3>
-        <svg viewBox="0 0 280 135">
-          <polygon points="35,74 140,52 245,74 140,96" fill="var(--c1)" fill-opacity="0.16" stroke="var(--c1)" stroke-width="1.8"/>
-          <text x="200" y="92" font-size="11" fill="var(--c1)">backbone plane</text>
-          <line x1="140" y1="74" x2="140" y2="18" stroke="var(--c4)" stroke-width="2.5" stroke-dasharray="3,2"/>
-          <text x="148" y="22" font-size="11.5" font-weight="700" fill="var(--c4)">eₙ (top)</text>
-          <line id="c2Line" x1="140" y1="74" x2="190" y2="28" stroke="var(--c3)" stroke-width="2.5"/>
-          <circle id="c2Dot" cx="190" cy="28" r="7" fill="var(--c3)"/>
-          <text id="c2Lbl" x="202" y="32" font-size="11.5" font-weight="700" fill="var(--c3)">partner j (top)</text>
-        </svg>
-        <div class="grid grid-2" style="margin-top:8px;gap:8px">
-          <div class="stat mono"><div class="muted">Fixed-partner Cα dist r</div><strong>5.20 Å (invariant)</strong></div>
-          <div class="stat mono"><div class="muted">0p χ₂</div><strong id="c2Val" style="color:var(--c4)">+0.82 (flips!)</strong></div>
+      <div class="fig-grid-2 fig-grid-eq" style="margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--line);">
+        <div style="background:var(--paper);border:1px solid var(--line);padding:10px 12px;border-radius:3px;">
+          <div class="fig-subhead">&chi;₁ = (u₁ &times; u₃) &middot; u₅: crossing twist</div>
+          <svg viewBox="0 0 280 112" style="width:100%;height:auto;display:block">
+            <g id="c1Back">
+              <line x1="65" y1="86" x2="210" y2="24" stroke="#008a64" stroke-width="6" stroke-linecap="round" opacity="0.62"/>
+              <text x="216" y="27" font-size="11" font-weight="600" fill="#008a64" font-family="IBM Plex Mono">u₃ (back)</text>
+            </g>
+            <g id="c1Front">
+              <line x1="65" y1="24" x2="210" y2="86" stroke="#0072b2" stroke-width="6" stroke-linecap="round"/>
+              <text x="216" y="90" font-size="11" font-weight="600" fill="#0072b2" font-family="IBM Plex Mono">u₁ (front)</text>
+            </g>
+            <text id="c1Angle" x="140" y="106" text-anchor="middle" font-size="10.5" fill="#525252" font-family="IBM Plex Sans">+30° right-handed crossing</text>
+          </svg>
+          <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:0.72rem;margin-top:4px;">
+            <span style="color:var(--ink-muted)">u₁&middot;u₃ = +0.87 (invariant)</span>
+            <strong id="c1Val" style="color:var(--c-0p)">&chi;₁ = +0.50</strong>
+          </div>
+        </div>
+
+        <div style="background:var(--paper);border:1px solid var(--line);padding:10px 12px;border-radius:3px;">
+          <div class="fig-subhead">&chi;₂ = eₙ(i) &middot; u₅: top vs. bottom sheet face</div>
+          <svg viewBox="0 0 280 112" style="width:100%;height:auto;display:block">
+            <polygon points="35,62 140,44 245,62 140,80" fill="#0072b2" fill-opacity="0.12" stroke="#0072b2" stroke-width="1.5"/>
+            <text x="195" y="77" font-size="10" fill="#0072b2" font-family="IBM Plex Sans">backbone plane</text>
+            <line x1="140" y1="62" x2="140" y2="16" stroke="#6d4aff" stroke-width="2.2" stroke-dasharray="3,2"/>
+            <text x="147" y="20" font-size="10.5" font-weight="600" fill="#6d4aff" font-family="IBM Plex Mono">eₙ (top)</text>
+            <line id="c2Line" x1="140" y1="62" x2="190" y2="24" stroke="#c84b11" stroke-width="2.4"/>
+            <circle id="c2Dot" cx="190" cy="24" r="6" fill="#c84b11"/>
+            <text id="c2Lbl" x="200" y="28" font-size="10.5" font-weight="600" fill="#c84b11" font-family="IBM Plex Sans">partner j (top)</text>
+          </svg>
+          <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:0.72rem;margin-top:4px;">
+            <span style="color:var(--ink-muted)">C&alpha; dist r = 5.20 &Aring; (invariant)</span>
+            <strong id="c2Val" style="color:var(--c-purple)">&chi;₂ = +0.82</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="mat-wrap">
+        <div>
+          <div class="fig-subhead">Click any cell in the 10 &times; 10 lower triangle (24 sep. pairs teal, 21 3D&times;3D pairs blue)</div>
+          <div id="matGrid" class="mat-grid"></div>
+        </div>
+        <div class="inspector-card" id="matInspector">
+          <div class="fig-subhead">Selected coordinate</div>
+          <h4 id="insTitle">A: Strand orientation &times; C&alpha; distance (c₁₃ &times; r)</h4>
+          <div class="mono" id="insFormula" style="color:var(--c-0p);margin-bottom:6px;">ẑ(u₁&middot;u₃) &times; ẑ(‖xⱼ &minus; xᵢ‖₂)</div>
+          <div id="insDesc" style="color:var(--ink-muted);margin-bottom:8px;">
+            At the same shorter-than-average distance (negative ẑ<sub>r</sub>), parallel (+1) and antiparallel (&minus;1) strands take opposite signs, cleanly separating close parallel from close antiparallel contacts.
+          </div>
+          <div id="insMeta" class="mono" style="font-size:0.68rem;color:var(--ink-faint);border-top:1px solid var(--line);padding-top:6px;">
+            Group: 21 pure 3D &times; 3D pairs &middot; Computed per partner before K=4 averaging
+          </div>
         </div>
       </div>
     </div>
+    <figcaption>
+      <strong>Figure 3. Mirror-sensitive chirality and the 55-coordinate basis.</strong>
+      Top: reflecting coordinates in a mirror flips both &chi;<sub>1</sub> and &chi;<sub>2</sub> while leaving distances and bond-step cosines unchanged. Bottom: interactive map of the 45 off-diagonal pairwise products (plus 10 linear terms = 55D). In the SCOPe40 250-query subgroup ablation (Supplementary Table S1b(iii)), 83% of the 3D-rescored Fold ROC5 gain over linear terms alone comes from the 24 teal products coupling sequence separation to 3D geometry.
+    </figcaption>
+  </figure>
 
-    <div class="card" style="margin-top:14px">
-      <h3>Truncated Second-Order Expansion (10D → 55D) vs. Foldseek Bottleneck (10D → 2D → 20 Letters)</h3>
-      <p class="muted" style="margin:0">
-        For a fixed partner, Foldseek's 10 inputs are mirror-invariant and get compressed through <span class="mono">Dense(10→10→10→2)</span> into 20 letters.
-        <code>0p</code> moves in the opposite direction: it standardizes each partner's 10 primitives <span class="mono">ẑₐ</span> against the polymer null, computes all <strong>45 off-diagonal pairwise products</strong> <span class="mono">ẑₐ,ᵣ ẑₐ,c</span> <em>per neighbor before averaging</em> (dropping the 10 sign-erasing squares <span class="mono">zᵣ²</span>), balances blocks as <span class="mono">[μ̃/√10, Q̃/√45]</span>, and L₂-normalizes onto <span class="mono">S⁵⁴</span>.
-      </p>
-    </div>
-  </section>
+  <!-- SECTION 5 -->
+  <h2 id="sec-null"><span class="sec-num">5</span>Scaling against an unfolded polymer preserves fold contrast</h2>
+  <p>
+    Standard machine-learning practice standardizes features against the empirical mean and standard deviation of a training database of folded proteins (110 fitted statistics). Counter-intuitively, standardizing against folded PDBs hurts remote fold retrieval by 3.4 to 4.6 percentage points compared with centering against a closed-form 3D unfolded random-coil polymer (0 fitted statistics). Because real proteins are roughly 60% &alpha;-helix and &beta;-sheet, centering on folded PDBs subtracts away secondary-structure contrast and puts generic helices near zero; centering on an unfolded chain keeps structured cores far from the origin while pushing unrelated regions toward cosine zero, below the fixed &minus;22 Smith-Waterman mismatch floor.
+  </p>
 
-  <!-- PANEL 3 -->
-  <section class="panel" id="p3">
-    <div class="grid grid-2">
-      <div class="card">
-        <h3>Why Per-Neighbor Products Keep Contacts Separate</h3>
-        <div class="grid grid-2" style="gap:10px;margin:8px 0">
-          <div class="stat" style="text-align:left;padding:10px">
-            <strong style="color:var(--c1)">Protein A</strong>
-            <div class="muted">P1: short (−) &amp; parallel (+)</div>
-            <div class="muted">P2: long (+) &amp; antiparallel (−)</div>
-            <div class="mono" style="margin-top:6px">Linear mean: 0.0, 0.0<br/><span style="color:var(--c1)"><strong>Avg(sep×ori) = −1.0</strong></span></div>
-          </div>
-          <div class="stat" style="text-align:left;padding:10px">
-            <strong style="color:var(--c3)">Protein B</strong>
-            <div class="muted">P1: short (−) &amp; antiparallel (−)</div>
-            <div class="muted">P2: long (+) &amp; parallel (+)</div>
-            <div class="mono" style="margin-top:6px">Linear mean: 0.0, 0.0<br/><span style="color:var(--c3)"><strong>Avg(sep×ori) = +1.0</strong></span></div>
+  <figure class="press-figure" id="fig-null">
+    <div class="fig-stage">
+      <div class="fig-toolbar">
+        <div class="fig-toolbar-title">Interactive 4. Jacobson-Stockmayer polymer null vs. chain length L &amp; centering ablation</div>
+        <label class="slider-wrap">
+          Chain length L:
+          <input id="lenSlider" type="range" min="40" max="600" step="10" value="160" oninput="updatePolymer()" style="width:160px" />
+          <span id="lenLabel" style="min-width:52px">160 aa</span>
+        </label>
+      </div>
+
+      <div class="fig-grid-2">
+        <div>
+          <div class="fig-subhead">Unfolded loop-closure prior P₀(&Delta; | L) &prop; (L &minus; &Delta;) &Delta;<sup>&minus;3/2</sup></div>
+          <svg id="polySvg" viewBox="0 0 380 155" style="width:100%;height:auto;display:block"></svg>
+          <div class="metric-strip">
+            <div class="metric-box"><div class="metric-k">&mu;₀(|s|/L)</div><div class="metric-v" id="pmMuF">0.088</div></div>
+            <div class="metric-box"><div class="metric-k">&sigma;₀(|s|/L)</div><div class="metric-v" id="pmSdF">0.156</div></div>
+            <div class="metric-box"><div class="metric-k">&sigma;₀(log sep)</div><div class="metric-v" id="pmSdL">2.11</div></div>
           </div>
         </div>
-        <p class="muted" style="margin:0">
-          Averaging linear primitives erases which neighbor carried which angle. Multiplying per neighbor before averaging preserves contact conjunctions (in the 77D vs. 11D exhaustive ablation, dropping all quadratic terms costs 7.2 pp unsuperposed 1D Superfamily ROC5 and 9.3 pp Stage-1 Superfamily ROC5).
-        </p>
-      </div>
 
-      <div class="card">
-        <h3>Analytical 3D Random-Coil Null &amp; Domain-Boundary Scoring</h3>
-        <ul class="muted" style="margin:6px 0 8px;padding-left:18px">
-          <li><strong>Angles:</strong> tetrahedral bend μ=1/3, σ=1/(2√3); isotropic cosines μ=0, σ=1/√3; χ₁ σ=√2/3.</li>
-          <li><strong>Distance:</strong> truncated χ₃ on r ∈ [3.8, 20] Å (μ = 7.15 Å, σ = 2.30 Å).</li>
-          <li><strong>Separation:</strong> Jacobson-Stockmayer loop closure <span class="mono">P₀(Δ|L) ∝ (L−Δ)Δ⁻³/²</span>.</li>
-        </ul>
-        <p class="muted" style="margin:0">
-          Centering on an unfolded coil (rather than folded PDBs, ~60% α/β) keeps helices and sheets far from 0 (+3.4 to +4.6 pp exhaustive remote Fold/Topology ROC5) and pushes unrelated-residue cosines toward 0, so scores sit near the fixed <strong>−22</strong> Smith-Waterman offset, cutting bleed by 39% vs. uncentered features (11.6% vs. 18.9%; Foldseek remains lower at 4.9-5.3%).
-        </p>
+        <div>
+          <div class="fig-subhead">Normalization impact (SCOPe40 q250 3D +seq Fold ROC5 &amp; bleed)</div>
+          <div style="display:flex;flex-direction:column;gap:9px;margin-top:6px;">
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:0.74rem;margin-bottom:3px;">
+                <span><strong>Polymer null (0p, 0 fitted)</strong></span><span class="mono" style="color:var(--c-0p);font-weight:600">0.2060 Fold &middot; 11.6% bleed</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--c-0p)"></div></div>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:0.74rem;margin-bottom:3px;">
+                <span>Uncentered unitless (0 fitted)</span><span class="mono">0.1796 Fold &middot; 18.9% bleed</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill" style="width:87.2%;background:var(--c-blue)"></div></div>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:0.74rem;margin-bottom:3px;">
+                <span>Folded PDB z-score (110 fitted)</span><span class="mono">0.1721 Fold</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill" style="width:83.5%;background:#64748b"></div></div>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:0.74rem;margin-bottom:3px;">
+                <span>Foldseek 3Di+AA (VQ-VAE)</span><span class="mono" style="color:var(--c-amber)">0.1612 Fold &middot; 4.9% bleed</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill" style="width:78.3%;background:var(--c-amber)"></div></div>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:0.74rem;margin-bottom:3px;">
+                <span>Raw &Aring;ngstr&ouml;ms (0 fitted)</span><span class="mono">0.1249 Fold</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill" style="width:60.6%;background:#94a3b8"></div></div>
+            </div>
+          </div>
+          <div style="font-size:0.71rem;color:var(--ink-muted);margin-top:10px;line-height:1.45;">
+            Fixed alignment score: <code>55(&#770;v<sub>i</sub>&middot;&#770;u<sub>j</sub>) &minus; 22</code> (positive when cosine &gt; 0.40) on Foldseek's (21.0, 2.1) gap scale. Centering on the unfolded polymer cuts adjacent-domain bleed by 39% (18.9% &rarr; 11.6%).
+          </div>
+        </div>
       </div>
     </div>
+    <figcaption>
+      <strong>Figure 4. Closed-form unfolded-polymer reference.</strong>
+      Left: exact finite-<em>L</em> loop-closure probability and resulting standardization moments as chain length varies (distance uses the fixed truncated-&chi;<sub>3</sub> prior &mu; = 7.15 &Aring;, &sigma; = 2.30 &Aring;; angles use exact isotropic moments). Right: unfolded-chain centering beats empirical PDB standardization (+3.4 to +4.6 pp on exhaustive SCOPe40 Fold and CATH Topology) with zero fitted scalars.
+    </figcaption>
+  </figure>
 
-    <div class="card" style="margin-top:14px">
-      <h3>End-to-End Zero-Parameter Pipeline</h3>
-      <p class="mono" style="margin:0;color:var(--fg)">
-        N, Cα, C backbone → 55D per-residue on S⁵⁴ (0 params) → 512D per-chain Stage-1 prefilter (FAISS / conformal recall control) → Gotoh SW (55·cos − 22 + optional w_AA·BLOSUM62, gaps 21.0/2.1) → optional 3D rescore (√(LDDT·TM)) → optional Venn–Abers calibrated probabilities
-      </p>
+  <!-- SECTION 6 -->
+  <h2 id="sec-bench"><span class="sec-num">6</span>Retrieval, alignment quality, speed, and conformal risk control</h2>
+  <p>
+    <code>0p</code> runs in two stages: whole-chain 512-dimensional cosine prefiltering (Stage 1) followed by continuous affine-gap Smith-Waterman alignment over the all-pairs 55D residue dot-product matrix (Stage 2). On 10,203 held-out SCOPe40 queries at exact Foldseek-matched candidate counts, <code>0p</code> increases remote Fold ROC5 1.30-fold (0.187 versus 0.144, +4.30 pp, 95% CI [+2.71, +5.90] pp) and retains that gain on 6,089 strictly fold-disjoint queries across 1,105 unseen folds (+4.61 pp). On human-curated alignments, exact residue-pair <em>F</em><sub>1</sub> climbs across HOMSTRAD, MALIDUP, and MALISAM (0.379 versus 0.286, 1.33-fold). Because Stage-1 scores are unclipped and continuous across the entire database, optional conformal risk control certifies 10 of 10 splits across every tested bound while eliminating 62.8&ndash;95.0% of the database.
+  </p>
+
+  <figure class="press-figure" id="fig-bench">
+    <div class="fig-stage">
+      <div class="fig-toolbar">
+        <div class="fig-toolbar-title">Interactive 5. Benchmark explorer (retrieval, alignments, storage/speed, conformal control)</div>
+        <div class="fig-controls">
+          <button class="seg-btn active" onclick="showBench('ret', this)">Retrieval (ROC5)</button>
+          <button class="seg-btn" onclick="showBench('aln', this)">Curated alignments</button>
+          <button class="seg-btn" onclick="showBench('spd', this)">Speed &amp; storage</button>
+          <button class="seg-btn" onclick="showBench('crc', this)">Conformal risk</button>
+        </div>
+      </div>
+      <div id="benchBody"></div>
     </div>
-  </section>
+    <figcaption>
+      <strong>Figure 5. Summary of monomer retrieval, curated residue alignment, storage/latency, and conformal recall control.</strong>
+      All primary <code>0p</code> numbers use strictly zero-parameter polymer-null descriptors (<code>csls = 0.0</code>, 0 neural weights, 0 corpus statistics). Stage-1 prefiltering runs 2.8&ndash;5.9&times; faster in zero-fit <code>float32</code> (5.4&ndash;15&times; in gallery-calibrated 8-bit FAISS) than Foldseek's word prefilter; end-to-end CLI search is within 4&ndash;6% of Foldseek <code>-e inf</code> at matched ~995 3D superpositions/query and 1.3&ndash;1.5&times; faster than default Foldseek <code>-e 10</code> at <code>top-500</code>.
+    </figcaption>
+  </figure>
 
-  <footer>
-    Standalone zero-dependency HTML companion for <code>zerop</code>. Open locally or host via GitHub Pages.
+  <!-- SECTION 7 -->
+  <h2 id="sec-crispr"><span class="sec-num">7</span>Extreme evolutionary conservation: CRISPR-Cas and dead-nuclease controls</h2>
+  <p>
+    Divergent microbial defense nucleases test structure search where sequence identity drops to noise (~7&ndash;13%) while biological function depends on aligning a handful of split catalytic residues. Embedded inside 11,202 SCOPe40 structural decoys, unsuperposed <code>0p</code>+sequence ranks 36 of 40 canonical-to-ancestral Cas13&ndash;Cas13an pairs (90%, median 0.0 decoys) with fewer than five false hits ahead (18-fold more than exhaustive Foldseek's 2 of 40, and ahead of live full-database <code>DaliLite.v5</code> at 23 of 40 in 22.0 min on 12 CPUs / 4.11 core-hours per query; reverse direction: DALI 29/40 in 8.1 min / 1.49 core-hours vs. <code>0p</code> 24/40 in milliseconds). On flagship Cas13an13, <code>0p</code> aligns all eight HEPN2 catalytic clefts within &plusmn;4 residues (7 of 8 exact, even without sequence scoring).
+  </p>
+  <p>
+    A natural question for any biologist is whether active-site alignment breaks if you mutate a nuclease into a catalytically dead alanine variant (such as dCas9 or dCas13). Because <code>0p</code> encodes local 3D backbone coordinates rather than side-chain chemistry, mutating catalytic residues to alanine leaves the backbone descriptor strictly unchanged. Both in deposited dead crystal structures (dCas9 <code>4oo8</code> carrying D10A/H840A; dead Cas13 structures <code>6E9F</code>, <code>5XWP</code>, <code>5XWY</code>) and in fixed-backbone in-silico alanine mutagenesis across all 30 known RuvC/HNH catalytic correspondences, <code>0p</code> continues to place the active sites accurately.
+  </p>
+
+  <figure class="press-figure" id="fig-crispr">
+    <div class="fig-stage">
+      <div class="fig-toolbar">
+        <div class="fig-toolbar-title">Interactive 6. Dead-nuclease alanine control &amp; Cas13an13 HEPN2 cleft register</div>
+        <div class="fig-controls">
+          <button class="seg-btn active" onclick="showDeadMode('dep', this)">As deposited (dCas9)</button>
+          <button class="seg-btn" onclick="showDeadMode('qala', this)">All query sites &rarr; Ala</button>
+          <button class="seg-btn" onclick="showDeadMode('bala', this)">Both chains &rarr; Ala</button>
+        </div>
+      </div>
+
+      <div class="fig-grid-2">
+        <div>
+          <div class="fig-subhead">Known RuvC &amp; HNH catalytic positions (9 pairs, 30 correspondences)</div>
+          <div id="deadBars" style="display:flex;flex-direction:column;gap:8px;margin-top:6px;"></div>
+          <div id="deadNote" style="font-size:0.72rem;color:var(--ink-muted);margin-top:10px;line-height:1.45;background:var(--paper);border:1px solid var(--line);padding:8px 10px;border-radius:3px;"></div>
+        </div>
+
+        <div>
+          <div class="fig-subhead">Cas13an13 HEPN2 register (L357&ndash;N364, incl. dead Ala mutants*)</div>
+          <div class="seq-row" style="font-family:var(--mono);font-size:0.65rem;color:var(--ink-faint);border-bottom:1.5px solid var(--ink);">
+            <div>Target (PDB)</div>
+            <div>0p SW (w=0 &amp; 1.4)</div>
+            <div>Foldseek (3Di+AA)</div>
+          </div>
+          <div class="seq-row">
+            <div><strong>an13 query</strong><div class="mono" style="font-size:0.64rem;color:var(--ink-faint)">R358 / H363</div></div>
+            <div class="seq-tiles"><span class="tile">L</span><span class="tile cat-q">R</span><span class="tile">N</span><span class="tile">H</span><span class="tile">V</span><span class="tile">A</span><span class="tile cat-q">H</span><span class="tile">N</span></div>
+            <div class="seq-tiles"><span class="tile">L</span><span class="tile cat-q">R</span><span class="tile">N</span><span class="tile">H</span><span class="tile">V</span><span class="tile">A</span><span class="tile cat-q">H</span><span class="tile">N</span></div>
+          </div>
+          <div class="seq-row">
+            <div><strong>EsCas13d (6E9E)</strong><div class="mono" style="font-size:0.64rem;color:var(--ink-faint)">WT &middot; 0 FP (0p)</div></div>
+            <div class="seq-tiles"><span class="tile">F</span><span class="tile cat-ok">R</span><span class="tile">N</span><span class="tile">T</span><span class="tile">V</span><span class="tile">C</span><span class="tile cat-ok">H</span><span class="tile">L</span></div>
+            <div class="seq-tiles"><span class="tile cat-miss">-</span><span class="tile cat-miss">-</span><span class="tile cat-miss">N</span><span class="tile cat-miss">F</span><span class="tile cat-miss">S</span><span class="tile cat-miss">D</span><span class="tile cat-miss">A</span><span class="tile cat-miss">G</span></div>
+          </div>
+          <div class="seq-row">
+            <div><strong>LshCas13a (5WTK)</strong><div class="mono" style="font-size:0.64rem;color:var(--ink-faint)">WT &middot; 0 FP (0p)</div></div>
+            <div class="seq-tiles"><span class="tile">I</span><span class="tile cat-ok">R</span><span class="tile">N</span><span class="tile">Y</span><span class="tile">I</span><span class="tile">S</span><span class="tile cat-ok">H</span><span class="tile">F</span></div>
+            <div class="seq-tiles"><span class="tile cat-miss">-</span><span class="tile cat-miss">-</span><span class="tile cat-miss">D</span><span class="tile cat-miss">F</span><span class="tile cat-miss">F</span><span class="tile cat-miss">A</span><span class="tile cat-miss">-</span><span class="tile cat-miss">-</span></div>
+          </div>
+          <div class="seq-row">
+            <div><strong>LbuCas13a (5XWY*)</strong><div class="mono" style="font-size:0.64rem;color:var(--c-blue)">dHEPN2 Ala* &middot; 0 FP</div></div>
+            <div class="seq-tiles"><span class="tile">I</span><span class="tile cat-ala">A</span><span class="tile">N</span><span class="tile">Y</span><span class="tile">I</span><span class="tile">A</span><span class="tile cat-ala">A</span><span class="tile">F</span></div>
+            <div class="seq-tiles"><span class="tile">I</span><span class="tile cat-fs-ok">A</span><span class="tile">N</span><span class="tile">Y</span><span class="tile">I</span><span class="tile">A</span><span class="tile cat-fs-ok">A</span><span class="tile">F</span></div>
+          </div>
+          <div class="seq-row" style="border-bottom:none;">
+            <div><strong>EsCas13d (6E9F*)</strong><div class="mono" style="font-size:0.64rem;color:var(--c-blue)">dHEPN2 Ala* &middot; 0 FP 3D</div></div>
+            <div class="seq-tiles"><span class="tile">F</span><span class="tile cat-ala">A</span><span class="tile">N</span><span class="tile">T</span><span class="tile">V</span><span class="tile">C</span><span class="tile cat-ala">A</span><span class="tile">L</span></div>
+            <div class="seq-tiles"><span class="tile cat-miss">T</span><span class="tile cat-miss">S</span><span class="tile cat-miss">E</span><span class="tile cat-miss">A</span><span class="tile cat-miss">E</span><span class="tile cat-miss">I</span><span class="tile cat-miss">K</span><span class="tile cat-miss">R</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <figcaption>
+      <strong>Figure 6. Active-site alignment and catalytically dead alanine controls.</strong>
+      Left: exact alignment across 30 known RuvC/HNH catalytic correspondences in dCas9 (<code>4oo8</code>, already D10A/H840A), LbCas12a, OgeuIscB, and ISDra2 TnpB; toggle above to inspect fixed-backbone in-silico alanine mutagenesis. Live <code>DaliLite.v5</code> leads at 26/30 (86.7%, 4/5 on dCas9 A&ndash;IscB) where multi-hundred-residue insertions stretch local gap penalties. Right: <code>0p</code> places both HEPN2 sites at exact &Delta;=0 across wild-type and double-alanine dead Cas13 crystal structures even with zero sequence weight (<code>w<sub>AA</sub> = 0</code>).
+    </figcaption>
+  </figure>
+
+  <footer class="press-footer">
+    Standalone interactive companion for <code>0p</code> (<code>github.com/ronboger/zerop</code>) &middot; MIT License &middot; All numbers match audited manuscript receipts.<br />
+    Cite: Boger, R. S. &amp; Doudna, J. A. A zero-parameter biophysical model outperforms learned protein structural alignments. <em>bioRxiv</em> (2026). <a href="https://doi.org/10.64898/2026.12.03.771265">https://doi.org/10.64898/2026.12.03.771265</a>
   </footer>
-</div>
+</main>
 
 <script>
-const fsData = [
-  ["u₁·u₂ (self bend)", 3.007, false],
-  ["u₁·u₅ (Cα-cone i→j)", 1.109, false],
-  ["u₃·u₄ (partner bend)", 1.041, true],
-  ["u₁·u₄ (cross cosine)", 0.888, true],
-  ["u₂·u₃ (cross cosine)", 0.765, true],
-  ["u₃·u₅ (Cα-cone j→i)", 0.723, false],
-  ["sep₄ (clipped sep)", 0.685, true],
-  ["r (Cα–Cα distance)", 0.633, true],
-  ["u₁·u₃ (parallel/anti)", 0.541, true],
-  ["log sep", 0.394, true],
+/* ---------- 1. Feature Swap Explorer ---------- */
+const FEATURES = [
+  { name: "Partner backbone bend", formula: "u₃·u₄", group: "shared", fsNorm: 1.04, note: "Curvature at partner j (helix turn vs. strand)" },
+  { name: "Backbone tilt 1 (in-i, out-j)", formula: "u₁·u₄", group: "shared", fsNorm: 0.89, note: "Bond entering i vs. bond leaving partner j" },
+  { name: "Backbone tilt 2 (out-i, in-j)", formula: "u₂·u₃", group: "shared", fsNorm: 0.77, note: "Bond leaving i vs. bond entering partner j" },
+  { name: "Strand alignment (∥ vs. anti)", formula: "u₁·u₃", group: "shared", fsNorm: 0.54, note: "+1 parallel, −1 antiparallel segments" },
+  { name: "3D Cα–Cα distance", formula: "‖xⱼ − xᵢ‖₂", group: "shared", fsNorm: 0.63, note: "Straight-line Cα spacing (Å)" },
+  { name: "Short-range seq. gap", formula: "sign(s) min(|s|, 4)", group: "shared", fsNorm: 0.69, note: "Separates local helix turns (±2..±4)" },
+  { name: "Log sequence separation", formula: "sign(s) ln(1+|s|)", group: "shared", fsNorm: 0.39, note: "Compressed upstream/downstream distance" },
+  { name: "Fraction of chain spanned", formula: "|s| / L", group: "added", fsNorm: null, note: "Separates local hairpins from domain-core contacts" },
+  { name: "Right vs. left crossing twist (χ₁)", formula: "(u₁ × u₃)·u₅", group: "added", fsNorm: null, note: "Mirror-odd handedness of crossing segments" },
+  { name: "Top vs. bottom sheet face (χ₂)", formula: "eₙ·u₅", group: "added", fsNorm: null, note: "Mirror-odd hemisphere of local backbone plane" },
+  { name: "Central backbone bend", formula: "u₁·u₂", group: "dropped", fsNorm: 3.01, note: "Dropped in 0p: redundant under K=4 (+0.10 pp)" },
+  { name: "Central bond along connector", formula: "u₁·u₅", group: "dropped", fsNorm: 1.11, note: "Dropped in 0p: redundant with r & cosines (+1.22 pp)" },
+  { name: "Partner bond along connector", formula: "u₃·u₅", group: "dropped", fsNorm: 0.72, note: "Dropped in 0p: redundant with r & cosines (+1.22 pp)" },
 ];
-const fwEl = document.getElementById("fsWeights");
-fsData.forEach(([name, val, kept]) => {
-  const row = document.createElement("div");
-  row.style.cssText = "display:grid;grid-template-columns:150px 1fr 48px;align-items:center;gap:8px;font-size:0.78rem;";
-  row.innerHTML = `<span class="mono" style="color:${kept ? 'var(--fg)' : 'var(--c3)'}">${name}</span>
-    <div class="bar-bg"><div class="bar-fill" style="width:${(val/3.1*100).toFixed(1)}%;background:${kept ? 'var(--c1)' : 'var(--c3)'}"></div></div>
-    <span class="mono" style="text-align:right;color:${kept ? 'var(--muted)' : 'var(--c3)'}">${val.toFixed(2)}</span>`;
-  fwEl.appendChild(row);
-});
 
-let mirrored = false;
-function showTab(i) {
-  for (let k = 0; k < 4; k++) {
-    document.getElementById("p" + k).classList.toggle("active", k === i);
-    document.getElementById("tb" + k).classList.toggle("active", k === i);
+function selectFeatGroup(grp, btn) {
+  if (btn) {
+    btn.parentElement.querySelectorAll(".seg-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
   }
+  const el = document.getElementById("featList");
+  const rows = grp === "all" ? FEATURES.filter(f => f.group !== "dropped") : FEATURES.filter(f => f.group === grp);
+  el.innerHTML = rows.map(f => {
+    const tagCol = f.group === "added" ? "var(--c-0p)" : (f.group === "dropped" ? "var(--c-red)" : "var(--c-blue)");
+    const tagTxt = f.group === "added" ? "0p NEW" : (f.group === "dropped" ? "DROPPED" : "SHARED");
+    return `<div style="display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:5px 8px;background:var(--paper);border:1px solid var(--line);border-left:3px solid ${tagCol};border-radius:2px;">
+      <div><strong>${f.name}</strong> <span class="mono" style="color:var(--ink-muted)">${f.formula}</span>
+        <div style="font-size:0.68rem;color:var(--ink-muted)">${f.note}</div>
+      </div>
+      <span class="mono" style="font-size:0.62rem;font-weight:600;color:${tagCol};align-self:center;">${tagTxt}</span>
+    </div>`;
+  }).join("");
 }
-function toggleTheme() {
-  const dark = document.documentElement.getAttribute("data-theme") === "dark";
-  document.documentElement.setAttribute("data-theme", dark ? "light" : "dark");
-  document.getElementById("themeBtn").textContent = dark ? "Dark mode" : "Light mode";
-}
+selectFeatGroup("all");
+
+/* ---------- 2. K=1 vs K=4 Slider ---------- */
 function updateK() {
   const dx = parseFloat(document.getElementById("shiftSlider").value);
   const dL = 4.60 + dx, dR = 4.80 - dx, dH = 5.50, dP = 6.40;
-  document.getElementById("shiftLabel").textContent = `Homolog shift = ${dx >= 0 ? '+' : ''}${dx.toFixed(2)} Å`;
+  document.getElementById("shiftLabel").textContent = `${dx >= 0 ? "+" : ""}${dx.toFixed(2)} Å`;
   document.getElementById("dLeftTxt").textContent = `${dL.toFixed(2)} Å`;
   document.getElementById("dRightTxt").textContent = `${dR.toFixed(2)} Å`;
-  const cx = 130 + dx * 44;
+  const cx = 160 + dx * 52;
   document.getElementById("resDot").setAttribute("cx", cx);
   document.getElementById("resLbl").setAttribute("x", cx);
   document.getElementById("lnLeft").setAttribute("x1", cx);
@@ -409,53 +1144,306 @@ function updateK() {
   const fsBadge = document.getElementById("fsBadge");
   const fsBar = document.getElementById("fsBar");
   if (leftWins) {
-    fsSim.textContent = "u₁·u₃ = −1.00 (Matches Query)";
-    fsSim.style.color = "var(--c2)";
-    fsBadge.textContent = "Left β (antiparallel)";
-    fsBadge.style.color = "var(--c1)";
+    fsSim.textContent = "u₁·u₃ = −1.00 (match)";
+    fsSim.style.color = "var(--c-green)";
+    fsBadge.textContent = "Left strand (antiparallel)";
+    fsBadge.style.color = "var(--c-blue)";
     fsBar.style.width = "100%";
-    fsBar.style.background = "var(--c2)";
+    fsBar.style.background = "var(--c-green)";
   } else {
-    fsSim.textContent = "FLIP! u₁·u₃: −1 → +1 (MISMATCH)";
-    fsSim.style.color = "var(--err)";
-    fsBadge.textContent = "Right β (parallel, opposite orientation!)";
-    fsBadge.style.color = "var(--err)";
+    fsSim.textContent = "FLIP! u₁·u₃: −1 → +1";
+    fsSim.style.color = "var(--c-red)";
+    fsBadge.textContent = "Right strand (parallel, opposite orientation)";
+    fsBadge.style.color = "var(--c-red)";
     fsBar.style.width = "8%";
-    fsBar.style.background = "var(--err)";
+    fsBar.style.background = "var(--c-red)";
   }
-  const normW = arr => { const r = arr.map(d => Math.exp(-(d*d)/32)); const s = r.reduce((a,b)=>a+b,0); return r.map(v=>v/s); };
+  const normW = arr => { const r = arr.map(d => Math.exp(-(d * d) / 32)); const s = r.reduce((a, b) => a + b, 0); return r.map(v => v / s); };
   const qW = normW([4.60, 4.80, 5.50, 6.40]);
   const hW = normW([dL, dR, dH, dP]);
-  const cos = qW.reduce((a,v,i)=>a+v*hW[i],0) / Math.sqrt(qW.reduce((a,v)=>a+v*v,0)*hW.reduce((a,v)=>a+v*v,0));
-  hW.forEach((w,i)=>document.getElementById("zpPct"+i).textContent = w.toFixed(2));
-  document.getElementById("zpSim").textContent = `Weight cosine: +${cos.toFixed(3)} (smooth)`;
-  document.getElementById("zpBar").style.width = (cos*100).toFixed(1) + "%";
-}
-function toggleMirror() {
-  mirrored = !mirrored;
-  document.getElementById("mirrorState").textContent = mirrored
-    ? "Current hand: Left-handed MIRROR image"
-    : "Current hand: Right-handed crossover (native motif)";
-  const b = document.getElementById("c1Back"), f = document.getElementById("c1Front");
-  if (mirrored) {
-    b.querySelector("line").setAttribute("y1", "30"); b.querySelector("line").setAttribute("y2", "102"); b.querySelector("text").setAttribute("y", "108");
-    f.querySelector("line").setAttribute("y1", "102"); f.querySelector("line").setAttribute("y2", "30"); f.querySelector("text").setAttribute("y", "29");
-    document.getElementById("c1Angle").textContent = "−30° left-handed crossing (mirror image)";
-    document.getElementById("c1Val").textContent = "−0.50 (flipped!)";
-    document.getElementById("c2Line").setAttribute("y2", "118"); document.getElementById("c2Dot").setAttribute("cy", "118");
-    document.getElementById("c2Lbl").setAttribute("y", "122"); document.getElementById("c2Lbl").textContent = "partner j (bottom)";
-    document.getElementById("c2Val").textContent = "−0.82 (flipped!)";
-  } else {
-    b.querySelector("line").setAttribute("y1", "102"); b.querySelector("line").setAttribute("y2", "30"); b.querySelector("text").setAttribute("y", "29");
-    f.querySelector("line").setAttribute("y1", "30"); f.querySelector("line").setAttribute("y2", "102"); f.querySelector("text").setAttribute("y", "108");
-    document.getElementById("c1Angle").textContent = "+30° right-handed crossing";
-    document.getElementById("c1Val").textContent = "+0.50 (flips!)";
-    document.getElementById("c2Line").setAttribute("y2", "28"); document.getElementById("c2Dot").setAttribute("cy", "28");
-    document.getElementById("c2Lbl").setAttribute("y", "32"); document.getElementById("c2Lbl").textContent = "partner j (top)";
-    document.getElementById("c2Val").textContent = "+0.82 (flips!)";
-  }
+  const cos = qW.reduce((a, v, i) => a + v * hW[i], 0) / Math.sqrt(qW.reduce((a, v) => a + v * v, 0) * hW.reduce((a, v) => a + v * v, 0));
+  hW.forEach((w, i) => document.getElementById("zpPct" + i).textContent = w.toFixed(2));
+  document.getElementById("zpSim").textContent = `cosine +${cos.toFixed(3)}`;
+  document.getElementById("zpBar").style.width = (cos * 100).toFixed(1) + "%";
 }
 updateK();
+
+/* ---------- 3. Mirror Chirality + 10x10 Matrix ---------- */
+let mirrored = false;
+function toggleMirror() {
+  mirrored = !mirrored;
+  document.getElementById("mirrorBtn").textContent = mirrored ? "Restore native hand (↔)" : "Reflect in mirror (↔)";
+  const b = document.getElementById("c1Back"), f = document.getElementById("c1Front");
+  if (mirrored) {
+    b.querySelector("line").setAttribute("y1", "24"); b.querySelector("line").setAttribute("y2", "86"); b.querySelector("text").setAttribute("y", "90");
+    f.querySelector("line").setAttribute("y1", "86"); f.querySelector("line").setAttribute("y2", "24"); f.querySelector("text").setAttribute("y", "27");
+    document.getElementById("c1Angle").textContent = "−30° left-handed crossing (mirror image)";
+    document.getElementById("c1Val").textContent = "χ₁ = −0.50 (flipped)";
+    document.getElementById("c2Line").setAttribute("y2", "96"); document.getElementById("c2Dot").setAttribute("cy", "96");
+    document.getElementById("c2Lbl").setAttribute("y", "100"); document.getElementById("c2Lbl").textContent = "partner j (bottom)";
+    document.getElementById("c2Val").textContent = "χ₂ = −0.82 (flipped)";
+  } else {
+    b.querySelector("line").setAttribute("y1", "86"); b.querySelector("line").setAttribute("y2", "24"); b.querySelector("text").setAttribute("y", "27");
+    f.querySelector("line").setAttribute("y1", "24"); f.querySelector("line").setAttribute("y2", "86"); f.querySelector("text").setAttribute("y", "90");
+    document.getElementById("c1Angle").textContent = "+30° right-handed crossing";
+    document.getElementById("c1Val").textContent = "χ₁ = +0.50";
+    document.getElementById("c2Line").setAttribute("y2", "24"); document.getElementById("c2Dot").setAttribute("cy", "24");
+    document.getElementById("c2Lbl").setAttribute("y", "28"); document.getElementById("c2Lbl").textContent = "partner j (top)";
+    document.getElementById("c2Val").textContent = "χ₂ = +0.82";
+  }
+}
+
+const PRIMS = [
+  { sym: "c₃₄", name: "Partner bend (u₃·u₄)", isSep: false },
+  { sym: "c₁₄", name: "Tilt 1 (u₁·u₄)", isSep: false },
+  { sym: "c₂₃", name: "Tilt 2 (u₂·u₃)", isSep: false },
+  { sym: "c₁₃", name: "Strand align (u₁·u₃)", isSep: false },
+  { sym: "r",   name: "Cα distance", isSep: false },
+  { sym: "s₄",  name: "Short gap (≤4)", isSep: true },
+  { sym: "sₗ",  name: "Log separation", isSep: true },
+  { sym: "f",   name: "Chain span |s|/L", isSep: true },
+  { sym: "χ₁",  name: "Crossing twist", isSep: false },
+  { sym: "χ₂",  name: "Sheet face", isSep: false },
+];
+
+const SPECIAL = {
+  "4,3": { tag: "A", title: "A: Strand orientation × Cα distance (c₁₃ × r)", desc: "At the same shorter-than-average distance (negative ẑ_r), parallel (+1) and antiparallel (−1) strands produce opposite signs, distinguishing close parallel from close antiparallel contacts." },
+  "7,4": { tag: "B", title: "B: Cα distance × chain span (r × f)", desc: "Couples 3D closeness to how much of the protein chain the contact bridges, separating tight local hairpins from domain-spanning core contacts." },
+  "9,4": { tag: "C", title: "C: Cα distance × sheet face (r × χ₂)", desc: "Records which side of residue i's local backbone plane a close partner packs onto; moving the partner to the opposite face flips the sign." },
+};
+
+const matGrid = document.getElementById("matGrid");
+matGrid.innerHTML = `<div></div>` + PRIMS.map(p => `<div class="mat-hdr">${p.sym}</div>`).join("");
+for (let r = 0; r < 10; r++) {
+  matGrid.innerHTML += `<div class="mat-rlbl">${PRIMS[r].sym}</div>`;
+  for (let c = 0; c < 10; c++) {
+    if (c > r) {
+      matGrid.innerHTML += `<div class="mat-cell empty"></div>`;
+    } else if (c === r) {
+      matGrid.innerHTML += `<div class="mat-cell diag" data-r="${r}" data-c="${c}" onclick="inspectCell(${r},${c},this)">×</div>`;
+    } else {
+      const isSep = PRIMS[r].isSep || PRIMS[c].isSep;
+      const sp = SPECIAL[`${r},${c}`];
+      const cls = isSep ? "sep" : "geo";
+      const lbl = sp ? sp.tag : "";
+      matGrid.innerHTML += `<div class="mat-cell ${cls}${r===4&&c===3?' sel':''}" data-r="${r}" data-c="${c}" onclick="inspectCell(${r},${c},this)">${lbl}</div>`;
+    }
+  }
+}
+
+function inspectCell(r, c, el) {
+  document.querySelectorAll(".mat-cell.sel").forEach(x => x.classList.remove("sel"));
+  el.classList.add("sel");
+  const pr = PRIMS[r], pc = PRIMS[c];
+  if (r === c) {
+    document.getElementById("insTitle").textContent = `Diagonal square omitted: (${pr.sym})²`;
+    document.getElementById("insFormula").textContent = `ẑ(${pr.sym})² ≥ 0 (dropped from 55D)`;
+    document.getElementById("insDesc").textContent = `Squaring ${pr.name} maps opposite signs (+x and −x) to identical positive values, erasing directional contrast. Omitting all 10 diagonal squares leaves 1D Fold ROC5 essentially unchanged (+0.02 pp; Table S1b(i)).`;
+    document.getElementById("insMeta").textContent = "Excluded diagonal term · Linear term ẑ(" + pr.sym + ") is kept in the 10D linear block";
+    return;
+  }
+  const sp = SPECIAL[`${r},${c}`];
+  const isSep = pr.isSep || pc.isSep;
+  document.getElementById("insTitle").textContent = sp ? sp.title : `${pc.name} × ${pr.name}`;
+  document.getElementById("insFormula").textContent = `ẑ(${pc.sym}) × ẑ(${pr.sym})`;
+  document.getElementById("insDesc").textContent = sp
+    ? sp.desc
+    : `Measures whether ${pc.name.toLowerCase()} and ${pr.name.toLowerCase()} depart from their unfolded-polymer means at the same spatial contact j. Computed per neighbor before K=4 Gaussian averaging.`;
+  document.getElementById("insMeta").textContent = isSep
+    ? "Group: 24 separation-coupled pairs (drives 83% of quadratic Fold ROC5 gain)"
+    : "Group: 21 pure 3D × 3D pairs (local packing & chirality conjunctions)";
+}
+
+/* ---------- 4. Polymer Null Interactive Curve ---------- */
+function updatePolymer() {
+  const L = parseInt(document.getElementById("lenSlider").value, 10);
+  document.getElementById("lenLabel").textContent = `${L} aa`;
+  let Z = 0;
+  const probs = [];
+  for (let d = 2; d < L; d++) {
+    const w = (L - d) * Math.pow(d, -1.5);
+    probs.push([d, w]);
+    Z += w;
+  }
+  let muF = 0, m2F = 0, m2Log = 0;
+  for (const [d, w] of probs) {
+    const p = w / Z;
+    const f = d / L;
+    muF += p * f;
+    m2F += p * f * f;
+    const lg = Math.log(1 + d);
+    m2Log += p * lg * lg;
+  }
+  const sdF = Math.sqrt(Math.max(m2F - muF * muF, 1e-12));
+  const sdLog = Math.sqrt(m2Log);
+  document.getElementById("pmMuF").textContent = muF.toFixed(3);
+  document.getElementById("pmSdF").textContent = sdF.toFixed(3);
+  document.getElementById("pmSdL").textContent = sdLog.toFixed(2);
+
+  // Render clean SVG density curve for delta = 2..min(L-1, 60)
+  const maxD = Math.min(L - 1, 60);
+  const pMax = probs[0][1] / Z;
+  const W = 380, H = 155, padL = 36, padR = 14, padT = 16, padB = 26;
+  let pts = [];
+  for (let d = 2; d <= maxD; d++) {
+    const p = probs[d - 2][1] / Z;
+    const x = padL + ((d - 2) / Math.max(maxD - 2, 1)) * (W - padL - padR);
+    const y = (H - padB) - (p / pMax) * (H - padT - padB);
+    pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+  }
+  const area = `${padL},${H - padB} ` + pts.join(" ") + ` ${(padL + (W - padL - padR)).toFixed(1)},${H - padB}`;
+  const muD = Math.min(muF * L, maxD);
+  const muX = padL + ((muD - 2) / Math.max(maxD - 2, 1)) * (W - padL - padR);
+  document.getElementById("polySvg").innerHTML = `
+    <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="#c1c7cd" stroke-width="1"/>
+    <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H - padB}" stroke="#c1c7cd" stroke-width="1"/>
+    <polygon points="${area}" fill="#0072b2" fill-opacity="0.14"/>
+    <polyline points="${pts.join(" ")}" fill="none" stroke="#0072b2" stroke-width="2.2"/>
+    <line x1="${muX.toFixed(1)}" y1="${padT}" x2="${muX.toFixed(1)}" y2="${H - padB}" stroke="#c84b11" stroke-width="1.5" stroke-dasharray="3,2"/>
+    <text x="${(muX + 4).toFixed(1)}" y="${padT + 12}" font-size="10" font-weight="600" fill="#c84b11" font-family="IBM Plex Mono">E₀[Δ] = ${(muF * L).toFixed(1)} aa</text>
+    <text x="${padL}" y="${H - 8}" font-size="9.5" fill="#737373" font-family="IBM Plex Mono">Δ=2</text>
+    <text x="${W - padR}" y="${H - 8}" text-anchor="end" font-size="9.5" fill="#737373" font-family="IBM Plex Mono">Δ=${maxD} aa</text>
+    <text x="${padL - 5}" y="${padT + 6}" text-anchor="end" font-size="9.5" fill="#737373" font-family="IBM Plex Mono">${(pMax * 100).toFixed(0)}%</text>
+    <text x="${(padL + W - padR) / 2}" y="${H - 8}" text-anchor="middle" font-size="9.5" fill="#525252" font-family="IBM Plex Sans">Sequence separation Δ = |j − i|</text>
+  `;
+}
+updatePolymer();
+
+/* ---------- 5. Benchmark Explorer ---------- */
+function showBench(tab, btn) {
+  if (btn) {
+    btn.parentElement.querySelectorAll(".seg-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+  }
+  const body = document.getElementById("benchBody");
+  if (tab === "ret") {
+    body.innerHTML = `
+      <table class="press-table">
+        <thead>
+          <tr><th>Benchmark (matched k_q)</th><th>Method (w_AA = 1.4)</th><th class="num">Close (Fam / S35)</th><th class="num">Homolog (SFam / H)</th><th class="num">Remote (Fold / T)</th><th class="num">Fold / T gain</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>SCOPe40 held-out (10,203 q)</td><td>Foldseek 3Di+AA</td><td class="num">0.864</td><td class="num">0.583</td><td class="num">0.144</td><td class="num">ref</td></tr>
+          <tr class="hl"><td>SCOPe40 held-out (10,203 q)</td><td>0p 3D-SW (0 params)</td><td class="num">0.875</td><td class="num">0.590</td><td class="num">0.187</td><td class="num">+4.30 pp (1.30×)</td></tr>
+          <tr><td>SCOPe40 fold-disjoint (6,089 q)</td><td>Foldseek 3Di+AA</td><td class="num">0.860</td><td class="num">0.577</td><td class="num">0.088</td><td class="num">ref</td></tr>
+          <tr class="hl"><td>SCOPe40 fold-disjoint (6,089 q)</td><td>0p 3D-SW (0 params)</td><td class="num">0.878</td><td class="num">0.581</td><td class="num">0.134</td><td class="num">+4.61 pp (1.53×)</td></tr>
+          <tr><td>CATH S40 (1,000 q)</td><td>Foldseek 3Di+AA</td><td class="num">0.990</td><td class="num">0.651</td><td class="num">0.120</td><td class="num">ref</td></tr>
+          <tr class="hl"><td>CATH S40 (1,000 q)</td><td>0p 3D-SW (0 params)</td><td class="num">0.988</td><td class="num">0.684</td><td class="num">0.151</td><td class="num">+3.12 pp (1.26×)</td></tr>
+        </tbody>
+      </table>
+      <div style="font-size:0.72rem;color:var(--ink-muted);margin-top:8px;">
+        In a 2×2 prefilter × aligner swap (Table S1d(iii)), <code>0p</code>'s Stage-2 aligner carries the SCOPe40 Fold gain (+3.63 pp even on Foldseek's shortlist), whereas on CATH S40 both Stage 1 (+1.67 pp T) and Stage 2 (+1.88 pp H) contribute positively.
+      </div>`;
+  } else if (tab === "aln") {
+    body.innerHTML = `
+      <table class="press-table">
+        <thead>
+          <tr><th>Curated panel</th><th>Mode</th><th class="num">Foldseek exh. F₁</th><th class="num">0p SW F₁</th><th class="num">Gain</th><th class="num">Default FS dropout</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>HOMSTRAD (n = 800 homologs)</td><td>Structure-only</td><td class="num">0.824</td><td class="num"><strong>0.856</strong></td><td class="num">+3.2 pp</td><td class="num">25 / 800 dropped</td></tr>
+          <tr class="hl"><td>HOMSTRAD (n = 800 homologs)</td><td>+Sequence (1.4)</td><td class="num">0.864</td><td class="num">0.868</td><td class="num">+0.4 pp</td><td class="num">0.843 def. FS</td></tr>
+          <tr><td>MALIDUP (n = 241 duplications)</td><td>Structure-only</td><td class="num">0.592</td><td class="num"><strong>0.651</strong></td><td class="num">+5.9 pp</td><td class="num">25 / 241 dropped</td></tr>
+          <tr class="hl"><td>MALIDUP (n = 241 duplications)</td><td>+Sequence (1.4)</td><td class="num">0.620</td><td class="num">0.653</td><td class="num">+3.3 pp</td><td class="num">0.567 def. FS</td></tr>
+          <tr><td>MALISAM (n = 130 analogs)</td><td>Structure-only</td><td class="num">0.311</td><td class="num"><strong>0.382</strong></td><td class="num">+7.1 pp</td><td class="num">34 / 130 dropped</td></tr>
+          <tr class="hl"><td>MALISAM (n = 130 analogs)</td><td>+Sequence (1.4)</td><td class="num">0.286</td><td class="num">0.379</td><td class="num">+9.3 pp (1.33×)</td><td class="num">0.229 def. FS</td></tr>
+        </tbody>
+      </table>`;
+  } else if (tab === "spd") {
+    body.innerHTML = `
+      <table class="press-table">
+        <thead>
+          <tr><th>Component / Store (16 CPU threads)</th><th class="num">Storage (B/res)</th><th class="num">SCOPe40</th><th class="num">CATH S40</th><th class="num">Notes</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Foldseek 3Di 6-mer prefilter (in-mem)</td><td class="num">55–70</td><td class="num">3.90 ms/q</td><td class="num">3.12 ms/q</td><td class="num">Drops 50.0% / 71.8% Fold/T</td></tr>
+          <tr class="hl"><td>0p Stage-1 exact float32 (0-fit)</td><td class="num">2.94–11.7*</td><td class="num">0.66 ms/q</td><td class="num">1.12 ms/q</td><td class="num">5.9× / 2.8× faster; +8.0 / +5.1 pp</td></tr>
+          <tr class="hl"><td>0p Stage-1 flat 8-bit FAISS</td><td class="num">2.94*</td><td class="num">0.26 ms/q</td><td class="num">0.58 ms/q</td><td class="num">15× / 5.4× faster; +7.9 / +5.1 pp</td></tr>
+          <tr><td>0p 1M-domain e-means IVF (p=64)</td><td class="num">512 B/dom</td><td class="num" colspan="2">0.292 ms/q (95.3% top-1k recall)</td><td class="num">4,096 Voronoi lists</td></tr>
+          <tr><td>Foldseek CLI preindexed (-e inf / -e 10)</td><td class="num">55–70</td><td class="num">21.96 / 17.25 ms</td><td class="num">23.44 / 18.41 ms</td><td class="num">~995 / ~355–397 3D calls</td></tr>
+          <tr class="hl"><td>0p mmap CLI top-1000 / top-500</td><td class="num">78.3 (37.8 4-bit)</td><td class="num">22.79 / 11.82 ms</td><td class="num">24.70 / 13.82 ms</td><td class="num">top-500: 1.3–1.5× faster than -e 10</td></tr>
+        </tbody>
+      </table>
+      <div style="font-size:0.71rem;color:var(--ink-muted);margin-top:7px;">
+        *Stage-1 domain-vector bytes/res. Calculated compact full-database stores: <code>0p</code> 2-bit 24.1 B/res (0.180 Fold), 4-bit 37.8 B/res (0.204), 8-bit 65.3 B/res (0.206 vs. Foldseek 0.161).
+      </div>`;
+  } else {
+    body.innerHTML = `
+      <table class="press-table">
+        <thead>
+          <tr><th>Target bound (&alpha;)</th><th>Foldseek 3Di prefilter</th><th class="num">0p certified splits</th><th class="num">Database pruned (fp32)</th><th class="num">Observed FNR</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>SCOPe40 Fold (&alpha; &le; 0.10)</td><td>0/10 cert. (30.7% floor)</td><td class="num"><strong>10 / 10</strong></td><td class="num"><strong>62.8%</strong></td><td class="num">0.089</td></tr>
+          <tr><td>CATH Topology (&alpha; &le; 0.10)</td><td>0/10 cert.</td><td class="num"><strong>10 / 10</strong></td><td class="num"><strong>67.6%</strong></td><td class="num">0.095</td></tr>
+          <tr><td>SCOPe40 Superfamily (&alpha; &le; 0.10)</td><td>0/10 cert.</td><td class="num"><strong>10 / 10</strong></td><td class="num"><strong>73.3%</strong></td><td class="num">0.082</td></tr>
+          <tr><td>CATH Homology (&alpha; &le; 0.10)</td><td>0/10 cert.</td><td class="num"><strong>10 / 10</strong></td><td class="num"><strong>84.3%</strong></td><td class="num">0.094</td></tr>
+          <tr><td>SCOPe40 Superfamily (&alpha; &le; 0.20)</td><td>7/10 cert. (65.9% pruned)</td><td class="num"><strong>10 / 10</strong></td><td class="num"><strong>87.7%</strong></td><td class="num">0.185</td></tr>
+          <tr class="hl"><td>CATH Homology (&alpha; &le; 0.20)</td><td>10/10 cert. (98.8% pruned)</td><td class="num"><strong>10 / 10</strong></td><td class="num"><strong>95.0%</strong></td><td class="num">0.207</td></tr>
+        </tbody>
+      </table>`;
+  }
+}
+showBench("ret");
+
+/* ---------- 6. Dead-Nuclease Mutagenesis Control ---------- */
+const DEAD_DATA = {
+  dep: {
+    bars: [
+      { lbl: "DaliLite.v5 (competing baseline)", val: 26, sub: "26/30 (86.7%) · 4/5 dCas9–IscB", col: "var(--c-green)" },
+      { lbl: "0p geom. + seq (w_AA = 1.4)", val: 17, sub: "17/30 (56.7%) · 5/5 dCas9–IscB", col: "var(--c-0p)" },
+      { lbl: "0p backbone only (w_AA = 0.0)", val: 12, sub: "12/30 (40.0%) · 4/5 dCas9–IscB", col: "var(--c-blue)" },
+      { lbl: "Exhaustive Foldseek 3Di+AA", val: 9, sub: "9/30 (30.0%) · 4/5 dCas9–IscB", col: "var(--c-amber)" },
+      { lbl: "TM-align (global rigid)", val: 6, sub: "6/30 (20.0%) · 2/5 dCas9–IscB", col: "#64748b" },
+    ],
+    note: "<strong>As deposited:</strong> SpCas9 PDB 4OO8 (chains A and D) is already catalytically dead dCas9 (D10A/H840A). <code>0p</code> aligns all 5/5 sites on dCas9 A &harr; IscB, including Ala10&harr;Asp61 and Ala840&harr;His247.",
+  },
+  qala: {
+    bars: [
+      { lbl: "0p geom. + seq (w_AA = 1.4)", val: 17, sub: "17/30 (56.7%) · 5/5 dCas9–IscB (0 sites lost)", col: "var(--c-0p)" },
+      { lbl: "0p backbone only (w_AA = 0.0)", val: 12, sub: "12/30 (40.0%) · 4/5 dCas9–IscB (strictly invariant)", col: "var(--c-blue)" },
+      { lbl: "Exhaustive Foldseek 3Di+AA (deposited ref.)", val: 9, sub: "9/30 (30.0%)", col: "var(--c-amber)" },
+    ],
+    note: "<strong>All query catalytic sites mutated to Ala (fixed backbone):</strong> Removing every conserved catalytic amino-acid identity on the query costs <strong>0 exact sites</strong> for <code>0p</code> (still 17/30 and 5/5 on dCas9 A &harr; IscB).",
+  },
+  bala: {
+    bars: [
+      { lbl: "0p geom. + seq (w_AA = 1.4)", val: 16, sub: "16/30 (53.3%) · 5/5 dCas9–IscB (−1 site)", col: "var(--c-0p)" },
+      { lbl: "0p backbone only (w_AA = 0.0)", val: 12, sub: "12/30 (40.0%) · 4/5 dCas9–IscB (strictly invariant)", col: "var(--c-blue)" },
+      { lbl: "Exhaustive Foldseek 3Di+AA (deposited ref.)", val: 9, sub: "9/30 (30.0%)", col: "var(--c-amber)" },
+    ],
+    note: "<strong>Both chains' catalytic sites mutated to Ala (fixed backbone):</strong> Even when every catalytic residue on both proteins is replaced with Alanine, <code>0p</code> retains 16/30 (53.3%) with sequence and 12/30 (40.0%) from backbone geometry alone.",
+  },
+};
+
+function showDeadMode(mode, btn) {
+  if (btn) {
+    btn.parentElement.querySelectorAll(".seg-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+  }
+  const d = DEAD_DATA[mode];
+  document.getElementById("deadBars").innerHTML = d.bars.map(b => `
+    <div>
+      <div style="display:flex;justify-content:space-between;font-size:0.73rem;margin-bottom:3px;">
+        <span><strong>${b.lbl}</strong></span><span class="mono" style="color:${b.col};font-weight:600">${b.sub}</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:${(b.val / 30 * 100).toFixed(1)}%;background:${b.col}"></div></div>
+    </div>`).join("");
+  document.getElementById("deadNote").innerHTML = d.note;
+}
+showDeadMode("dep");
+
+/* ---------- Active Contents Rail ScrollSpy ---------- */
+const tocLinks = Array.from(document.querySelectorAll("#tocList a"));
+const sections = tocLinks.map(a => document.querySelector(a.getAttribute("href")));
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(en => {
+    if (en.isIntersecting) {
+      tocLinks.forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#" + en.target.id));
+    }
+  });
+}, { rootMargin: "-15% 0px -70% 0px" });
+sections.forEach(s => s && obs.observe(s));
 </script>
 </body>
 </html>

@@ -1,5 +1,7 @@
 # zerop: zero-parameter protein structure search (0p)
 
+Paper: Boger & Doudna, *bioRxiv* (2026), [doi:10.64898/2026.12.03.771265](https://doi.org/10.64898/2026.12.03.771265).
+
 `zerop` searches protein structures using a closed-form, zero-parameter biophysical model with zero learned neural weights, zero discrete structural codebooks, and zero corpus-fitted descriptor statistics:
 
 1. **55D per-residue descriptor** (`ca_reflect`). Gaussian-weighted invariants of the 4 nearest
@@ -204,7 +206,21 @@ engines support `--self-test`.
 
 ## Citation
 
-Boger, R. S. et al. *A zero-parameter biophysical model outperforms learned protein structural alignments* (manuscript in preparation; Zenodo deposit DOI pending publication).
+Boger, R. S. & Doudna, J. A. A zero-parameter biophysical model outperforms learned protein
+structural alignments. *bioRxiv* (2026). https://doi.org/10.64898/2026.12.03.771265
+
+Preprint: https://www.biorxiv.org/content/10.64898/2026.12.03.771265v1
+
+```bibtex
+@article{boger2026zerop,
+  title   = {A zero-parameter biophysical model outperforms learned protein structural alignments},
+  author  = {Boger, Ron S. and Doudna, Jennifer A.},
+  journal = {bioRxiv},
+  year    = {2026},
+  doi     = {10.64898/2026.12.03.771265},
+  url     = {https://www.biorxiv.org/content/10.64898/2026.12.03.771265v1}
+}
+```
 
 ## License
 
