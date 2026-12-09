@@ -505,8 +505,10 @@ def test_index_svgs_have_explicit_size():
     assert tags, "expected inline SVG icons"
     for tag in tags:
         assert _re.search(r'\swidth="\d+"', tag) and _re.search(r'\sheight="\d+"', tag), tag
-    # Sensitivity control and 3D legend toggles are present
-    assert "Standard (90%)" in html and "Focused (80%)" in html and "Sensitivity" in html
+    # Conformal FNR control, Min P(Fold) filter and 3D legend toggles are present
+    assert "FNR ≤ 0.10 (90% recall)" in html and "FNR ≤ 0.20 (80% recall)" in html and "Conformal FNR" in html
+    assert 'id="pmin-seg"' in html and "Min P(Fold)" in html and "borderline-divider" not in html
+    assert 'id="fs-view"' in html and 'id="png-view"' in html
     assert 'id="lg-q-btn"' in html and 'id="lg-t-btn"' in html and html.count('aria-pressed="true"') >= 2
 
 

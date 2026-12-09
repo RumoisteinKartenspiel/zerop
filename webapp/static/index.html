@@ -77,12 +77,15 @@
     </div>
     <div class="run-row">
       <div class="opts" id="search-opts">
-        <label id="db-label">Database <select id="db-select"></select></label>
+        <div class="db-opt">
+          <label id="db-label">Database <select id="db-select"></select></label>
+          <span class="db-hint" id="db-hint" hidden></span>
+        </div>
         <div class="opt-search recall">
-          <span class="opt-label">Sensitivity<span class="tip" id="tip-alpha" tabindex="0" role="button" aria-label="What is Sensitivity?" data-tip="Conformal risk control replaces arbitrary hit counts with a statistically calibrated similarity cutoff guaranteeing ≥90% (Standard) or ≥80% (Focused) expected recall of true fold relatives.">?</span></span>
-          <div class="seg seg-sm" role="radiogroup" aria-label="Sensitivity (conformal recall)" id="alpha-seg">
-            <button type="button" data-alpha="0.10" class="on" role="radio" aria-checked="true" title="α = 0.10: keep ≥90% of true fold relatives in expectation">Standard (90%)</button>
-            <button type="button" data-alpha="0.20" role="radio" aria-checked="false" title="α = 0.20: keep ≥80% of true fold relatives in expectation (fewer, tighter hits)">Focused (80%)</button>
+          <span class="opt-label">Conformal FNR<span class="tip" id="tip-alpha" tabindex="0" role="button" aria-label="What is Conformal FNR?" data-tip="Conformal Risk Control sets a statistically calibrated Stage-1 similarity cutoff so expected false-negative rate stays ≤ α (0.10 = 90% expected fold recall; 0.20 = 80%). Lower FNR admits strictly more candidates.">?</span></span>
+          <div class="seg seg-sm" role="radiogroup" aria-label="Conformal FNR target" id="alpha-seg">
+            <button type="button" data-alpha="0.10" class="on" role="radio" aria-checked="true" title="α = 0.10: expected false-negative rate ≤ 0.10 (keeps ≥90% of true fold relatives in expectation)">FNR ≤ 0.10 (90% recall)</button>
+            <button type="button" data-alpha="0.20" role="radio" aria-checked="false" title="α = 0.20: expected false-negative rate ≤ 0.20 (keeps ≥80% of true fold relatives; fewer, tighter hits)">FNR ≤ 0.20 (80% recall)</button>
           </div>
         </div>
       </div>
@@ -105,7 +108,16 @@
         </div>
         <div class="head-tools">
           <span class="latency" id="latency" hidden></span>
-          <input id="filter" type="search" placeholder="Filter by ID, fold, or name" aria-label="Filter hits">
+          <div class="pmin" id="pmin-wrap" hidden>
+            <span class="opt-label" id="pmin-label">Min P(Fold)</span>
+            <div class="seg seg-sm" role="radiogroup" aria-labelledby="pmin-label" id="pmin-seg">
+              <button type="button" data-pmin="0" class="on" role="radio" aria-checked="true">All</button>
+              <button type="button" data-pmin="0.5" role="radio" aria-checked="false">≥ 50%</button>
+              <button type="button" data-pmin="0.8" role="radio" aria-checked="false">≥ 80%</button>
+              <button type="button" data-pmin="0.9" role="radio" aria-checked="false">≥ 90%</button>
+            </div>
+          </div>
+          <input id="filter" type="search" placeholder="Filter hits  ( / )" aria-label="Filter hits (press / to focus)">
           <button class="ghost" id="dl-hits-tsv" title="Download all hits as TSV">TSV</button>
           <button class="ghost" id="dl-hits-json" title="Download all hits as JSON">JSON</button>
           <button class="ghost" id="share" title="Copy a link that reruns this search">Share</button>
@@ -120,11 +132,11 @@
           <thead><tr>
             <th class="num sortable" data-sort="rank">#</th>
             <th>Target</th>
-            <th class="col-cls">Classification</th>
+            <th class="col-cls" id="th-cls">Classification</th>
             <th class="col-p1 sortable" data-sort="p_fold"><span id="th-prob">P(Fold)</span><span class="tip" id="tip-prob" tabindex="0" role="button" aria-label="What is P(Fold)?" data-tip="Calibrated probability that the hit has the same fold as your query.">?</span></th>
             <th class="col-p2 sortable" data-sort="p_sfam"><span id="th-prob2">P(Superfam)</span><span class="tip" id="tip-prob2" tabindex="0" role="button" aria-label="What is P(Superfam)?" data-tip="Calibrated probability that the hit is in the same superfamily (likely homologous).">?</span></th>
             <th class="num col-score sortable" data-sort="score">0p score<span class="tip" tabindex="0" role="button" aria-label="What is the 0p score?" data-tip="The 0p alignment score, rescored by 3D agreement after superposition. Higher is more similar. Hits are ranked by it.">?</span></th>
-            <th class="sortable" data-sort="tm">TM-score<span class="tip" tabindex="0" role="button" aria-label="What is TM-score?" data-tip="Structural similarity from 0 to 1, normalized by query length. Above 0.5 usually means the same fold.">?</span></th>
+            <th class="sortable" data-sort="tm">TM-score<span class="tip" tabindex="0" role="button" aria-label="What is TM-score?" data-tip="Structural similarity from 0 to 1, normalized by query length. Above 0.5 usually means the same fold. 0p's 3-residue Cα frame leaves the chain termini (residues 1 and L) unencoded, so an exact self-hit aligns the L−2 interior residues: TM = (L−2)/L, e.g. 0.996 on 449 aa.">?</span></th>
             <th class="num col-lddt sortable" data-sort="lddt">lDDT<span class="tip" tabindex="0" role="button" aria-label="What is lDDT?" data-tip="Local distance agreement of the aligned residues, from 0 to 1. Higher means the local structure matches better.">?</span></th>
             <th class="num col-id sortable" data-sort="identity">Seq. id<span class="tip" tabindex="0" role="button" aria-label="What is sequence identity?" data-tip="Percent of aligned residue pairs with the same amino acid.">?</span></th>
             <th class="num col-aln sortable" data-sort="aligned">Aligned<span class="tip" tabindex="0" role="button" aria-label="What is Aligned?" data-tip="Aligned residue pairs / hit length.">?</span></th>
@@ -140,6 +152,7 @@
           <h2 id="detail-title">Alignment</h2>
         </div>
         <div class="head-tools">
+          <button class="ghost" id="share-pair" hidden title="Copy a link that reruns this alignment">Share</button>
           <button class="ghost" id="dl-pdb" title="Download the superposition as one PDB file">PDB</button>
           <button class="ghost" id="dl-fasta" title="Download the pairwise alignment">FASTA</button>
         </div>
@@ -163,6 +176,8 @@
             <button class="toggle on" id="aligned-toggle" title="Fade residues that are not in the alignment">Highlight aligned</button>
             <button class="toggle" id="spin" title="Rotate the view">Spin</button>
             <button class="ghost sm" id="reset-view" title="Reset the camera">Reset</button>
+            <button class="ghost sm" id="png-view" title="Save the current 3D view as a PNG image">PNG</button>
+            <button class="ghost sm" id="fs-view" title="Show the 3D viewer full screen">Fullscreen</button>
           </div>
         </div>
       </div>
@@ -185,7 +200,7 @@
       <li><span class="step-n">2</span><div><b>Stage 1: whole-chain prefilter.</b> Fixed, deterministic pooling turns each chain into one 512D unit vector. The query is compared to every database chain by F16C+AVX2 cosine similarity, read straight from an on-disk <code>mmap</code> store in under a millisecond.</div></li>
       <li><span class="step-n">3</span><div><b>Stage 2: continuous Smith-Waterman + 3D rescoring.</b> Shortlisted targets are aligned with striped AVX2 <code>int8/int16</code> Gotoh Smith-Waterman on <code>55·cos − 20 + 1.4·BLOSUM62</code> (gaps 21/2.1, reversed-query background subtraction, window-40 composition bias). Hits are rescored by <code>sqrt(lDDT × TM)</code> after superposition.</div></li>
       <li><span class="step-n">4</span><div><b>Conformal recall control.</b> Instead of a fixed top-N list, Stage 1 keeps every domain whose cosine passes a conformal risk-control cutoff calibrated on fold-disjoint clusters (λ ≈ 0.64 at α = 0.10 on SCOPe40). In expectation this drops at most α of true same-fold (CATH: same-topology) relatives, with 20 of 20 calibration splits certified (Supplementary Table S4c).</div></li>
-      <li><span class="step-n">5</span><div><b>Calibrated probabilities.</b> Simplified Venn-Abers (SVA) tables map the 0p score to P(Fold) and P(Superfamily) on SCOPe40, or P(Topology) and P(Homology) on CATH S40. The table lists conformal hits with P(Fold) or P(Topology) ≥ 0.50; when fewer than 50 qualify, the next conformal candidates are listed below a “borderline” divider. The calibration matches the paper's 3D-rescored scoring, which the web app always uses.</div></li>
+      <li><span class="step-n">5</span><div><b>Calibrated probabilities.</b> Simplified Venn-Abers (SVA) tables map the 0p score to P(Fold) and P(Superfamily) on SCOPe40, or P(Topology) and P(Homology) on CATH S40. The table lists conformal hits with P(Fold) or P(Topology) ≥ 0.50; when fewer than 50 qualify, the next conformal candidates are listed too. The “Min P(Fold)” filter above the table hides lower-probability rows instantly, in the browser. The calibration matches the paper's 3D-rescored scoring, which the web app always uses.</div></li>
     </ol>
     <p class="muted small" id="assets-line"></p>
   </details>
@@ -214,5 +229,6 @@
   <p class="slot-note"></p>
 </template>
 <div class="tipbox" id="tipbox" role="tooltip" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 </body>
 </html>
