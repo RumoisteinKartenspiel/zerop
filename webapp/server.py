@@ -36,6 +36,7 @@ from .engine import (
     classify_structure_id,
     conformal_operating_point,
     list_chains_from_text,
+    normalize_structure_id,
     parse_chain_text,
 )
 
@@ -64,6 +65,13 @@ def resolve_chain_id(chain: str | None, chains: list[tuple[str, int]]) -> str | 
         return chain
     ci = [c for c in ids if c.lower() == chain.lower()]
     return ci[0] if len(ci) == 1 else chain
+
+
+def default_chain(chains: list[tuple[str, int]]) -> str | None:
+    """Pick the longest protein chain; ties go to the first one in file order."""
+    if not chains:
+        return None
+    return max(chains, key=lambda c: c[1])[0]
 
 
 def public_structure_error(exc: Exception, chain: str | None = None, chains: list[tuple[str, int]] | None = None) -> str:
@@ -270,6 +278,7 @@ class GuardMiddleware:
         trust_proxy: bool,
         trusted_proxies: set[str],
         guarded_paths: set[str],
+        slot_paths: set[str] | None = None,
     ):
         self.app = app
         self.engine = engine
@@ -279,6 +288,9 @@ class GuardMiddleware:
         self.trust_proxy = trust_proxy
         self.trusted_proxies = trusted_proxies
         self.guarded_paths = guarded_paths
+        # Paths that also need a heavy engine slot. /api/chains only downloads and lists chains, so it
+        # is rate-limited but never competes with searches for the bounded engine slots.
+        self.slot_paths = guarded_paths if slot_paths is None else slot_paths
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
@@ -294,7 +306,7 @@ class GuardMiddleware:
             tok = request.headers.get("x-access-token", "")
             digest = hashlib.sha256(tok.encode()).hexdigest()
             if not any(hmac.compare_digest(digest, h) for h in self.hashes):
-                resp = JSONResponse({"detail": "access token required"}, status_code=401)
+                resp = JSONResponse({"detail": "This server needs an access key. Enter it in the header and retry."}, status_code=401)
                 await resp(scope, receive, send)
                 return
         if path in self.guarded_paths and method == "POST":
@@ -302,17 +314,20 @@ class GuardMiddleware:
             ok, retry = self.limiter.check(ip)
             if not ok:
                 resp = JSONResponse(
-                    {"detail": f"rate limit exceeded ({self.rpm} requests/min); retry in {retry}s"},
+                    {"detail": f"Too many requests from your network ({self.rpm} per minute). Please retry in {retry} s."},
                     status_code=429,
                     headers={"Retry-After": str(retry)},
                 )
                 await resp(scope, receive, send)
                 return
+            if path not in self.slot_paths:
+                await self.app(scope, receive, send)
+                return
             # Acquire bounded engine slot non-blockingly BEFORE FastAPI parses/spools multipart uploads
             # (non-blocking acquire is cancellation-safe and avoids stalling worker threads)
             acquired = self.engine.slots.acquire(blocking=False)
             if not acquired:
-                resp = JSONResponse({"detail": "server busy; please retry shortly"}, status_code=503)
+                resp = JSONResponse({"detail": "The server is busy with other searches. Please retry in a few seconds."}, status_code=503)
                 await resp(scope, receive, send)
                 return
             # Handlers that forward to a remote backend release the local slot early (see _release_local_slot)
@@ -330,12 +345,13 @@ def create_app(engine: FastZeroPEngine, static_dir: str | Path) -> FastAPI:
 
     # Strictly optional auth (unset by default -> open public web server)
     hashes = {h.strip().lower() for h in os.environ.get("ZEROP_TOKEN_SHA256", "").split(",") if h.strip()}
-    rpm = int(os.environ.get("ZEROP_RATE_LIMIT_RPM", "30"))
+    rpm = int(os.environ.get("ZEROP_RATE_LIMIT_RPM", "120"))
     # Default to direct peer IP; enable ZEROP_TRUST_PROXY=1 only behind a trusted reverse proxy
     trust_proxy = os.environ.get("ZEROP_TRUST_PROXY", "0").strip().lower() in ("1", "true", "yes")
     trusted_proxies = {p.strip() for p in os.environ.get("ZEROP_TRUSTED_PROXIES", "").split(",") if p.strip()}
     limiter = SlidingWindowLimiter(max_requests=rpm, window_seconds=60.0)
     rate_limited_paths = {"/api/search", "/api/align", "/api/chains"}
+    slot_paths = {"/api/search", "/api/align"}
 
     # Middleware order (added inner -> outer):
     # 1. BodyLimitMiddleware (innermost, runs after auth/rate/slot admission and streams 413 on overflow)
@@ -351,6 +367,7 @@ def create_app(engine: FastZeroPEngine, static_dir: str | Path) -> FastAPI:
         trust_proxy=trust_proxy,
         trusted_proxies=trusted_proxies,
         guarded_paths=rate_limited_paths,
+        slot_paths=slot_paths,
     )
 
     cors_raw = os.environ.get("ZEROP_CORS_ORIGINS", "*").strip()
@@ -384,7 +401,7 @@ def create_app(engine: FastZeroPEngine, static_dir: str | Path) -> FastAPI:
             except ValueError as e:
                 raise HTTPException(400, str(e))
             if kind == "afdb":
-                ident = structure_id.strip()
+                ident = normalize_structure_id(structure_id)
         elif af_id.strip():
             kind, ident = "afdb", af_id.strip()
         elif pdb_id.strip():
@@ -451,7 +468,7 @@ def create_app(engine: FastZeroPEngine, static_dir: str | Path) -> FastAPI:
 
         got = await fetch_text(file, structure_id, pdb_id, af_id)
         if got is None:
-            raise HTTPException(400, "provide a structure file, a PDB ID, or an AlphaFold / UniProt ID")
+            raise HTTPException(400, "Provide a structure file, a PDB ID, or an AlphaFold / UniProt ID.")
         text, fname, kind, label, embedded_chain = got
         if chain is None:
             chain = embedded_chain
@@ -462,7 +479,7 @@ def create_app(engine: FastZeroPEngine, static_dir: str | Path) -> FastAPI:
             chains = await asyncio.to_thread(list_chains_from_text, text, fname)
             chain = resolve_chain_id(chain, chains)
             if chain is None and len(chains) > 1:
-                chain = chains[0][0]
+                chain = default_chain(chains)
             ch = await asyncio.to_thread(parse_chain_text, text, fname, chain, name)
         except Exception as e:
             raise HTTPException(400, public_structure_error(e, requested_chain, chains))
@@ -550,7 +567,7 @@ def create_app(engine: FastZeroPEngine, static_dir: str | Path) -> FastAPI:
         requested_chain = chain.strip() or None
         got = await fetch_text(file, structure_id, pdb_id, af_id)
         if got is None:
-            raise HTTPException(400, "no structure provided")
+            raise HTTPException(400, "No structure provided. Enter an ID or upload a file.")
         text, fname, kind, label, embedded_chain = got
         if requested_chain is None:
             requested_chain = embedded_chain
@@ -558,7 +575,7 @@ def create_app(engine: FastZeroPEngine, static_dir: str | Path) -> FastAPI:
             cs = await asyncio.to_thread(list_chains_from_text, text, fname)
         except Exception as e:
             raise HTTPException(400, public_structure_error(e))
-        selected = resolve_chain_id(requested_chain, cs) if requested_chain else (cs[0][0] if cs else None)
+        selected = resolve_chain_id(requested_chain, cs) if requested_chain else default_chain(cs)
         if requested_chain and selected not in [c for c, _ in cs]:
             raise HTTPException(400, public_structure_error(ValueError(f"chain {requested_chain!r} not found"), requested_chain, cs))
         return dict(chains=[dict(id=c, n=n) for c, n in cs], selected_chain=selected, kind=kind, label=label)
@@ -588,7 +605,11 @@ def create_app(engine: FastZeroPEngine, static_dir: str | Path) -> FastAPI:
             topk = max(top, min(int(topk), 2000))
             exclude = src["id"] if src.get("kind") == "gallery" and src.get("db") == rdb.id and exclude_self else None
             if len(ch.seq) > engine.max_residues:
-                raise HTTPException(400, f"chain has {len(ch.seq)} residues; maximum supported is {engine.max_residues}")
+                raise HTTPException(
+                    400,
+                    f"This chain has {len(ch.seq):,} residues; the limit is {engine.max_residues:,}. "
+                    "Pick another chain or upload a single domain.",
+                )
             _release_local_slot(request)
             try:
                 res = await asyncio.to_thread(rdb.search, ch, top, topk, exclude, mode, alpha_v)

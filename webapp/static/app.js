@@ -4,6 +4,15 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const fmtMs = ms => ms == null ? '-' : ms < 10 ? ms.toFixed(1) : Math.round(ms).toLocaleString();
+// 2,026,453 -> "2.0M", 30,744 -> "31k", 1,234 -> "1.2k"
+const fmtCount = n => n == null || !isFinite(n) ? '-' : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M`
+  : n >= 1e4 ? `${Math.round(n / 1e3)}k` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}k` : String(n);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// "AFDB-Clusters (2.0M)" -> "AFDB-Clusters"
+const dbShort = d => String((d && d.label) || '').replace(/\s*\([^)]*\)\s*$/, '') || (d && d.id) || 'database';
+// AlphaFold DB and other very large collections hold whole structures; SCOPe and CATH hold domains.
+const isBigDb = d => !!d && (d.kind === 'afdb' || (d.n_domains || 0) >= 1e6);
+const dbNoun = d => isBigDb(d) ? 'structures' : 'domains';
 
 // Supports same-origin hosting and configured split frontends (window.ZEROP_API_BASE).
 // Query-string ?api= overrides are restricted to same-origin, localhost, or explicit window.ZEROP_ALLOWED_API_ORIGINS
@@ -67,22 +76,64 @@ const state = {
   spin: false,
   info: null,
   busy: false,
+  sort: { key: 'rank', dir: 1 },
+  pair: null,
 };
 
 let token = '';
 try { token = localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { /* storage blocked */ }
 
-async function api(path, body) {
+class ApiError extends Error {
+  constructor(message, status) { super(message); this.status = status; }
+}
+
+// Turn any failed response into one plain sentence: FastAPI string or 422 list `detail`,
+// or a non-JSON proxy page (502/504 HTML), which would otherwise show as an empty line.
+function errorText(status, data) {
+  const d = data && typeof data === 'object' ? data.detail : null;
+  if (Array.isArray(d)) {
+    const msgs = d.map(x => x && (x.msg || x.message)).filter(Boolean);
+    return msgs.length ? `The request was not valid: ${msgs.join('; ')}.` : `The request was not valid (HTTP ${status}).`;
+  }
+  if (typeof d === 'string' && d.trim()) return d.trim();
+  if (d && typeof d === 'object' && d.message) return String(d.message);
+  if (status === 429) return 'Too many requests. Please wait a moment and retry.';
+  if (status === 503) return 'The server is busy. Please retry in a few seconds.';
+  if (status === 413) return 'That file is too large (limit 20 MB).';
+  if (status === 401) return 'This server needs an access key.';
+  if (status === 502 || status === 504) return `The server is restarting or took too long (HTTP ${status}). Please retry.`;
+  return `The server had an error (HTTP ${status}). Please retry.`;
+}
+
+// Fetch wrapper: never throws raw "Failed to fetch"; retries once on 503 / 429 (honouring a short Retry-After).
+async function api(path, body, { retries = 1, onRetry = null } = {}) {
   const opt = { method: body ? 'POST' : 'GET', headers: {} };
   const targetOrigin = new URL(API_BASE + path, location.origin).origin;
   if (token && targetOrigin === API_ORIGIN) opt.headers['X-Access-Token'] = token;
   if (body) opt.body = body;
-  const r = await fetch(API_BASE + path, opt);
-  const ct = r.headers.get('content-type') || '';
-  const data = ct.includes('json') ? await r.json() : await r.text();
-  if (!r.ok) throw new Error((data && data.detail) || r.statusText);
-  return data;
+  for (let attempt = 0; ; attempt++) {
+    let r;
+    try { r = await fetch(API_BASE + path, opt); }
+    catch (e) { throw new ApiError('Cannot reach the server. Check your connection and retry.', 0); }
+    const ct = r.headers.get('content-type') || '';
+    let data = null;
+    try { data = ct.includes('json') ? await r.json() : await r.text(); } catch (e) { data = null; }
+    if (r.ok) return data;
+    if ((r.status === 503 || r.status === 429) && attempt < retries) {
+      const ra = parseFloat(r.headers.get('retry-after'));
+      const wait = isFinite(ra) && ra > 0 ? ra * 1000 : 1500;
+      if (wait <= 8000) {
+        if (onRetry) onRetry(wait, r.status);
+        await sleep(wait);
+        continue;
+      }
+    }
+    throw new ApiError(errorText(r.status, data), r.status);
+  }
 }
+
+// Probabilities need TM-align 3D rescoring; the server reports whether it is available.
+const scoreMode = () => (state.info && state.info.has_tmalign === false ? '1d' : '3d');
 
 function activeDb() {
   return ($('#db-select') && $('#db-select').value) || (state.info && state.info.default_db) || 'scope40';
@@ -98,15 +149,30 @@ function hasDb(id) {
   return !!(state.info && (state.info.databases || []).some(d => d.id === id));
 }
 
-// Unified ID box. Mirrors classify_structure_id() in webapp/engine.py:
-//   PDB:       5XWY, 5xwy, 6E9E:A, 6E9E_A, "6E9E A"
+// Unified ID box. Mirrors normalize_structure_id() / classify_structure_id() in webapp/engine.py:
+//   PDB:       5XWY, 5xwy, 6E9E:A, 6E9E_A, 6E9E-A, "6E9E A"
 //   AlphaFold: A0A7C5SD50, P02185, AF-A0A7C5SD50-F1, AF-A0A7C5SD50-F1-model_v4
-const PDB_RE = /^([0-9][A-Za-z0-9]{3})(?:(?:\s*[:_.]\s*|\s+)([A-Za-z0-9]{1,4}))?$/;
+//   Links:     https://www.rcsb.org/structure/5XWY, https://alphafold.ebi.ac.uk/entry/P02185
+const PDB_RE = /^([0-9][A-Za-z0-9]{3})(?:(?:\s*[:_.\-]\s*|\s+)([A-Za-z0-9]{1,4}))?$/;
 const UNIPROT = '(?:[OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9](?:[A-Z][A-Z0-9]{2}[0-9]){1,2})';
 const AF_RE = new RegExp(`^(?:AF-)?(${UNIPROT})(?:-F(\\d+))?(?:-model_v\\d+)?(?:\\.(?:cif|pdb|bcif))?$`, 'i');
 
+function normalizeId(value) {
+  let v = String(value || '').trim().slice(0, 200);
+  if (!v.includes('/')) return v;
+  v = v.split(/[?#]/)[0].trim();
+  const segs = v.split('/').filter(Boolean);
+  for (let i = segs.length - 1; i >= 0; i--) {
+    let seg = segs[i];
+    try { seg = decodeURIComponent(seg); } catch (e) { /* keep raw */ }
+    seg = seg.trim().replace(/\.(?:cif|mmcif|pdb|ent|bcif)(?:\.gz)?$/i, '');
+    if (PDB_RE.test(seg) || AF_RE.test(seg)) return seg;
+  }
+  return segs.length ? segs[segs.length - 1] : '';
+}
+
 function parseStructureId(value) {
-  const v = String(value || '').trim();
+  const v = normalizeId(value);
   let m = v.match(PDB_RE);
   if (m) return { kind: 'pdb', id: m[1].toUpperCase(), chain: m[2] || '', key: `pdb:${m[1].toUpperCase()}` };
   m = v.match(AF_RE);
@@ -135,11 +201,36 @@ function setAlpha(a) {
 }
 
 // ---------------------------------------------------------------- structure slots
+function selectedChain(s) {
+  const v = $('.chain', s.el).value;
+  return s.chains.find(c => c.id === v) || s.chains[0] || null;
+}
+
+function chainTooLong(s) {
+  const max = state.info && state.info.max_residues;
+  const c = selectedChain(s);
+  return !!(max && c && c.n > max);
+}
+
+// Slot note for the selected chain, including the friendly residue-limit pre-check.
+function chainNote(s) {
+  const c = selectedChain(s);
+  if (!c) { s.note('No protein chain found', 'err'); return; }
+  const max = state.info && state.info.max_residues;
+  if (max && c.n > max) {
+    s.note(`Chain ${c.id} has ${c.n.toLocaleString()} residues. The limit is ${max.toLocaleString()}. ` +
+      (s.chains.length > 1 ? 'Pick another chain or upload a single domain.' : 'Upload a single domain instead.'), 'err');
+    return;
+  }
+  const n = s.chains.length;
+  s.note(`${s.prefix || ''}${n} protein chain${n > 1 ? 's' : ''} · chain ${c.id}: ${c.n.toLocaleString()} residues`, 'ok');
+}
+
 function makeSlot(id, title) {
   const el = $('#' + id);
   el.replaceChildren($('#slot-tpl').content.cloneNode(true));
   $('.slot-title', el).textContent = title;
-  const s = { el, src: 'id', file: null, chains: [], chainsFor: null, loadedKey: null, key: id, seq: 0 };
+  const s = { el, src: 'id', file: null, chains: [], chainsFor: null, loadedKey: null, key: id, seq: 0, prefix: '' };
   state.slots[id] = s;
   const note = (t, kind) => {
     const n = $('.slot-note', el);
@@ -151,14 +242,14 @@ function makeSlot(id, title) {
 
   const idIn = $('.struct-id', el);
   s.idValue = () => idIn.value;
+  const reset = () => { s.seq++; s.chains = []; s.chainsFor = null; s.loadedKey = null; $('.chain-row', el).hidden = true; };
 
   s.setSrc = src => {
     if (s.src === src) return;
     s.src = src;
     $$('.seg button', el).forEach(x => x.classList.toggle('on', x.dataset.src === src));
     $$('.src', el).forEach(x => x.hidden = !x.classList.contains('src-' + src));
-    s.seq++; s.chains = []; s.chainsFor = null; s.loadedKey = null;
-    $('.chain-row', el).hidden = true;
+    reset();
     note('');
     refreshRun();
   };
@@ -180,11 +271,14 @@ function makeSlot(id, title) {
   const setFile = async f => {
     if (!f) return;
     s.file = f;
-    drop.classList.add('has');
+    drop.classList.remove('has');
     $('.drop-text', el).innerHTML = `<b>${esc(f.name)}</b> · ${(f.size / 1024).toFixed(0)} KB<br><small class="muted">click to replace</small>`;
     const fd = new FormData(); fd.append('file', f);
     await loadChains(s, fd, 'file', 'file:' + f.name);
+    // Only look "loaded" once the server actually found a protein chain.
+    drop.classList.toggle('has', s.file === f && s.chainsFor === 'file' && s.chains.length > 0);
   };
+  s.loadFile = async f => { s.setSrc('file'); await setFile(f); return slotReady(s); };
   fileIn.onchange = () => setFile(fileIn.files[0]);
   drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
   drop.ondragleave = () => drop.classList.remove('over');
@@ -197,22 +291,29 @@ function makeSlot(id, title) {
     if (parsed.chain) fd.append('chain', parsed.chain);
     return loadChains(s, fd, 'id', parsed.key, parsed);
   };
+  const pickChain = want => {
+    const hit = s.chains.find(c => c.id === want) || s.chains.find(c => c.id.toLowerCase() === String(want).toLowerCase());
+    if (hit) { $('.chain', el).value = hit.id; chainNote(s); }
+    return !!hit;
+  };
   idIn.oninput = () => {
     clearTimeout(idTimer);
+    // A pasted RCSB / AlphaFold link collapses to its ID, so the box and share links stay clean.
+    if (idIn.value.includes('/')) {
+      const norm = normalizeId(idIn.value);
+      if (norm && parseStructureId(norm)) idIn.value = norm;
+    }
     const parsed = parseStructureId(idIn.value);
     if (parsed && parsed.key === s.loadedKey && s.chainsFor === 'id') {
       // Same structure, maybe a different :chain suffix -> just switch chain locally.
-      if (parsed.chain) {
-        const hit = s.chains.find(c => c.id === parsed.chain) || s.chains.find(c => c.id.toLowerCase() === parsed.chain.toLowerCase());
-        if (hit) $('.chain', el).value = hit.id;
-      }
+      if (parsed.chain) pickChain(parsed.chain);
       refreshRun();
       return;
     }
-    s.seq++; s.chains = []; s.chainsFor = null; s.loadedKey = null; $('.chain-row', el).hidden = true; refreshRun();
+    reset(); refreshRun();
     const v = idIn.value.trim();
     if (!parsed) {
-      note(v ? (v.length < 4 ? '' : 'Enter a 4-character PDB ID (5XWY, 6E9E:A) or a UniProt / AlphaFold accession (A0A7C5SD50, P02185)') : '');
+      note(v ? (v.length < 4 ? '' : 'Enter a 4-character PDB ID (5XWY, 6E9E:A), a UniProt / AlphaFold accession (A0A7C5SD50, P02185), or paste an RCSB / AlphaFold DB link') : '');
       return;
     }
     note(`${parsed.kind === 'pdb' ? 'PDB ID' : 'AlphaFold / UniProt'} ${parsed.id} detected`);
@@ -229,23 +330,30 @@ function makeSlot(id, title) {
     fetchId(parsed).then(() => { if (slotReady(s) && !$('#run').disabled) run(); });
   });
 
-  // Programmatic loader used by presets and share links. Resolves to true when the slot is ready.
+  // Programmatic loader used by presets, share links and the swap button. Resolves to true when ready.
   s.loadId = async value => {
     s.setSrc('id');
     clearTimeout(idTimer);
-    idIn.value = value;
     const parsed = parseStructureId(value);
+    idIn.value = parsed ? normalizeId(value) : value;
     if (!parsed) { note('Not a PDB or AlphaFold ID: ' + value, true); return false; }
     if (!(parsed.key === s.loadedKey && s.chainsFor === 'id')) await fetchId(parsed);
-    else if (parsed.chain) {
-      const hit = s.chains.find(c => c.id.toLowerCase() === parsed.chain.toLowerCase());
-      if (hit) $('.chain', el).value = hit.id;
-    }
+    else if (parsed.chain) pickChain(parsed.chain);
     return slotReady(s);
   };
+  s.snapshot = () => ({ src: s.src, id: idIn.value, file: s.file, chain: $('.chain', el).value });
+  s.restore = async snap => {
+    if (snap.src === 'file' && snap.file) await s.loadFile(snap.file);
+    else if (snap.id.trim()) await s.loadId(snap.id);
+    else { s.setSrc('id'); clearTimeout(idTimer); idIn.value = ''; reset(); note(''); refreshRun(); return; }
+    if (snap.chain) pickChain(snap.chain);
+    refreshRun();
+  };
   $('.chain', el).onchange = () => {
-    const c = s.chains.find(x => x.id === $('.chain', el).value);
-    if (c) note(`${s.chains.length} protein chains · chain ${c.id}: ${c.n} residues`, 'ok');
+    chainNote(s);
+    refreshRun();
+    // Switching chain after a result is on screen reruns the same search or alignment.
+    if (!$('#results').hidden && !state.busy && !$('#run').disabled) run();
   };
   return s;
 }
@@ -257,29 +365,33 @@ async function loadChains(s, fd, src, key, parsed) {
   s.chains = []; s.chainsFor = null; s.loadedKey = null;
   refreshRun();
   try {
-    const r = await api('/api/chains', fd);
+    const r = await api('/api/chains', fd, {
+      onRetry: () => { if (my === s.seq) s.note('Server is busy, retrying...'); },
+    });
     if (my !== s.seq) return;
-    s.chains = r.chains; s.chainsFor = src; s.loadedKey = key;
+    s.chains = r.chains || []; s.chainsFor = src; s.loadedKey = key;
     const sel = $('.chain', s.el);
-    sel.innerHTML = r.chains.map(c => `<option value="${esc(c.id)}">${esc(c.id)} · ${c.n} residues</option>`).join('');
-    const selected = r.selected_chain && r.chains.some(c => c.id === r.selected_chain) ? r.selected_chain : (r.chains[0] && r.chains[0].id);
+    sel.innerHTML = s.chains.map(c => `<option value="${esc(c.id)}">${esc(c.id)} · ${c.n.toLocaleString()} residues</option>`).join('');
+    // The server defaults to the longest protein chain (or the one named in the ID, e.g. 6E9E:A).
+    const selected = r.selected_chain && s.chains.some(c => c.id === r.selected_chain) ? r.selected_chain : (s.chains[0] && s.chains[0].id);
     if (selected) sel.value = selected;
-    $('.chain-row', s.el).hidden = r.chains.length <= 1;
-    const selectedMeta = r.chains.find(c => c.id === selected) || r.chains[0];
-    const what = src === 'file' ? '' : `${r.label || (parsed ? parsed.id : '')} (${where}) · `;
-    const msg = r.chains.length
-      ? `${what}${r.chains.length} protein chain${r.chains.length > 1 ? 's' : ''} · chain ${selectedMeta.id}: ${selectedMeta.n} residues`
-      : 'No protein chain found';
-    s.note(msg, r.chains.length ? 'ok' : 'err');
+    $('.chain-row', s.el).hidden = s.chains.length <= 1;
+    s.prefix = src === 'file' ? '' : `${r.label || (parsed ? parsed.id : '')} (${where}) · `;
+    chainNote(s);
   } catch (e) { if (my === s.seq) s.note(e.message, true); }
   refreshRun();
 }
 
 function slotReady(s) {
-  if (!s.chains.length || s.chainsFor !== s.src) return false;
+  if (!s.chains.length || s.chainsFor !== s.src || chainTooLong(s)) return false;
   if (s.src === 'file') return !!s.file;
   const parsed = parseStructureId(s.idValue());
   return !!parsed && parsed.key === s.loadedKey;
+}
+
+function slotIdValue(s) {
+  const parsed = parseStructureId(s.idValue());
+  return parsed ? (parsed.kind === 'pdb' ? parsed.id : (parsed.raw || parsed.id)) : normalizeId(s.idValue());
 }
 
 function appendSlot(fd, s, suffix) {
@@ -288,7 +400,7 @@ function appendSlot(fd, s, suffix) {
   if (s.src === 'file') fd.append(k('file'), s.file);
   else {
     const parsed = parseStructureId(s.idValue());
-    fd.append(k('structure_id'), parsed ? (parsed.kind === 'pdb' ? parsed.id : (parsed.raw || parsed.id)) : s.idValue().trim());
+    fd.append(k('structure_id'), slotIdValue(s));
     embeddedChain = parsed ? parsed.chain : '';
   }
   fd.append(k('chain'), $('.chain', s.el).value || embeddedChain || '');
@@ -298,19 +410,30 @@ function refreshRun() {
   const a = state.slots['slot-a'], b = state.slots['slot-b'];
   if (!a || !b) return;
   const ok = state.mode === 'search' ? slotReady(a) : slotReady(a) && slotReady(b);
-  $('#run').disabled = !ok || state.busy;
+  const btn = $('#run');
+  btn.disabled = !ok || state.busy;
+  btn.title = state.busy ? 'Working...' : ok ? ''
+    : state.mode === 'search' ? 'Enter an ID or drop a file to search.' : 'Load both structures to align.';
   $$('.chip').forEach(c => c.disabled = state.busy);
+  const sw = $('#swap'); if (sw) sw.disabled = state.busy;
 }
 
 function setMode(mode) {
+  const changed = state.mode !== mode;
   state.mode = mode;
   $$('.tab').forEach(t => { const on = t.dataset.mode === mode; t.classList.toggle('active', on); t.setAttribute('aria-selected', on); });
   $('#slot-b').hidden = mode !== 'align';
-  $$('.opt-search').forEach(x => x.hidden = mode !== 'search');
-  $('#db-label').hidden = mode !== 'search';
-  $('.slot-title', $('#slot-a')).textContent = mode === 'search' ? 'Query structure' : 'Structure A (reference)';
+  // Database and recall target only apply to search.
+  $('#search-opts').hidden = mode !== 'search';
+  $('#swap').hidden = mode !== 'align';
+  $('.slot-title', $('#slot-a')).textContent = mode === 'search' ? 'Query structure' : 'Structure A';
   const dbi = activeDbInfo();
-  $('#run-label').textContent = mode === 'search' ? `Search ${dbi ? dbi.label.split(' ')[0] : 'database'}` : 'Align';
+  $('#run-label').textContent = mode === 'search' ? `Search ${dbi ? dbShort(dbi) : 'database'}` : 'Align';
+  if (changed) {
+    // Do not leave the other mode's results on screen.
+    $('#results').hidden = true;
+    if (!state.busy) { $('#status').textContent = ''; $('#status').classList.remove('err'); }
+  }
   renderExamples();
   refreshRun();
 }
@@ -331,55 +454,91 @@ function renderExamples() {
   refreshRun();
 }
 
+// Holds state.busy for the whole fetch so a second click cannot race the first one.
 async function runExample(ex) {
   if (state.busy) return;
+  state.busy = true; refreshRun();
   const st = $('#status'); st.classList.remove('err');
-  if (state.mode === 'align') {
-    st.innerHTML = `<span class="spinner"></span>Fetching ${esc(ex.a)} and ${esc(ex.b)}...`;
-    const [okA, okB] = await Promise.all([
-      state.slots['slot-a'].loadId(ex.a),
-      state.slots['slot-b'].loadId(ex.b),
-    ]);
-    if (okA && okB) run(); else if (!st.classList.contains('err')) st.textContent = '';
-    return;
+  let ok = false, failed = '';
+  try {
+    if (state.mode === 'align') {
+      st.innerHTML = `<span class="spinner"></span>Fetching both structures (${esc(ex.a)} and ${esc(ex.b)})...`;
+      const [okA, okB] = await Promise.all([
+        state.slots['slot-a'].loadId(ex.a),
+        state.slots['slot-b'].loadId(ex.b),
+      ]);
+      ok = okA && okB;
+      if (!ok) failed = !okA ? ex.a : ex.b;
+    } else {
+      const p = parseStructureId(ex.value);
+      st.innerHTML = `<span class="spinner"></span>Fetching ${esc(ex.value)} from ${p && p.kind === 'afdb' ? 'AlphaFold DB' : 'RCSB PDB'}...`;
+      ok = await state.slots['slot-a'].loadId(ex.value);
+      if (!ok) failed = ex.value;
+    }
+  } finally {
+    state.busy = false; refreshRun();
   }
-  const p = parseStructureId(ex.value);
-  st.innerHTML = `<span class="spinner"></span>Fetching ${esc(ex.value)} from ${p && p.kind === 'afdb' ? 'AlphaFold DB' : 'RCSB PDB'}...`;
-  const ok = await state.slots['slot-a'].loadId(ex.value);
-  if (ok) run();
-  else if (!st.classList.contains('err')) st.textContent = '';
+  if (ok) { run(); return; }
+  st.textContent = `Could not load ${failed}. See the message under the input and retry.`;
+  st.classList.add('err');
 }
 
 // ---------------------------------------------------------------- share links
 function shareParams() {
-  const s = state.slots['slot-a'];
-  if (s.src !== 'id') return null;
-  const parsed = parseStructureId(s.idValue());
-  if (!parsed) return null;
   const p = new URLSearchParams();
   const keep = new URLSearchParams(location.search).get('api');
   if (keep) p.set('api', keep);
-  p.set('id', parsed.kind === 'pdb' ? parsed.id : (parsed.raw || parsed.id));
-  if (s.chains.length > 1) p.set('chain', $('.chain', s.el).value);
+  const a = state.slots['slot-a'];
+  if (state.mode === 'align') {
+    const b = state.slots['slot-b'];
+    if (a.src !== 'id' || b.src !== 'id' || !parseStructureId(a.idValue()) || !parseStructureId(b.idValue())) return null;
+    p.set('a', slotIdValue(a));
+    p.set('b', slotIdValue(b));
+    if (a.chains.length > 1) p.set('chain_a', $('.chain', a.el).value);
+    if (b.chains.length > 1) p.set('chain_b', $('.chain', b.el).value);
+    return p;
+  }
+  if (a.src !== 'id' || !parseStructureId(a.idValue())) return null;
+  p.set('id', slotIdValue(a));
+  if (a.chains.length > 1) p.set('chain', $('.chain', a.el).value);
   p.set('db', activeDb());
   p.set('alpha', state.alpha);
   return p;
 }
 
+// Keep the address bar in sync with the last successful ID-based run (uploads clear it).
+function syncUrl() {
+  const p = shareParams();
+  const url = p ? `${location.pathname}?${p.toString()}` : location.pathname + (new URLSearchParams(location.search).get('api') ? `?api=${encodeURIComponent(new URLSearchParams(location.search).get('api'))}` : '');
+  try { history.replaceState(null, '', url); } catch (e) { /* sandboxed */ }
+}
+
 async function applyUrlQuery() {
   const p = new URLSearchParams(location.search);
+  const pick = (s, chain) => {
+    if (!chain) return;
+    const hit = s.chains.find(c => c.id === chain) || s.chains.find(c => c.id.toLowerCase() === chain.toLowerCase());
+    if (hit) { $('.chain', s.el).value = hit.id; chainNote(s); }
+  };
+  const va = (p.get('a') || '').trim().slice(0, 200), vb = (p.get('b') || '').trim().slice(0, 200);
+  if (va && vb && parseStructureId(va) && parseStructureId(vb)) {
+    setMode('align');
+    const A = state.slots['slot-a'], B = state.slots['slot-b'];
+    const [okA, okB] = await Promise.all([A.loadId(va), B.loadId(vb)]);
+    pick(A, p.get('chain_a')); pick(B, p.get('chain_b'));
+    refreshRun();
+    if (okA && okB && slotReady(A) && slotReady(B)) run();
+    return;
+  }
   if (p.get('alpha')) setAlpha(p.get('alpha'));
-  const value = (p.get('id') || p.get('pdb') || p.get('af') || '').trim().slice(0, 40);
+  const value = (p.get('id') || p.get('pdb') || p.get('af') || '').trim().slice(0, 200);
   if (!value || !parseStructureId(value)) return;
   if (p.get('db')) setDb(p.get('db'));
   const s = state.slots['slot-a'];
-  const ok = await s.loadId(value);
-  const chain = p.get('chain');
-  if (chain) {
-    const hit = s.chains.find(c => c.id === chain) || s.chains.find(c => c.id.toLowerCase() === chain.toLowerCase());
-    if (hit) $('.chain', s.el).value = hit.id;
-  }
-  if (ok) run();
+  await s.loadId(value);
+  pick(s, p.get('chain'));
+  refreshRun();
+  if (slotReady(s)) run();
 }
 
 // ---------------------------------------------------------------- run
@@ -387,42 +546,57 @@ async function run() {
   if (state.busy) return;
   state.busy = true; refreshRun();
   const st = $('#status'); st.classList.remove('err');
+  const results = $('#results');
+  results.classList.add('stale');
   const dbi = activeDbInfo();
-  const label = state.mode === 'search'
-    ? `Searching ${dbi ? dbi.n_domains.toLocaleString() + ' domains in ' + dbi.label.split(' ')[0] : activeDb()}`
-    : 'Aligning';
-  st.innerHTML = `<span class="spinner"></span>${esc(label)}...`;
+  const big = state.mode === 'search' && dbi && (dbi.backend === 'remote' || isBigDb(dbi));
+  const label = state.mode === 'search' ? `Searching ${dbi ? dbi.label : activeDb()}` : 'Aligning';
   const t0 = performance.now();
+  let retryMsg = '';
+  const tick = () => {
+    const sec = ((performance.now() - t0) / 1000).toFixed(1);
+    st.innerHTML = `<span class="spinner"></span>${esc(retryMsg || label + '...')} <span class="elapsed">${sec} s</span>` +
+      (big ? `<span class="muted slow-note"> · Large ${esc(fmtCount(dbi.n_domains))}-structure database searches typically take 5–15 s.</span>` : '');
+  };
+  tick();
+  const timer = setInterval(tick, 100);
+  if (window.innerWidth <= 600) st.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  const onRetry = () => { retryMsg = 'Server is busy, retrying...'; tick(); };
   try {
     const fd = new FormData();
     if (state.mode === 'search') {
       appendSlot(fd, state.slots['slot-a']);
       fd.append('db', activeDb());
       fd.append('alpha', state.alpha);
-      fd.append('mode', $('#score-mode').value);
-      const r = await api('/api/search', fd);
+      fd.append('mode', scoreMode());
+      const r = await api('/api/search', fd, { onRetry });
       const rt = performance.now() - t0;
+      clearInterval(timer);
       showSearch(r, rt);
       const tm = r.timing_ms || {};
-      const kern = tm.kernel != null ? tm.kernel : r.seconds * 1000;
-      const parts = tm.kernel != null ? ` (Stage 1 ${fmtMs(tm.stage1)} ms · Stage 2 ${fmtMs(tm.stage2)} ms)` : '';
-      const cp = r.conformal;
-      const s1 = cp && cp.n_conformal != null ? ` Stage 1 admitted <b>${cp.n_conformal.toLocaleString()}</b> domains at the conformal cutoff.` : '';
-      st.innerHTML = `Searched <b>${r.searched.toLocaleString()}</b> ${esc(r.db_label.split(' ')[0])} domains in <b>${fmtMs(kern)} ms</b>${parts}.${s1} ` +
-        `<span class="muted">Server total ${fmtMs(tm.total)} ms · round trip ${fmtMs(rt)} ms.</span>`;
+      const kern = tm.kernel != null ? tm.kernel : (r.seconds != null ? r.seconds * 1000 : rt);
+      const rdb = (state.info.databases || []).find(d => d.id === r.db) || dbi;
+      const searched = r.searched ?? (rdb && rdb.n_domains) ?? 0;
+      st.innerHTML = `Searched <b>${searched.toLocaleString()}</b> ${dbNoun(rdb)} in <b>${fmtMs(kern)} ms</b>.` +
+        (big ? ` <span class="muted">Round trip ${(rt / 1000).toFixed(1)} s.</span>` : '');
     } else {
       appendSlot(fd, state.slots['slot-a'], 'a');
       appendSlot(fd, state.slots['slot-b'], 'b');
-      fd.append('mode', $('#score-mode').value);
-      const r = await api('/api/align', fd);
+      fd.append('mode', scoreMode());
+      const r = await api('/api/align', fd, { onRetry });
+      clearInterval(timer);
       showPair(r);
       const ms = r.total_ms != null ? r.total_ms : r.seconds * 1000;
-      st.innerHTML = `Aligned in <b>${fmtMs(ms)} ms</b>. <span class="muted">Round trip ${fmtMs(performance.now() - t0)} ms.</span>`;
+      st.innerHTML = `Aligned in <b>${fmtMs(ms)} ms</b>.`;
     }
+    syncUrl();
     revealResults();
   } catch (e) {
+    clearInterval(timer);
     st.textContent = e.message; st.classList.add('err');
   } finally {
+    clearInterval(timer);
+    results.classList.remove('stale');
     state.busy = false; refreshRun();
   }
 }
@@ -460,9 +634,9 @@ function renderConformal(r) {
   const pLab = cp.level === 'Topology' ? 'P(Topology)' : 'P(Fold)';
   const parts = [
     `<b>Conformal recall control (α = ${a})</b>`,
-    cp.n_conformal != null ? `<b>${cp.n_conformal.toLocaleString()}</b> of ${r.searched.toLocaleString()} domains pass the Stage-1 cutoff λ = ${Number(cp.stage1_lambda).toFixed(3)}` : null,
+    cp.n_conformal != null ? `<b>${cp.n_conformal.toLocaleString()}</b>${r.searched != null ? ` of ${r.searched.toLocaleString()}` : ''} ${dbNoun(resultDbInfo(r))} pass the Stage-1 cutoff${cp.stage1_lambda != null ? ` λ = ${Number(cp.stage1_lambda).toFixed(3)}` : ''}` : null,
     cp.n_confident != null ? `<b>${cp.n_confident.toLocaleString()}</b> hit${cp.n_confident === 1 ? '' : 's'} with ${pLab} ≥ ${Number(cp.p_min).toFixed(2)}` : null,
-    cp.p_min != null ? 'Calibrated Venn–Abers probabilities' : null,
+    cp.p_min != null ? 'Calibrated probabilities' : null,
   ].filter(Boolean);
   badge.innerHTML = SHIELD + parts.map(x => `<span>${x}</span>`).join('<span class="sep">·</span>');
   badge.title = `Expected miss rate of true same-${lvl} relatives ≤ ${a} (held-out cFNR ${cp.heldout_cfnr}; ${cp.calibrated_on}${cp.transferred ? ' cutoff, transferred' : ''}). ${cp.reference}.`;
@@ -474,44 +648,89 @@ function renderConformal(r) {
   } else if (cp.selection === 'uncalibrated') {
     msg = `Calibrated probabilities need 3D rescoring; showing the top ${cp.n_shown} conformal candidates by 0p score.`; warn = true;
   } else if (cp.selection === 'nearest') {
-    msg = `No domain passed the conformal cutoff; showing the ${cp.n_shown} nearest Stage-1 candidates (not covered by the recall guarantee).`; warn = true;
+    msg = `No candidate passed the recall filter; showing the ${cp.n_shown} nearest structures (not covered by the recall guarantee). A true homolog is unlikely in this database.`; warn = true;
   }
   if (cp.transferred) msg += (msg ? ' ' : '') + `The Stage-1 cutoff was calibrated on ${cp.calibrated_on} and transferred to this database.`;
   if (msg) { note.textContent = msg; note.hidden = false; if (!warn) note.classList.add('info'); }
   if (warn) badge.classList.add('warn');
 }
 
+function resultDbInfo(r) {
+  return ((state.info && state.info.databases) || []).find(d => d.id === r.db) || { kind: r.db_kind };
+}
+
+function clearDetail(title, desc) {
+  state.pair = null; state.sel = null;
+  $('#detail-title').textContent = title;
+  $('#detail-desc').textContent = desc;
+  $('#metrics').innerHTML = ''; $('#aln').innerHTML = ''; $('#aln-overview').innerHTML = '';
+  $('#lg-q').textContent = 'Query'; $('#lg-t').textContent = 'Hit';
+  if (state.viewer) { state.viewer.removeAllModels(); state.viewer.removeAllLabels(); state.viewer.render(); }
+  viewerMsg('');
+  $('#dl-pdb').disabled = true; $('#dl-fasta').disabled = true;
+}
+
 function showSearch(r, rt) {
+  r.hits = Array.isArray(r.hits) ? r.hits : [];
   state.result = r; state.searchDbKind = r.db_kind; state.hits = r.hits; state.query = r.query;
   $('#results').hidden = false; $('#results').classList.remove('single');
   const cath = r.db_kind === 'cath';
+  const dbi = resultDbInfo(r);
   $('#hits-title').textContent = `${r.hits.length} hit${r.hits.length === 1 ? '' : 's'} for ${r.query.label} (${r.query.L} aa)`;
-  $('#hits-sub').textContent = `${r.db_label} · ${r.searched.toLocaleString()} domains · ${r.mode === '3d' ? '3D-rescored' : '1D SW'}` +
-    (r.scoring_profile && r.scoring_profile.sva_applied ? ' · calibrated' : '');
+  $('#hits-sub').textContent = `${r.db_label || dbShort(dbi)}` + (r.searched != null ? ` · ${r.searched >= 1e6 ? fmtCount(r.searched) : r.searched.toLocaleString()} ${dbNoun(dbi)}` : '');
   renderConformal(r);
   const tm = r.timing_ms || {};
-  const kern = tm.kernel != null ? tm.kernel : r.seconds * 1000;
+  const kern = tm.kernel != null ? tm.kernel : r.seconds != null ? r.seconds * 1000 : null;
   const lat = $('#latency');
   lat.hidden = false;
-  lat.textContent = `${fmtMs(kern)} ms`;
+  lat.textContent = kern != null && isFinite(kern) ? `${fmtMs(kern)} ms` : `${(rt / 1000).toFixed(1)} s`;
   lat.title = `Search kernel ${fmtMs(kern)} ms (Stage 1 ${fmtMs(tm.stage1)} ms, Stage 2 ${fmtMs(tm.stage2)} ms). Server total ${fmtMs(tm.total)} ms, round trip ${fmtMs(rt)} ms.`;
   $('#th-prob').textContent = cath ? 'P(Topology)' : 'P(Fold)';
   $('#th-prob2').textContent = cath ? 'P(Homology)' : 'P(Superfam)';
+  $('#tip-prob').dataset.tip = `Calibrated probability that the hit has the same ${cath ? 'CATH topology' : 'fold'} as your query.`;
+  $('#tip-prob2').dataset.tip = `Calibrated probability that the hit is in the same ${cath ? 'CATH homologous superfamily' : 'superfamily'} (likely homologous).`;
   $('#hits-card table').classList.toggle('no-prob', !r.hits.some(h => h.p_fold != null));
   $('#filter').value = '';
   state.sel = null;
+  state.sort = { key: 'rank', dir: 1 };
   renderHits();
   if (r.hits.length) selectHit(r.hits[0]);
   else {
-    $('#detail-title').textContent = 'No hits';
-    $('#detail-desc').textContent = 'No database domain passed the conformal cutoff and Stage-2 alignment.';
-    $('#metrics').innerHTML = ''; $('#aln').innerHTML = ''; $('#aln-overview').innerHTML = '';
+    const alt = state.alpha === '0.10' ? ' or the 80% recall setting' : '';
+    clearDetail('No hits', `No similar structures found in ${r.db_label || dbShort(dbi)}. Try another database${alt}.`);
   }
+}
+
+// Click-to-sort columns; missing values always sort last.
+const SORTERS = {
+  rank: h => h.rank, p_fold: h => h.p_fold, p_sfam: h => h.p_sfam, score: h => h.score,
+  tm: h => (h.superposition ? h.superposition.tm_query : null), lddt: h => h.lddt,
+  identity: h => h.identity, aligned: h => h.aligned,
+};
+function sortHits(rows) {
+  const { key, dir } = state.sort, get = SORTERS[key] || SORTERS.rank;
+  return rows.map((h, i) => [h, i]).sort(([a, i], [b, j]) => {
+    const x = get(a), y = get(b);
+    const xn = x == null || !isFinite(x), yn = y == null || !isFinite(y);
+    if (xn || yn) return xn === yn ? i - j : xn ? 1 : -1;
+    return x === y ? i - j : (x - y) * dir;
+  }).map(([h]) => h);
+}
+function setSort(key) {
+  if (!SORTERS[key]) return;
+  state.sort = state.sort.key === key ? { key, dir: -state.sort.dir } : { key, dir: key === 'rank' ? 1 : -1 };
+  renderHits();
 }
 
 function renderHits() {
   const f = $('#filter').value.trim().toLowerCase();
-  const rows = state.hits.filter(h => !f || [h.sid, h.sccs, h.fold, h.superfamily, h.family, h.protein, h.species, h.cl].join(' ').toLowerCase().includes(f));
+  const rows = sortHits(state.hits.filter(h => !f || [h.sid, h.sccs, h.fold, h.superfamily, h.family, h.protein, h.species, h.cl].join(' ').toLowerCase().includes(f)));
+  $$('#hits-card th[data-sort]').forEach(th => {
+    const on = th.dataset.sort === state.sort.key;
+    th.classList.toggle('sorted', on);
+    th.classList.toggle('asc', on && state.sort.dir > 0);
+    th.setAttribute('aria-sort', on ? (state.sort.dir > 0 ? 'ascending' : 'descending') : 'none');
+  });
   $('#hits').innerHTML = rows.length ? rows.map(h => {
     const tm = h.superposition ? h.superposition.tm_query : null;
     const sub = h.family ? [h.superfamily, h.fold].filter(Boolean).join(' · ') : (h.cl || '');
@@ -526,9 +745,9 @@ function renderHits() {
       <td class="cls col-cls">${clsHtml}</td>
       <td class="col-p1">${probCell(h.p_fold)}</td>
       <td class="col-p2">${probCell(h.p_sfam)}</td>
-      <td class="num col-score">${h.score.toFixed(1)}</td>
+      <td class="num col-score">${h.score != null ? h.score.toFixed(1) : '-'}</td>
       <td>${tmCell(tm)}</td>
-      <td class="num col-lddt">${h.lddt.toFixed(2)}</td>
+      <td class="num col-lddt">${h.lddt != null ? h.lddt.toFixed(2) : '-'}</td>
       <td class="num col-id">${Math.round(100 * h.identity)}</td>
       <td class="num col-aln" title="${h.aligned} aligned of ${h.L} target residues">${h.aligned}<span class="muted">/${h.L}</span></td></tr>`;
   }).join('') : `<tr><td colspan="10" class="empty">No hits match the filter.</td></tr>`;
@@ -543,7 +762,7 @@ function externalLinks(h, dbKind) {
     const acc = h.sid.replace(/^AF-/, '').split('-')[0];
     links.push(`<a href="https://alphafold.ebi.ac.uk/entry/${encodeURIComponent(acc)}" target="_blank" rel="noopener">AlphaFold DB</a>`);
   }
-  if (h.pdb && h.pdb.length === 4) {
+  if (dbKind !== 'afdb' && h.pdb && h.pdb.length === 4) {
     links.push(`<a href="https://www.rcsb.org/structure/${encodeURIComponent(h.pdb)}" target="_blank" rel="noopener">RCSB ${esc(h.pdb.toUpperCase())}</a>`);
   }
   return links.join(' · ');
@@ -558,13 +777,27 @@ async function selectHit(h) {
   $('#detail-title').textContent = `${state.query.label} ↔ ${h.sid}`;
   const lineage = [h.cl, h.fold, h.superfamily, h.family].filter(Boolean).join(' › ');
   const ext = externalLinks(h, dbKind);
-  $('#detail-desc').innerHTML = `<b>${esc(h.protein)}</b>${h.species ? ' · ' + esc(h.species) : ''}<br><span class="muted">${esc(lineage)}</span>${ext ? ' · ' + ext : ''}`;
-  const tpdb = await api(`/api/structure/${encodeURIComponent(dbId)}/${encodeURIComponent(h.sid)}`)
-    .catch(e => { $('#status').textContent = e.message; return ''; });
+  const sub = [lineage ? `<span class="muted">${esc(lineage)}</span>` : '', ext].filter(Boolean).join(' · ');
+  $('#detail-desc').innerHTML = `<b>${esc(h.protein || h.sid)}</b>${h.species ? ' · ' + esc(h.species) : ''}${sub ? '<br>' + sub : ''}`;
+  // Dim the viewer until the hit's coordinates arrive, so title and 3D model never disagree.
+  const wrap = $('#viewer-wrap');
+  wrap.classList.add('loading'); viewerMsg('');
+  let tpdb = '', err = '';
+  try { tpdb = await api(`/api/structure/${encodeURIComponent(dbId)}/${encodeURIComponent(h.sid)}`); }
+  catch (e) { err = e.message; }
   if (state.sel !== h) return;
+  wrap.classList.remove('loading');
   renderMetrics(h, state.query.L, h.L, false, dbKind);
-  state.pair = { qLabel: state.query.label, tLabel: h.sid, qpdb: state.query.pdb, tpdb, res: h };
+  state.pair = { kind: 'search', qLabel: state.query.label, tLabel: h.sid, qpdb: state.query.pdb, tpdb, res: h };
+  $('#dl-pdb').disabled = !tpdb; $('#dl-fasta').disabled = false;
   draw(true);
+  if (err) viewerMsg(`Could not load the 3D structure of ${h.sid}: ${err}`);
+}
+
+function viewerMsg(text) {
+  const m = $('#viewer-msg');
+  m.textContent = text || '';
+  m.hidden = !text;
 }
 
 // ---------------------------------------------------------------- pair result
@@ -574,7 +807,9 @@ function showPair(r) {
   $('#detail-title').textContent = `${r.query.label} ↔ ${r.target.label}`;
   $('#detail-desc').innerHTML = `<b>${esc(r.query.label)}</b>: ${r.query.L} residues · <b>${esc(r.target.label)}</b>: ${r.target.L} residues`;
   renderMetrics(r, r.query.L, r.target.L, true, null);
-  state.pair = { qLabel: r.query.label, tLabel: r.target.label, qpdb: r.query.pdb, tpdb: r.target.pdb, res: r };
+  state.pair = { kind: 'pair', qLabel: r.query.label, tLabel: r.target.label, qpdb: r.query.pdb, tpdb: r.target.pdb, res: r };
+  $('#viewer-wrap').classList.remove('loading'); viewerMsg('');
+  $('#dl-pdb').disabled = false; $('#dl-fasta').disabled = false;
   draw(true);
 }
 
@@ -584,14 +819,14 @@ function renderMetrics(h, qL, tL, pair, dbKind) {
   if (h.p_fold != null) {
     const flab = dbKind === 'cath' ? 'P(Topology)' : 'P(Fold)';
     const slab = dbKind === 'cath' ? 'P(Homology)' : 'P(Superfam)';
-    m.push([flab, `${Math.round(h.p_fold * 100)}%`, 'Simplified Venn-Abers calibrated probability', 'prob']);
-    m.push([slab, `${Math.round(h.p_sfam * 100)}%`, 'Simplified Venn-Abers calibrated probability', 'prob']);
+    m.push([flab, `${Math.round(h.p_fold * 100)}%`, `Calibrated probability of the same ${dbKind === 'cath' ? 'topology' : 'fold'}`, 'prob']);
+    if (h.p_sfam != null) m.push([slab, `${Math.round(h.p_sfam * 100)}%`, `Calibrated probability of the same ${dbKind === 'cath' ? 'homologous superfamily' : 'superfamily'}`, 'prob']);
   }
   m.push(
-    ['0p score', h.score.toFixed(1), '(forward - reversed) SW score x sqrt(lDDT x TM)', 'key-m'],
+    ['0p score', h.score != null ? h.score.toFixed(1) : '-', 'The 0p alignment score, rescored by 3D agreement. Higher is more similar.', 'key-m'],
     [pair ? 'TM (by A)' : 'TM (query)', s ? s.tm_query.toFixed(3) : '-', 'TM-score normalized by query length'],
     [pair ? 'TM (by B)' : 'TM (hit)', s ? s.tm_target.toFixed(3) : '-', 'TM-score normalized by target length'],
-    ['lDDT', h.lddt.toFixed(3)],
+    ['lDDT', h.lddt != null ? h.lddt.toFixed(3) : '-', 'Local distance agreement of aligned residues, 0 to 1'],
     ['RMSD Å', s ? s.rmsd.toFixed(2) : '-', 'over all aligned pairs'],
     ['Core', s ? `${s.n_core}` : '-', 'aligned pairs within 5 Å after superposition'],
     ['Aligned', `${h.aligned}`, `of ${qL} / ${tL} residues`],
@@ -624,7 +859,9 @@ function draw(refit) {
   const r = p.res, sup = r.superposition;
   const tpdb = sup && p.tpdb ? transformPdb(p.tpdb, sup.R, sup.t) : p.tpdb;
   p.tpdbFit = tpdb;
-  $('#lg-q').textContent = p.qLabel; $('#lg-t').textContent = p.tLabel;
+  const pairMode = p.kind === 'pair';
+  $('#lg-q').textContent = `${pairMode ? 'A' : 'Query'} · ${p.qLabel}`;
+  $('#lg-t').textContent = `${pairMode ? 'B' : 'Hit'} · ${p.tLabel}`;
   if (!window.$3Dmol) { $('#viewer').innerHTML = '<p class="empty">3D viewer did not load.</p>'; renderAln(); return; }
   if (!state.viewer) state.viewer = $3Dmol.createViewer($('#viewer'), { backgroundColor: 'white', antialias: true });
   const v = state.viewer;
@@ -651,8 +888,26 @@ function draw(refit) {
   renderAln();
 }
 
+// Alignment block width: as many residues as fit the panel, in multiples of 10 (min 30, max 120).
+function alnWidth() {
+  const el = $('#aln');
+  if (!el || !el.clientWidth) return 60;
+  const probe = document.createElement('span');
+  probe.className = 'c'; probe.style.cssText = 'position:absolute;visibility:hidden;width:auto';
+  probe.textContent = 'MMMMMMMMMM';
+  el.appendChild(probe);
+  const cw = probe.getBoundingClientRect().width / 10 || 7.5;
+  probe.remove();
+  const cs = getComputedStyle(el);
+  const inner = el.clientWidth - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0);
+  const lab = window.innerWidth <= 600 ? 52 : 76;
+  const n = Math.floor((inner - lab - cw * 6 - 4) / cw / 10) * 10;
+  return Math.max(30, Math.min(120, n));
+}
+
 function renderAln() {
-  const p = state.pair, r = p.res, a = r.aln, d = r.superposition ? r.superposition.dist : null;
+  const p = state.pair; if (!p) return;
+  const r = p.res, a = r.aln, d = r.superposition ? r.superposition.dist : null;
   if (!a || !a.q) { $('#aln').innerHTML = '<p class="empty">No aligned region.</p>'; $('#aln-overview').innerHTML = ''; return; }
   const cols = [];
   let qi = a.q_start, ti = a.t_start, k = 0;
@@ -665,7 +920,8 @@ function renderAln() {
     cols.push(col);
   }
   const cls = x => x == null ? '' : x < 2 ? 'd1' : x < 4 ? 'd2' : x < 8 ? 'd3' : 'd4';
-  const W = 60, out = [];
+  const W = alnWidth(), out = [];
+  state.alnW = W;
   const short = s => s.length > 10 ? s.slice(0, 10) : s;
   for (let s = 0; s < cols.length; s += W) {
     const blk = cols.slice(s, s + W);
@@ -773,20 +1029,30 @@ function setupDownloads() {
   };
   $('#dl-pdb').onclick = () => {
     const p = state.pair; if (!p) return;
-    const strip = s => (s || '').split('\n').filter(l => l.startsWith('ATOM')).join('\n');
-    const text = `MODEL        1\n${strip(p.qpdb)}\nENDMDL\nMODEL        2\n${strip(p.tpdbFit || p.tpdb).replace(/^(ATOM.{17})A/gm, '$1B')}\nENDMDL\nEND\n`;
-    download(`0p_${safe(p.qLabel)}_${safe(p.tLabel)}.pdb`, text);
+    // One model, two chains (A = query, B = hit superposed onto it), so PyMOL / ChimeraX show the overlay.
+    let serial = 0;
+    const chainOf = (pdb, ch) => (pdb || '').split('\n').filter(l => l.startsWith('ATOM'))
+      .map(l => 'ATOM  ' + String(++serial % 100000).padStart(5) + l.slice(11, 21) + ch + l.slice(22)).join('\n');
+    const a = chainOf(p.qpdb, 'A');
+    const ter1 = `TER   ${String(++serial % 100000).padStart(5)}`;
+    const b = chainOf(p.tpdbFit || p.tpdb, 'B');
+    const ter2 = `TER   ${String(++serial % 100000).padStart(5)}`;
+    const head = `REMARK   0p superposition: chain A = ${p.qLabel}, chain B = ${p.tLabel} (superposed onto A)`;
+    download(`0p_${safe(p.qLabel)}_${safe(p.tLabel)}.pdb`, `${head}\n${a}\n${ter1}\n${b}\n${ter2}\nEND\n`);
   };
   $('#dl-fasta').onclick = () => {
     const p = state.pair; if (!p) return;
     const a = p.res.aln;
-    download(`0p_${safe(p.qLabel)}_${safe(p.tLabel)}.fasta`, `>${p.qLabel} ${a.q_start + 1}-\n${a.q}\n>${p.tLabel} ${a.t_start + 1}-\n${a.t}\n`);
+    if (!a || !a.q) return;
+    const span = (seq, start) => `${start + 1}-${start + seq.replace(/-/g, '').length}`;
+    download(`0p_${safe(p.qLabel)}_${safe(p.tLabel)}.fasta`, `>${p.qLabel} ${span(a.q, a.q_start)}\n${a.q}\n>${p.tLabel} ${span(a.t, a.t_start)}\n${a.t}\n`);
   };
   $('#share').onclick = async () => {
     const btn = $('#share');
     const p = shareParams();
     if (!p) { btn.textContent = 'Uploads cannot be shared'; setTimeout(() => btn.textContent = 'Share', 1800); return; }
     const url = `${location.origin}${location.pathname}?${p.toString()}`;
+    btn.blur();
     try { await navigator.clipboard.writeText(url); btn.textContent = 'Link copied'; }
     catch (e) { window.prompt('Copy this link', url); }
     history.replaceState(null, '', url);
@@ -815,19 +1081,83 @@ function setupViewer() {
   let rt;
   window.addEventListener('resize', () => {
     clearTimeout(rt);
-    rt = setTimeout(() => { if (state.viewer) { state.viewer.resize(); state.viewer.render(); } }, 150);
+    rt = setTimeout(() => {
+      if (state.viewer) { state.viewer.resize(); state.viewer.render(); }
+      if (state.pair && alnWidth() !== state.alnW) renderAln();
+    }, 150);
   });
+
+  // Wheel zoom only after a click in the viewer, or with Ctrl / pinch, so scrolling the page never
+  // gets trapped by the 3D canvas. The capture listener on the wrapper runs before 3Dmol's handlers.
+  const wrap = $('#viewer-wrap'), hint = $('#viewer-hint');
+  let armed = false, hintT;
+  wrap.addEventListener('wheel', e => {
+    if (armed || e.ctrlKey || e.metaKey || !e.target.closest('#viewer')) return;
+    e.stopPropagation();
+    hint.classList.add('show');
+    clearTimeout(hintT); hintT = setTimeout(() => hint.classList.remove('show'), 1200);
+  }, { capture: true, passive: true });
+  $('#viewer').addEventListener('pointerdown', () => { armed = true; hint.classList.remove('show'); });
+  wrap.addEventListener('mouseleave', () => { armed = false; });
+}
+
+// "?" column help: one floating popover that works on hover, keyboard focus and tap.
+function setupTips() {
+  const box = $('#tipbox');
+  let cur = null;
+  const show = el => {
+    cur = el;
+    box.textContent = el.dataset.tip || '';
+    box.hidden = false;
+    const r = el.getBoundingClientRect(), bw = Math.min(260, window.innerWidth - 16);
+    box.style.maxWidth = bw + 'px';
+    const w = box.offsetWidth;
+    box.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
+    box.style.top = (r.bottom + 6) + 'px';
+  };
+  const hide = el => { if (!el || el === cur) { box.hidden = true; cur = null; } };
+  $$('.tip').forEach(el => {
+    el.addEventListener('mouseenter', () => show(el));
+    el.addEventListener('mouseleave', () => { if (document.activeElement !== el) hide(el); });
+    el.addEventListener('focus', () => show(el));
+    el.addEventListener('blur', () => hide(el));
+    el.addEventListener('click', e => { e.stopPropagation(); show(el); });
+    el.addEventListener('keydown', e => { if (e.key === 'Escape') el.blur(); });
+  });
+  window.addEventListener('scroll', () => hide(), { passive: true, capture: true });
+}
+
+async function swapAB() {
+  if (state.busy) return;
+  const A = state.slots['slot-a'], B = state.slots['slot-b'];
+  const sa = A.snapshot(), sb = B.snapshot();
+  const rerun = !$('#results').hidden && state.mode === 'align';
+  state.busy = true; refreshRun();
+  try { await Promise.all([A.restore(sb), B.restore(sa)]); }
+  finally { state.busy = false; refreshRun(); }
+  if (rerun && !$('#run').disabled) run();
 }
 
 // ---------------------------------------------------------------- init
 window.addEventListener('DOMContentLoaded', async () => {
   makeSlot('slot-a', 'Query structure');
-  makeSlot('slot-b', 'Structure B (superposed onto A)');
+  makeSlot('slot-b', 'Structure B');
   $$('.tab').forEach(t => t.onclick = () => setMode(t.dataset.mode));
   $('#db-select').onchange = () => setMode(state.mode);
   $('#run').onclick = run;
   $$('#alpha-seg button').forEach(b => b.onclick = () => setAlpha(b.dataset.alpha));
   $('#filter').oninput = renderHits;
+  $$('#hits-card th[data-sort]').forEach(th => th.onclick = () => setSort(th.dataset.sort));
+  $('#swap').onclick = swapAB;
+  $('#dl-pdb').disabled = true; $('#dl-fasta').disabled = true;
+  // A file dropped anywhere on the page goes to structure A instead of replacing the page.
+  window.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+  window.addEventListener('drop', e => {
+    if (e.defaultPrevented || !e.dataTransfer || !e.dataTransfer.files.length) return;
+    e.preventDefault();
+    if (!state.busy) state.slots['slot-a'].loadFile(e.dataTransfer.files[0]);
+  });
+  setupTips();
   $('#how-link').onclick = () => { $('#how').open = true; };
   if (location.hash === '#how') $('#how').open = true;
   setupViewer();
@@ -848,21 +1178,17 @@ window.addEventListener('DOMContentLoaded', async () => {
     $('#db-select').innerHTML = dbs.map(d =>
       `<option value="${esc(d.id)}"${d.id === state.info.default_db ? ' selected' : ''}>${esc(d.label)}</option>`
     ).join('');
-    if (!state.info.has_tmalign) {
-      $('#score-mode').value = '1d';
-      $('#score-mode option[value="3d"]').disabled = true;
-    }
     const total = dbs.reduce((a, d) => a + (d.n_domains || 0), 0);
     if (total) {
-      $('#stat-domains').textContent = total >= 1000 ? `${(total / 1000).toFixed(total >= 10000 ? 0 : 1)}k` : String(total);
-      $('#stat-domains').nextElementSibling.textContent = `${dbs.map(d => d.label.split(' ')[0]).join(' + ')} domains`;
+      $('#stat-domains').textContent = fmtCount(total);
+      $('#stat-domains').nextElementSibling.textContent = `${dbs.map(dbShort).join(' + ')} ${dbs.some(isBigDb) ? 'structures' : 'domains'}`;
     }
-    const dbSummary = dbs.map(d => `${d.label}: ${(d.n_domains || 0).toLocaleString()}`).join(' · ');
-    $('#assets-line').textContent = `Engine: ${state.info.engine} · ${state.info.threads} threads · ${dbSummary} · Rate limit: ${state.info.rate_limit_rpm} req/min/IP`;
+    const dbSummary = dbs.map(d => `${dbShort(d)}: ${(d.n_domains || 0).toLocaleString()} ${dbNoun(d)}`).join(' · ');
+    $('#assets-line').textContent = `Databases: ${dbSummary}`;
     setMode('search');
     if (!state.info.auth || token) applyUrlQuery();
   } catch (e) {
-    $('#status').textContent = `Could not reach 0p API${API_BASE ? ' (' + API_BASE + ')' : ''}: ${e.message}`;
+    $('#status').textContent = `Could not load the 0p server${API_BASE ? ' (' + API_BASE + ')' : ''}. ${e.message}`;
     $('#status').classList.add('err');
   }
 });

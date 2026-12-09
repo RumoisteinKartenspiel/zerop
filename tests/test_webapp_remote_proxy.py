@@ -399,3 +399,78 @@ def test_unified_structure_id_field(client, monkeypatch):
     assert r.json()["query"]["label"] == "5XWY" and r.json()["target"]["label"] == "AF-P02185"
     r = client.post("/api/search", data=dict(structure_id="not an id", db="mini"))
     assert r.status_code == 400 and "PDB ID" in r.json()["detail"]
+
+
+def test_classify_structure_id_links_and_dash_chain():
+    from webapp.engine import classify_structure_id, normalize_structure_id
+
+    assert classify_structure_id("https://www.rcsb.org/structure/5XWY") == ("pdb", "5xwy", None)
+    assert classify_structure_id("https://www.rcsb.org/structure/1MBA?tab=x#top") == ("pdb", "1mba", None)
+    assert classify_structure_id("https://files.rcsb.org/download/4oo8.cif") == ("pdb", "4oo8", None)
+    assert classify_structure_id("5XWY-A") == ("pdb", "5xwy", "A")
+    assert classify_structure_id("5xwy:A") == ("pdb", "5xwy", "A")
+    assert classify_structure_id("https://alphafold.ebi.ac.uk/entry/A0A7C5SD50") == ("afdb", "A0A7C5SD50", None)
+    assert classify_structure_id("https://www.uniprot.org/uniprotkb/P02185/entry") == ("afdb", "P02185", None)
+    assert classify_structure_id(
+        "https://alphafold.ebi.ac.uk/files/AF-P02185-F1-model_v4.cif") == ("afdb", "P02185", None)
+    assert normalize_structure_id("AF-P02185-F1-model_v4") == "AF-P02185-F1-model_v4"
+    for bad in ("https://www.rcsb.org/", "https://example.com/hello", "x" * 500):
+        with pytest.raises(ValueError):
+            classify_structure_id(bad)
+
+
+def test_default_chain_is_longest():
+    from webapp.server import default_chain
+
+    assert default_chain([]) is None
+    assert default_chain([("A", 50), ("B", 300), ("C", 120)]) == "B"
+    assert default_chain([("A", 300), ("B", 300)]) == "A"   # ties go to the first chain
+
+
+def test_fetch_cache_ttl_and_bound():
+    from webapp.engine import _TTLCache
+
+    c = _TTLCache(maxsize=2, ttl_s=60)
+    c.put(("pdb", "a"), 1); c.put(("pdb", "b"), 2); c.put(("pdb", "c"), 3)
+    assert c.get(("pdb", "a")) is None and c.get(("pdb", "c")) == 3
+    c.ttl_s = -1
+    assert c.get(("pdb", "c")) is None
+
+
+def test_fetch_pdb_uses_cache(monkeypatch):
+    from webapp.engine import FETCH_CACHE, FastZeroPEngine
+
+    FETCH_CACHE.clear()
+    calls = []
+
+    def fake_download(url, timeout=20):
+        calls.append(url)
+        return PDBS[0].read_bytes()
+
+    monkeypatch.setattr(FastZeroPEngine, "_download", staticmethod(fake_download))
+    a = FastZeroPEngine.fetch_pdb("9ZZZ")
+    b = FastZeroPEngine.fetch_pdb("9zzz")
+    assert a == b and len(calls) == 1
+    FETCH_CACHE.clear()
+
+
+def test_chains_skips_engine_slots_and_default_rpm(mini_db, upstream, monkeypatch):
+    monkeypatch.setenv("ZEROP_TEST_REMOTE_TOKEN", TOKEN)
+    monkeypatch.delenv("ZEROP_RATE_LIMIT_RPM", raising=False)
+    client = _make_client(mini_db, upstream)
+    assert client.get("/api/info").json()["rate_limit_rpm"] == 120
+
+    class _BusySlots:
+        def acquire(self, blocking=True, timeout=-1):
+            return False
+
+        def release(self):
+            pass
+
+    from webapp import server as ws
+    engines = [m.kwargs["engine"] for m in client.app.user_middleware if m.cls is ws.GuardMiddleware]
+    engines[0].slots = _BusySlots()
+    r = client.post("/api/chains", files=_upload(PDBS[0]))
+    assert r.status_code == 200, r.text
+    r = client.post("/api/search", files=_upload(PDBS[0]), data=dict(db="mini"))
+    assert r.status_code == 503 and "busy" in r.json()["detail"]

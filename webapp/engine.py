@@ -6,6 +6,7 @@ CATH S40 (374 MB), and larger AFDB galleries share one identical code path.
 """
 from __future__ import annotations
 
+import collections
 import functools
 import gzip
 import json
@@ -45,9 +46,10 @@ _DOM_REC_SIZE = struct.calcsize(_DOM_REC_FMT)  # 32 bytes
 
 # --------------------------------------------------------------------------- structure IDs
 # One text box accepts either an RCSB PDB ID or an AlphaFold DB / UniProt accession:
-#   5XWY, 5xwy, 6E9E:A, 6E9E_A, "6E9E A"                    -> RCSB PDB (optional chain)
+#   5XWY, 5xwy, 6E9E:A, 6E9E_A, 6E9E-A, "6E9E A"            -> RCSB PDB (optional chain)
 #   A0A7C5SD50, P02185, AF-A0A7C5SD50-F1, AF-P02185-F1-model_v4 -> AlphaFold DB
-_PDB_ID_RE = re.compile(r"^([0-9][A-Za-z0-9]{3})(?:(?:\s*[:_.]\s*|\s+)([A-Za-z0-9]{1,4}))?$")
+#   Pasted links also work: https://www.rcsb.org/structure/5XWY, https://alphafold.ebi.ac.uk/entry/P02185
+_PDB_ID_RE = re.compile(r"^([0-9][A-Za-z0-9]{3})(?:(?:\s*[:_.\-]\s*|\s+)([A-Za-z0-9]{1,4}))?$")
 # Official UniProtKB accession pattern (https://www.uniprot.org/help/accession_numbers)
 _UNIPROT = r"(?:[OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9](?:[A-Z][A-Z0-9]{2}[0-9]){1,2})"
 _AFDB_RE = re.compile(
@@ -55,13 +57,37 @@ _AFDB_RE = re.compile(
 )
 
 
+MAX_STRUCTURE_ID_LEN = 200
+
+
+def normalize_structure_id(raw: str) -> str:
+    """Reduce a pasted ID or URL to the bare ID token.
+
+    Strips whitespace, any query string or fragment, and for URLs / paths picks the last path
+    segment that looks like a PDB or AlphaFold ID (``.../structure/5XWY``, ``.../entry/P02185``,
+    ``.../uniprotkb/P02185/entry``). Values without ``/`` are returned stripped and unchanged.
+    """
+    value = (raw or "").strip()[:MAX_STRUCTURE_ID_LEN]
+    if "/" not in value:
+        return value
+    value = re.split(r"[?#]", value, maxsplit=1)[0].strip()
+    segs = [x for x in value.split("/") if x]
+    for seg in reversed(segs):
+        seg = urllib.parse.unquote(seg).strip()
+        seg = re.sub(r"\.(?:cif|mmcif|pdb|ent|bcif)(?:\.gz)?$", "", seg, flags=re.I)
+        if _PDB_ID_RE.fullmatch(seg) or _AFDB_RE.fullmatch(seg):
+            return seg
+    return segs[-1] if segs else ""
+
+
 def classify_structure_id(raw: str) -> tuple[str, str, str | None]:
     """Classify a unified structure ID as ("pdb", id, chain) or ("afdb", accession, None).
 
-    PDB IDs are returned lower-case; UniProt accessions upper-case. Raises ValueError for
-    anything that is neither, with a message suitable for end users.
+    PDB IDs are returned lower-case; UniProt accessions upper-case. Pasted RCSB / AlphaFold DB
+    URLs are accepted (see ``normalize_structure_id``). Raises ValueError for anything that is
+    neither, with a message suitable for end users.
     """
-    value = (raw or "").strip()
+    value = normalize_structure_id(raw)
     m = _PDB_ID_RE.fullmatch(value)
     if m:
         return "pdb", m.group(1).lower(), (m.group(2) or None)
@@ -69,9 +95,52 @@ def classify_structure_id(raw: str) -> tuple[str, str, str | None]:
     if m:
         return "afdb", m.group(1).upper(), None
     raise ValueError(
-        "Enter a 4-character PDB ID (e.g. 5XWY or 6E9E:A) or a UniProt / AlphaFold accession "
-        "(e.g. A0A7C5SD50, P02185, or AF-P02185-F1)"
+        "Enter a 4-character PDB ID (e.g. 5XWY or 6E9E:A), a UniProt / AlphaFold accession "
+        "(e.g. A0A7C5SD50, P02185, or AF-P02185-F1), or paste an RCSB / AlphaFold DB link"
     )
+
+
+class _TTLCache:
+    """Small thread-safe LRU cache with a time-to-live, for downloaded RCSB / AlphaFold DB files.
+
+    Preset clicks fetch the same few entries over and over; caching them keeps repeat requests
+    instant and avoids hammering (or being rate-limited by) RCSB and EBI during traffic spikes.
+    """
+
+    def __init__(self, maxsize: int = 64, ttl_s: float = 900.0):
+        self.maxsize = maxsize
+        self.ttl_s = ttl_s
+        self._data: "collections.OrderedDict[tuple, tuple[float, object]]" = collections.OrderedDict()
+        self._lock = threading.Lock()
+
+    def get(self, key: tuple):
+        now = time.monotonic()
+        with self._lock:
+            hit = self._data.get(key)
+            if hit is None:
+                return None
+            if now - hit[0] > self.ttl_s:
+                del self._data[key]
+                return None
+            self._data.move_to_end(key)
+            return hit[1]
+
+    def put(self, key: tuple, value) -> None:
+        with self._lock:
+            self._data[key] = (time.monotonic(), value)
+            self._data.move_to_end(key)
+            while len(self._data) > self.maxsize:
+                self._data.popitem(last=False)
+
+    def clear(self) -> None:
+        with self._lock:
+            self._data.clear()
+
+
+FETCH_CACHE = _TTLCache(
+    maxsize=int(os.environ.get("ZEROP_FETCH_CACHE_SIZE", "64")),
+    ttl_s=float(os.environ.get("ZEROP_FETCH_CACHE_TTL_S", "900")),
+)
 
 
 # --------------------------------------------------------------------------- conformal recall control
@@ -791,6 +860,9 @@ class FastZeroPEngine:
         pdb_id = pdb_id.strip().lower()
         if not (len(pdb_id) == 4 and pdb_id.isalnum()):
             raise ValueError("PDB ID must be 4 alphanumeric characters (e.g. 5XWY)")
+        cached = FETCH_CACHE.get(("pdb", pdb_id))
+        if cached is not None:
+            return cached
         first_err: Exception | None = None
         for ext in ("cif", "pdb"):
             try:
@@ -802,17 +874,22 @@ class FastZeroPEngine:
                 continue
             text = data.decode("utf-8", "replace")
             if "_atom_site." in text or "ATOM  " in text:
-                return text, f"{pdb_id}.{ext}"
+                out = (text, f"{pdb_id}.{ext}")
+                FETCH_CACHE.put(("pdb", pdb_id), out)
+                return out
         raise first_err or ValueError(f"no coordinates found for {pdb_id.upper()}")
 
     @staticmethod
     def fetch_alphafold(af_id: str) -> tuple[str, str, str]:
         """Download an AlphaFold DB model by UniProt accession (``AF-...-F1`` wrappers accepted)."""
-        m = _AFDB_RE.fullmatch(af_id.strip())
+        m = _AFDB_RE.fullmatch(normalize_structure_id(af_id))
         if not m:
             raise ValueError("AlphaFold / UniProt accession must look like P02185 or A0A7C5SD50")
         acc = m.group(1).upper()
         frag = int(m.group(2) or 1)
+        cached = FETCH_CACHE.get(("afdb", acc, frag))
+        if cached is not None:
+            return cached
         urls: list[str] = []
         # The EBI prediction API names the current model files (v4, v6, ...)
         try:
@@ -847,7 +924,9 @@ class FastZeroPEngine:
             text = data.decode("utf-8", "replace")
             if "_atom_site." in text or "ATOM  " in text:
                 ext = ".pdb" if url.lower().endswith(".pdb") else ".cif"
-                return text, f"AF-{acc}{ext}", acc
+                out = (text, f"AF-{acc}{ext}", acc)
+                FETCH_CACHE.put(("afdb", acc, frag), out)
+                return out
         raise first_err or ValueError(f"no AlphaFold DB model found for {acc}")
 
     def fetch_structure_id(self, raw: str) -> tuple[str, str, str, str, str | None]:
@@ -856,12 +935,12 @@ class FastZeroPEngine:
         if kind == "pdb":
             text, fname = self.fetch_pdb(ident)
             return text, fname, "pdb", ident.upper(), chain
-        text, fname, acc = self.fetch_alphafold(raw)
+        text, fname, acc = self.fetch_alphafold(normalize_structure_id(raw))
         return text, fname, "afdb", f"AF-{acc}", None
 
     def _featurize_entry(self, ch: ChainInput, name: str) -> zio.Entry:
         if len(ch.seq) > self.max_residues:
-            raise ValueError(f"chain has {len(ch.seq)} residues; maximum supported is {self.max_residues}")
+            raise ValueError(f"This chain has {len(ch.seq):,} residues; the limit is {self.max_residues:,}. Pick another chain or upload a single domain.")
         X = F.featurize(ch.bb, ch.seg)
         v = pool.domain_vector(X, ch.seg)
         return zio.Entry(name=name, ca=ch.bb[:, 1].astype(np.float32), seq=ch.seq, feat=X, seg=ch.seg, vec=v)
@@ -920,7 +999,7 @@ class FastZeroPEngine:
         """
         g = self.get_gallery(db_id)
         if len(qchain.seq) > self.max_residues:
-            raise ValueError(f"chain has {len(qchain.seq)} residues; maximum supported is {self.max_residues}")
+            raise ValueError(f"This chain has {len(qchain.seq):,} residues; the limit is {self.max_residues:,}. Pick another chain or upload a single domain.")
         op = conformal_operating_point(g.kind, alpha)
         cap = max(1, min(int(top or DISPLAY_CAP), DISPLAY_CAP))
         t_all = time.monotonic()
@@ -1112,9 +1191,9 @@ class FastZeroPEngine:
 
     def align(self, a: ChainInput, b: ChainInput, mode: str = "3d", acquire_slot: bool = True) -> dict:
         if len(a.seq) > self.max_residues:
-            raise ValueError(f"structure A has {len(a.seq)} residues; maximum supported is {self.max_residues}")
+            raise ValueError(f"Structure A has {len(a.seq):,} residues; the limit is {self.max_residues:,}.")
         if len(b.seq) > self.max_residues:
-            raise ValueError(f"structure B has {len(b.seq)} residues; maximum supported is {self.max_residues}")
+            raise ValueError(f"Structure B has {len(b.seq):,} residues; the limit is {self.max_residues:,}.")
         t_all = time.monotonic()
         use_3d = (mode != "1d") and self.has_tmalign
 
