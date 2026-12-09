@@ -22,6 +22,7 @@
 // Build: see ../CMakeLists.txt (cmake -S . -B build && cmake --build build).
 
 #include "zerop_tm.h"  // MIT TM-score (zerop_tm_mit.h) + small shared helpers
+#include "zerop_ca_d16.h"
 #include <immintrin.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
@@ -44,6 +45,7 @@
 #include <cstring>
 #include <cstdint>
 #include <limits>
+#include <stdexcept>
 #include <random>
 #include <atomic>
 #include <omp.h>
@@ -272,8 +274,40 @@ struct MmapDB {
     const float*    rscale_f32 = nullptr;
     const uint8_t*  aa_code = nullptr;
     const float*    ca_soa = nullptr;
+    bool            ca_is_d16 = false;
+    CaD16View       ca_d16;
 
-    bool open(const std::string& prefix, bool need_tier0, bool need_ca) {
+    bool has_ca() const { return ca_is_d16 || ca_soa != nullptr; }
+
+    void decode_ca_split(uint32_t dom_id, float* ox, float* oy, float* oz) const {
+        const DomRec& dr = doms[dom_id];
+        if (dr.L == 0) return;
+        if (ca_is_d16) {
+            if (!ca_d16_decode_split(ca_d16, dom_id, dr.res_off, dr.L, ox, oy, oz)) {
+                throw std::runtime_error("corrupt 0PCAD16 coordinates");
+            }
+        } else {
+            const float* ca = ca_soa + dr.res_off * 3;
+            std::memcpy(ox, ca, (size_t)dr.L * sizeof(float));
+            std::memcpy(oy, ca + dr.L, (size_t)dr.L * sizeof(float));
+            std::memcpy(oz, ca + 2 * (size_t)dr.L, (size_t)dr.L * sizeof(float));
+        }
+    }
+
+    const float* get_ca_ptr(uint32_t dom_id, std::vector<float>& scratch) const {
+        const DomRec& dr = doms[dom_id];
+        if (!ca_is_d16) return ca_soa + dr.res_off * 3;
+        scratch.resize((size_t)dr.L * 3);
+        if (dr.L > 0 && !ca_d16_decode_soa(ca_d16, dom_id, dr.res_off, dr.L, scratch.data())) {
+            throw std::runtime_error("corrupt 0PCAD16 coordinates");
+        }
+        return scratch.data();
+    }
+
+    bool open(const std::string& prefix, bool need_tier0, bool need_ca, bool need_residues = true) {
+        ca_soa = nullptr;
+        ca_is_d16 = false;
+        ca_d16 = CaD16View{};
         if (!f_meta.open_map(prefix + ".meta")) return false;
         if (f_meta.size < sizeof(DbHeader)) { std::cerr << "Corrupt .meta\n"; return false; }
         hdr = (const DbHeader*)f_meta.data;
@@ -310,26 +344,41 @@ struct MmapDB {
             if (f_tier0.size < need) { std::cerr << "ERROR: truncated .tier0_fp16\n"; return false; }
             tier0_fp16 = (const uint16_t*)f_tier0.data;
         }
-        if (!f_feat.open_map(prefix + ".feat_u8")) return false;
-        if (!f_rscale.open_map(prefix + ".rscale_f32")) return false;
-        if (!f_aa.open_map(prefix + ".aa")) return false;
-        if (f_feat.size < (size_t)hdr->total_res * (size_t)hdr->dim ||
-            f_rscale.size < (size_t)hdr->total_res * sizeof(float) ||
-            f_aa.size < (size_t)hdr->total_res) {
-            std::cerr << "ERROR: truncated DB sidecar file for " << prefix << "\n";
-            return false;
-        }
-        feat_u8    = f_feat.data;
-        rscale_f32 = (const float*)f_rscale.data;
-        aa_code    = f_aa.data;
-
-        if (need_ca) {
-            if (!f_ca.open_map(prefix + ".ca")) return false;
-            if (f_ca.size < (size_t)hdr->total_res * 3 * sizeof(float)) {
-                std::cerr << "ERROR: truncated .ca file for " << prefix << "\n";
+        if (need_residues) {
+            if (!f_feat.open_map(prefix + ".feat_u8")) return false;
+            if (!f_rscale.open_map(prefix + ".rscale_f32")) return false;
+            if (!f_aa.open_map(prefix + ".aa")) return false;
+            if (f_feat.size < (size_t)hdr->total_res * (size_t)hdr->dim ||
+                f_rscale.size < (size_t)hdr->total_res * sizeof(float) ||
+                f_aa.size < (size_t)hdr->total_res) {
+                std::cerr << "ERROR: truncated DB sidecar file for " << prefix << "\n";
                 return false;
             }
-            ca_soa = (const float*)f_ca.data;
+            feat_u8    = f_feat.data;
+            rscale_f32 = (const float*)f_rscale.data;
+            aa_code    = f_aa.data;
+        }
+
+        if (need_ca) {
+            const uint32_t doms_crc = ca_d16_crc32(doms, (size_t)hdr->n_doms * sizeof(DomRec));
+            std::string ca_path = prefix + ".ca_d16";
+            bool opened_d16_ext = f_ca.open_map(ca_path, false);
+            if (!opened_d16_ext) {
+                ca_path = prefix + ".ca";
+                if (!f_ca.open_map(ca_path, true)) return false;
+            }
+            if (opened_d16_ext || ca_d16_has_magic(f_ca.data, f_ca.size)) {
+                if (!ca_d16_open_view(f_ca.data, f_ca.size, hdr->n_doms, hdr->total_res, doms_crc, ca_path, ca_d16))
+                    return false;
+                ca_is_d16 = true;
+            } else {
+                size_t need = 0;
+                if (!ca_d16_checked_mul((size_t)hdr->total_res, 3u * sizeof(float), need) || f_ca.size < need) {
+                    std::cerr << "ERROR: truncated .ca file for " << prefix << "\n";
+                    return false;
+                }
+                ca_soa = (const float*)f_ca.data;
+            }
         }
         return true;
     }
@@ -563,11 +612,8 @@ struct QueryProfile {
             qsum90[i] = Q_INT8_MAX * ssum;
         }
 
-        if (do3d && db.ca_soa) {
-            const float* ca = db.ca_soa + dr.res_off * 3;
-            std::memcpy(qcx.data(), ca,             (size_t)L * sizeof(float));
-            std::memcpy(qcy.data(), ca + L,         (size_t)L * sizeof(float));
-            std::memcpy(qcz.data(), ca + 2 * L,     (size_t)L * sizeof(float));
+        if (do3d && db.has_ca()) {
+            db.decode_ca_split(q_dom, qcx.data(), qcy.data(), qcz.data());
             lddt_norm.resize(L);
             lddt_row_off.resize(L + 1);
             lddt_nbr_j.clear();
@@ -2243,6 +2289,7 @@ static int run_createdb(int argc, char** argv) {
     std::ofstream of_fu8(out_prefix + ".feat_u8", std::ios::binary);
     std::ofstream of_rs(out_prefix + ".rscale_f32", std::ios::binary);
     std::ofstream of_aa(out_prefix + ".aa", std::ios::binary);
+    std::remove((out_prefix + ".ca_d16").c_str());
     std::ofstream of_ca(out_prefix + ".ca", std::ios::binary);
 
     std::vector<float> feat_dom;
@@ -2351,6 +2398,165 @@ static int run_createdb(int argc, char** argv) {
     std::cerr << "CREATEDB_OK: prefix=" << out_prefix << " n_doms=" << n_doms
               << " n_alignable=" << n_align << " total_res=" << total_res
               << " seconds=" << el << "\n";
+    return 0;
+}
+
+
+// ============================================================================
+// Mode 1b: `compressca` (encode raw float32 .ca -> lossless delta-int16 .ca_d16)
+// ============================================================================
+static int run_compressca(int argc, char** argv) {
+    if (argc < 3) {
+        std::cerr << "Usage: sw_fast_0p_mmap compressca <db_prefix> [out_ca_path] [--scale 1000] [--verify]\n";
+        return 1;
+    }
+    std::string prefix = argv[2];
+    std::string out_path;
+    double scale = 1000.0;
+    bool verify = false;
+    for (int a = 3; a < argc; a++) {
+        std::string arg = argv[a];
+        if (arg == "--scale" && a + 1 < argc) {
+            scale = std::stod(argv[++a]);
+        } else if (arg == "--verify") {
+            verify = true;
+        } else if (!arg.empty() && arg[0] != '-' && out_path.empty()) {
+            out_path = arg;
+        } else {
+            std::cerr << "Unknown compressca arg: " << arg << "\n";
+            return 1;
+        }
+    }
+    if (out_path.empty()) out_path = prefix + ".ca_d16";
+    if (!(scale > 0.0) || !std::isfinite(scale)) {
+        std::cerr << "ERROR: invalid --scale " << scale << "\n";
+        return 1;
+    }
+
+    auto t0 = std::chrono::steady_clock::now();
+    MmapDB db;
+    if (!db.open(prefix, false, true, false)) return 1;
+    if (db.ca_is_d16) {
+        std::cerr << "ERROR: " << prefix << " already uses 0PCAD16 delta-int16 .ca\n";
+        return 1;
+    }
+
+    const uint32_t n_doms = db.hdr->n_doms;
+    const uint64_t total_res = db.hdr->total_res;
+    const size_t in_bytes = (size_t)total_res * 3u * sizeof(float);
+
+    std::vector<float> anchors((size_t)n_doms * 3u, 0.0f);
+    std::vector<int16_t> deltas((size_t)total_res * 3u, 0);
+    std::vector<CaD16Jump> jumps;
+
+    for (uint32_t d = 0; d < n_doms; d++) {
+        const DomRec& dr = db.doms[d];
+        if (dr.L == 0) continue;
+        ca_d16_encode_domain(
+            db.ca_soa + (size_t)dr.res_off * 3u,
+            dr.res_off,
+            dr.L,
+            scale,
+            &anchors[(size_t)d * 3u],
+            &deltas[(size_t)dr.res_off * 3u],
+            jumps
+        );
+    }
+    std::sort(jumps.begin(), jumps.end(), [](const CaD16Jump& a, const CaD16Jump& b) {
+        return a.global_res_idx < b.global_res_idx;
+    });
+
+    CaD16Header chdr{};
+    std::memcpy(chdr.magic, "0PCAD16\0", 8);
+    chdr.version = 1;
+    chdr.n_doms = n_doms;
+    chdr.total_res = total_res;
+    chdr.scale = scale;
+    chdr.n_jumps = (uint64_t)jumps.size();
+    chdr.flags = CA_D16_FLAG_META_CRC32;
+    chdr.reserved[0] = (uint64_t)ca_d16_crc32(db.doms, (size_t)n_doms * sizeof(DomRec));
+
+    double max_err = 0.0;
+    uint64_t bit_mismatches = 0;
+    if (verify) {
+        CaD16View view{};
+        view.active = true;
+        view.scale = scale;
+        view.n_jumps = (uint64_t)jumps.size();
+        view.anchors = anchors.data();
+        view.deltas = deltas.data();
+        view.jumps = jumps.empty() ? nullptr : jumps.data();
+        std::vector<float> dec;
+        for (uint32_t d = 0; d < n_doms; d++) {
+            const DomRec& dr = db.doms[d];
+            if (dr.L == 0) continue;
+            dec.resize((size_t)dr.L * 3u);
+            if (!ca_d16_decode_soa(view, d, dr.res_off, dr.L, dec.data())) {
+                std::cerr << "ERROR: decode failed during --verify on domain " << d << "\n";
+                return 1;
+            }
+            const float* orig = db.ca_soa + (size_t)dr.res_off * 3u;
+            for (size_t k = 0; k < (size_t)dr.L * 3u; k++) {
+                if (!ca_d16_bits_eq(dec[k], orig[k])) {
+                    bit_mismatches++;
+                }
+                if (std::isfinite(dec[k]) && std::isfinite(orig[k])) {
+                    double e = std::abs((double)dec[k] - (double)orig[k]);
+                    if (e > max_err) max_err = e;
+                } else if (!ca_d16_bits_eq(dec[k], orig[k])) {
+                    max_err = std::numeric_limits<double>::infinity();
+                }
+            }
+        }
+        if (bit_mismatches > 0) {
+            std::cerr << "ERROR: --verify found " << bit_mismatches
+                      << " bit mismatches (max_coord_err=" << max_err << ")\n";
+            return 1;
+        }
+    }
+
+    db.f_ca.close_map();
+    db.f_meta.close_map();
+
+    const size_t raw_jumps_off = sizeof(chdr) + anchors.size() * sizeof(float) + deltas.size() * sizeof(int16_t);
+    size_t jumps_off = 0;
+    if (!ca_d16_align8(raw_jumps_off, jumps_off)) {
+        std::cerr << "ERROR: size overflow computing aligned jump offset\n";
+        return 1;
+    }
+    const size_t pad_bytes = jumps_off - raw_jumps_off;
+    static const uint8_t zero_pad[8] = {0};
+
+    std::string tmp_path = out_path + ".tmp";
+    {
+        std::ofstream of(tmp_path, std::ios::binary);
+        if (!of.good()) { std::cerr << "ERROR: cannot open " << tmp_path << "\n"; return 1; }
+        of.write((const char*)&chdr, sizeof(chdr));
+        if (!anchors.empty())
+            of.write((const char*)anchors.data(), (std::streamsize)(anchors.size() * sizeof(float)));
+        if (!deltas.empty())
+            of.write((const char*)deltas.data(), (std::streamsize)(deltas.size() * sizeof(int16_t)));
+        if (pad_bytes > 0)
+            of.write((const char*)zero_pad, (std::streamsize)pad_bytes);
+        if (!jumps.empty())
+            of.write((const char*)jumps.data(), (std::streamsize)(jumps.size() * sizeof(CaD16Jump)));
+        of.close();
+        if (!of) { std::cerr << "ERROR: write failure on " << tmp_path << "\n"; return 1; }
+    }
+    if (std::rename(tmp_path.c_str(), out_path.c_str()) != 0) {
+        std::cerr << "ERROR: rename " << tmp_path << " -> " << out_path << " failed\n";
+        return 1;
+    }
+
+    size_t out_bytes = jumps_off + jumps.size() * sizeof(CaD16Jump);
+    double el = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    std::cerr << "COMPRESSCA_OK: out=" << out_path << " n_doms=" << n_doms
+              << " total_res=" << total_res << " scale=" << scale
+              << " n_jumps=" << jumps.size()
+              << " in_bytes=" << in_bytes << " out_bytes=" << out_bytes
+              << " ratio=" << (out_bytes ? (double)in_bytes / (double)out_bytes : 0.0);
+    if (verify) std::cerr << " max_coord_err=" << max_err << " bit_mismatches=" << bit_mismatches;
+    std::cerr << " seconds=" << el << "\n";
     return 0;
 }
 
@@ -3433,7 +3639,7 @@ static int run_search(int argc, char** argv) {
                 hb_buf.reset((size_t)maxSeg * 32);
                 if (do3d || doDumpAln) tr_u8_buf.reset((size_t)maxL * maxSeg * 16);
             }
-            std::vector<float> q_f32_deq, t_f32_deq, u_fp32, Hprev_f, Hcur_f, Fcol_f, lddt_red;
+            std::vector<float> q_f32_deq, t_f32_deq, tca_buf, u_fp32, Hprev_f, Hcur_f, Fcol_f, lddt_red;
             std::vector<int32_t> q2a_buf(n, -1);
             std::vector<unsigned char> trace_f;
             Path path;
@@ -3526,7 +3732,7 @@ static int run_search(int argc, char** argv) {
                         if (pf.empty()) return HitOut{t_dom, reject, 0.0f, 0.0f};
                         float lddt = 0.0f, tmv_f = 0.0f;
                         local_3d_calls++;
-                        const float* tca = tdb.ca_soa + tdr.res_off * 3;
+                        const float* tca = tdb.get_ca_ptr(t_dom, tca_buf);
                         lddt = doVec3d
                             ? aln_lddt_csr_avx2(pf, QP_shared, tca, tca + m, tca + 2 * m, lddt_red, q2a_buf)
                             : aln_lddt_stock_soa(pf, QP_shared.qcx.data(), QP_shared.qcy.data(), QP_shared.qcz.data(),
@@ -3547,7 +3753,7 @@ static int run_search(int argc, char** argv) {
                                                             gap_open, gap_extend, Hprev_f, Hcur_f, Fcol_f, trace_f);
                             if (!pf.empty()) {
                                 local_3d_calls++;
-                                const float* tca = tdb.ca_soa + tdr.res_off * 3;
+                                const float* tca = tdb.get_ca_ptr(t_dom, tca_buf);
                                 lddt = doVec3d
                                     ? aln_lddt_csr_avx2(pf, QP_shared, tca, tca + m, tca + 2 * m, lddt_red, q2a_buf)
                                     : aln_lddt_stock_soa(pf, QP_shared.qcx.data(), QP_shared.qcy.data(), QP_shared.qcz.data(),
@@ -3665,7 +3871,7 @@ static int run_search(int argc, char** argv) {
                         }
                         float lddt = 0.0f, tmv_f = 0.0f;
                         local_3d_calls++;
-                        const float* tca = tdb.ca_soa + tdr.res_off * 3;
+                        const float* tca = tdb.get_ca_ptr(t_dom, tca_buf);
                         lddt = doVec3d
                             ? aln_lddt_csr_avx2(path, QP_shared, tca, tca + m, tca + 2 * m, lddt_red, q2a_buf)
                             : aln_lddt_stock_soa(path, QP_shared.qcx.data(), QP_shared.qcy.data(), QP_shared.qcz.data(),
@@ -3724,7 +3930,7 @@ static int run_search(int argc, char** argv) {
                         decode_qstriped_trace_u8((const uint8_t*)tr_u8_buf.ptr, segQ, bi, bj, path);
                         if (!path.empty()) {
                             local_3d_calls++;
-                            const float* tca = tdb.ca_soa + tdr.res_off * 3;
+                            const float* tca = tdb.get_ca_ptr(t_dom, tca_buf);
                             lddt = doVec3d
                                 ? aln_lddt_csr_avx2(path, QP_shared, tca, tca + m, tca + 2 * m, lddt_red, q2a_buf)
                                 : aln_lddt_stock_soa(path, QP_shared.qcx.data(), QP_shared.qcy.data(), QP_shared.qcz.data(),
@@ -3905,7 +4111,7 @@ static int run_search(int argc, char** argv) {
             if (do3d || doDumpAln) tr_u8_buf.reset((size_t)maxL * maxSeg * 16);
         }
 
-        std::vector<float> q_f32_deq, t_f32_deq, u_fp32, Hprev_f, Hcur_f, Fcol_f, lddt_red;
+        std::vector<float> q_f32_deq, t_f32_deq, tca_buf, u_fp32, Hprev_f, Hcur_f, Fcol_f, lddt_red;
         std::vector<int32_t> q2a_buf;
         std::vector<unsigned char> trace_f;
         Path path;
@@ -4027,7 +4233,7 @@ static int run_search(int argc, char** argv) {
                         if (pf.empty()) return HitOut{t_dom, reject, 0.0f, 0.0f};
                         float lddt = 0.0f, tmv_f = 0.0f;
                         local_3d_calls++;
-                        const float* tca = tdb.ca_soa + tdr.res_off * 3;
+                        const float* tca = tdb.get_ca_ptr(t_dom, tca_buf);
                         lddt = doVec3d
                             ? aln_lddt_csr_avx2(pf, QP, tca, tca + m, tca + 2 * m, lddt_red, q2a_buf)
                             : aln_lddt_stock_soa(pf, QP.qcx.data(), QP.qcy.data(), QP.qcz.data(),
@@ -4048,7 +4254,7 @@ static int run_search(int argc, char** argv) {
                                                             gap_open, gap_extend, Hprev_f, Hcur_f, Fcol_f, trace_f);
                             if (!pf.empty()) {
                                 local_3d_calls++;
-                                const float* tca = tdb.ca_soa + tdr.res_off * 3;
+                                const float* tca = tdb.get_ca_ptr(t_dom, tca_buf);
                                 lddt = doVec3d
                                     ? aln_lddt_csr_avx2(pf, QP, tca, tca + m, tca + 2 * m, lddt_red, q2a_buf)
                                     : aln_lddt_stock_soa(pf, QP.qcx.data(), QP.qcy.data(), QP.qcz.data(),
@@ -4208,7 +4414,7 @@ static int run_search(int argc, char** argv) {
                         }
                         float lddt = 0.0f, tmv_f = 0.0f;
                         local_3d_calls++;
-                        const float* tca = tdb.ca_soa + tdr.res_off * 3;
+                        const float* tca = tdb.get_ca_ptr(t_dom, tca_buf);
                         lddt = doVec3d
                             ? aln_lddt_csr_avx2(path, QP, tca, tca + m, tca + 2 * m, lddt_red, q2a_buf)
                             : aln_lddt_stock_soa(path, QP.qcx.data(), QP.qcy.data(), QP.qcz.data(),
@@ -4262,7 +4468,7 @@ static int run_search(int argc, char** argv) {
                         decode_qstriped_trace_u8((const uint8_t*)tr_u8_buf.ptr, segQ, bi, bj, path);
                         if (!path.empty()) {
                             local_3d_calls++;
-                            const float* tca = tdb.ca_soa + tdr.res_off * 3;
+                            const float* tca = tdb.get_ca_ptr(t_dom, tca_buf);
                             lddt = doVec3d
                                 ? aln_lddt_csr_avx2(path, QP, tca, tca + m, tca + 2 * m, lddt_red, q2a_buf)
                                 : aln_lddt_stock_soa(path, QP.qcx.data(), QP.qcy.data(), QP.qcz.data(),
@@ -4341,7 +4547,7 @@ static int run_search(int argc, char** argv) {
                             }
                         }
                         local_3d_calls++;
-                        const float* tca = tdb.ca_soa + cdr.res_off * 3;
+                        const float* tca = tdb.get_ca_ptr(cand.tid, tca_buf);
                         lddt = doVec3d
                             ? aln_lddt_csr_avx2(path, QP, tca, tca + cm, tca + 2 * cm, lddt_red, q2a_buf)
                             : aln_lddt_stock_soa(path, QP.qcx.data(), QP.qcy.data(), QP.qcz.data(),
@@ -4636,12 +4842,16 @@ int main(int argc, char** argv) {
     if (argc >= 2 && std::string(argv[1]) == "createdb") {
         return run_createdb(argc, argv);
     }
+    if (argc >= 2 && std::string(argv[1]) == "compressca") {
+        return run_compressca(argc, argv);
+    }
     if (argc >= 2 && std::string(argv[1]) == "search") {
         return run_search(argc, argv);
     }
     std::cerr << "Usage:\n"
               << "  sw_fast_0p_mmap_bdw --self-test\n"
               << "  sw_fast_0p_mmap_bdw createdb <coords_bin> <feat_bin> <tier0_f32_bin> <out_db_prefix> [--pad-names all.txt]\n"
+              << "  sw_fast_0p_mmap_bdw compressca <db_prefix> [out_ca_path] [--scale 1000] [--verify]\n"
               << "  sw_fast_0p_mmap_bdw search <query_db_or_qlist> <target_db_prefix> <out_hits.tsv> [options]\n";
     return 1;
 }

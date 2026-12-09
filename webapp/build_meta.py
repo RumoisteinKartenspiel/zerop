@@ -64,11 +64,19 @@ def build_cath_meta(all_ids_path: Path, cath_list_paths: list[Path], out_json: P
 
 def copy_db_files(src_prefix: Path, dst_prefix: Path):
     dst_prefix.parent.mkdir(parents=True, exist_ok=True)
-    for ext in (".meta", ".tier0_fp16", ".feat_u8", ".rscale_f32", ".aa", ".ca"):
+    for ext in (".meta", ".tier0_fp16", ".feat_u8", ".rscale_f32", ".aa"):
         src = Path(f"{src_prefix}{ext}")
         if not src.exists():
             raise FileNotFoundError(src)
         shutil.copy2(src, Path(f"{dst_prefix}{ext}"))
+    ca_d16 = Path(f"{src_prefix}.ca_d16")
+    ca_raw = Path(f"{src_prefix}.ca")
+    if ca_d16.exists():
+        shutil.copy2(ca_d16, Path(f"{dst_prefix}.ca_d16"))
+    elif ca_raw.exists():
+        shutil.copy2(ca_raw, Path(f"{dst_prefix}.ca"))
+    else:
+        raise FileNotFoundError(ca_raw)
 
 
 def main():

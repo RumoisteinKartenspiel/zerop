@@ -6,11 +6,13 @@ CATH S40 (374 MB), and larger AFDB galleries share one identical code path.
 """
 from __future__ import annotations
 
+import bisect
 import collections
 import functools
 import gzip
 import hashlib
 import json
+import math
 import mmap
 import os
 import re
@@ -23,6 +25,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
+import zlib
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -44,6 +47,25 @@ _DB_HDR_FMT = "<8sIIIIQIIQ16s"
 _DB_HDR_SIZE = struct.calcsize(_DB_HDR_FMT)  # 64 bytes
 _DOM_REC_FMT = "<QIHHIIII"
 _DOM_REC_SIZE = struct.calcsize(_DOM_REC_FMT)  # 32 bytes
+_CA_D16_MAGIC = b"0PCAD16\x00"
+_CA_D16_FLAG_META_CRC32 = 1
+_CA_D16_HDR_FMT = "<8sIIQdQIIQQ"
+_CA_D16_HDR_SIZE = struct.calcsize(_CA_D16_HDR_FMT)  # 64 bytes
+_CA_D16_JUMP_FMT = "<QfffI"
+_CA_D16_JUMP_SIZE = struct.calcsize(_CA_D16_JUMP_FMT)  # 24 bytes
+
+
+def _ca_d16_quant_scalar(f: float, scale: float) -> int:
+    if not math.isfinite(f):
+        return 0
+    s = float(f) * scale
+    if not math.isfinite(s) or abs(s) >= 4e18:
+        return 0
+    return int(round(s))
+
+
+def _ca_d16_quant_anchor(anchor: np.ndarray, scale: float) -> np.ndarray:
+    return np.array([_ca_d16_quant_scalar(float(x), scale) for x in anchor], dtype=np.int64)
 
 # --------------------------------------------------------------------------- structure IDs
 # One text box accepts either an RCSB PDB ID or an AlphaFold DB / UniProt accession:
@@ -500,7 +522,10 @@ class MmapGallery:
         self._m_meta = mmap.mmap(self._f_meta.fileno(), 0, access=mmap.ACCESS_READ)
         self._f_aa = open(f"{self.prefix}.aa", "rb")
         self._m_aa = mmap.mmap(self._f_aa.fileno(), 0, access=mmap.ACCESS_READ)
-        self._f_ca = open(f"{self.prefix}.ca", "rb")
+        ca_d16_path = Path(f"{self.prefix}.ca_d16")
+        opened_d16_ext = ca_d16_path.exists()
+        ca_path = ca_d16_path if opened_d16_ext else Path(f"{self.prefix}.ca")
+        self._f_ca = open(ca_path, "rb")
         self._m_ca = mmap.mmap(self._f_ca.fileno(), 0, access=mmap.ACCESS_READ)
 
         hdr = struct.unpack_from(_DB_HDR_FMT, self._m_meta, 0)
@@ -517,12 +542,60 @@ class MmapGallery:
         doms_off = _DB_HDR_SIZE
         names_off = doms_off + self.n_doms * _DOM_REC_SIZE + hash_cap * 8
         self.records: dict[str, tuple[int, int]] = {}  # sid -> (res_off, L)
+        self._dom_ids: dict[str, int] = {}
         for i in range(self.n_doms):
             res_off, name_off, name_len, L, flags, _, _, _ = struct.unpack_from(
                 _DOM_REC_FMT, self._m_meta, doms_off + i * _DOM_REC_SIZE
             )
             nm = self._m_meta[names_off + name_off : names_off + name_off + name_len].decode("ascii")
             self.records[nm] = (int(res_off), int(L))
+            self._dom_ids[nm] = i
+
+        self._ca_is_d16 = False
+        self._ca_scale = 1000.0
+        self._ca_anchors_off = _CA_D16_HDR_SIZE
+        self._ca_deltas_off = 0
+        self._ca_jump_idx: list[int] = []
+        self._ca_jump_xyz: list[tuple[float, float, float]] = []
+        has_d16_magic = len(self._m_ca) >= _CA_D16_HDR_SIZE and self._m_ca[:8] == _CA_D16_MAGIC
+        if opened_d16_ext and not has_d16_magic:
+            raise ValueError(f"Missing 0PCAD16 magic in {ca_path}")
+        if has_d16_magic:
+            _, ver, c_ndoms, c_tres, c_scale, c_njumps, c_flags, _, c_rsv0, _ = struct.unpack_from(
+                _CA_D16_HDR_FMT, self._m_ca, 0
+            )
+            if (
+                ver != 1
+                or c_ndoms != self.n_doms
+                or c_tres != self.total_res
+                or not math.isfinite(c_scale)
+                or c_scale <= 0.0
+            ):
+                raise ValueError(f"Invalid 0PCAD16 header in {ca_path}")
+            if (c_flags & _CA_D16_FLAG_META_CRC32) != 0:
+                doms_crc = zlib.crc32(
+                    memoryview(self._m_meta)[doms_off : doms_off + self.n_doms * _DOM_REC_SIZE]
+                ) & 0xFFFFFFFF
+                if c_rsv0 != doms_crc:
+                    raise ValueError(f"0PCAD16 DomRec CRC32 mismatch in {ca_path}")
+            self._ca_is_d16 = True
+            self._ca_scale = float(c_scale)
+            self._ca_deltas_off = _CA_D16_HDR_SIZE + self.n_doms * 12
+            jumps_off = (self._ca_deltas_off + self.total_res * 6 + 7) & ~7
+            need = jumps_off + c_njumps * _CA_D16_JUMP_SIZE
+            if len(self._m_ca) < need:
+                raise ValueError(f"Truncated 0PCAD16 file {ca_path}")
+            prev_gidx = -1
+            for j in range(c_njumps):
+                gidx, jx, jy, jz, _ = struct.unpack_from(
+                    _CA_D16_JUMP_FMT, self._m_ca, jumps_off + j * _CA_D16_JUMP_SIZE
+                )
+                gidx_i = int(gidx)
+                if gidx_i >= self.total_res or gidx_i <= prev_gidx:
+                    raise ValueError(f"Corrupt or non-monotonic jump index table in {ca_path}")
+                prev_gidx = gidx_i
+                self._ca_jump_idx.append(gidx_i)
+                self._ca_jump_xyz.append((float(jx), float(jy), float(jz)))
 
         self.meta_by_id: dict[str, dict] = {}
         self.meta_list: list[dict] = []
@@ -547,8 +620,53 @@ class MmapGallery:
         res_off, L = self.records[sid]
         aa_bytes = self._m_aa[res_off : res_off + L]
         seq = "".join(_B62_ARR[b] if b < 20 else "A" for b in aa_bytes)
-        ca_raw = np.frombuffer(self._m_ca, dtype=np.float32, count=3 * L, offset=res_off * 12)
-        ca = ca_raw.reshape(3, L).T.copy()
+        if L == 0:
+            return seq, np.zeros((0, 3), dtype=np.float32)
+        if not self._ca_is_d16:
+            ca_raw = np.frombuffer(self._m_ca, dtype=np.float32, count=3 * L, offset=res_off * 12)
+            ca = ca_raw.reshape(3, L).T.copy()
+            return seq, ca
+        dom_id = self._dom_ids[sid]
+        anchor = np.frombuffer(
+            self._m_ca, dtype=np.float32, count=3, offset=self._ca_anchors_off + dom_id * 12
+        ).copy()
+        deltas = np.frombuffer(
+            self._m_ca, dtype=np.int16, count=3 * L, offset=self._ca_deltas_off + res_off * 6
+        ).reshape(3, L)
+        ca = np.empty((L, 3), dtype=np.float32)
+        ca[0] = anchor
+        if L == 1:
+            return seq, ca
+        scale = self._ca_scale
+        tail = deltas[:, 1:]
+        if not np.any(tail == -32768):
+            q0 = _ca_d16_quant_anchor(anchor, scale)[:, None]
+            q = q0 + np.cumsum(tail.astype(np.int64), axis=1)
+            ca[1:] = (q / scale).astype(np.float32).T
+            return seq, ca
+        qx = _ca_d16_quant_scalar(float(anchor[0]), scale)
+        qy = _ca_d16_quant_scalar(float(anchor[1]), scale)
+        qz = _ca_d16_quant_scalar(float(anchor[2]), scale)
+        dx, dy, dz = deltas[0], deltas[1], deltas[2]
+        for i in range(1, L):
+            vx, vy, vz = int(dx[i]), int(dy[i]), int(dz[i])
+            if vx == -32768 or vy == -32768 or vz == -32768:
+                gidx = res_off + i
+                pos = bisect.bisect_left(self._ca_jump_idx, gidx)
+                if pos >= len(self._ca_jump_idx) or self._ca_jump_idx[pos] != gidx:
+                    raise ValueError(f"Missing 0PCAD16 jump entry for global_res_idx={gidx}")
+                jx, jy, jz = self._ca_jump_xyz[pos]
+                ca[i] = (jx, jy, jz)
+                qx = _ca_d16_quant_scalar(jx, scale)
+                qy = _ca_d16_quant_scalar(jy, scale)
+                qz = _ca_d16_quant_scalar(jz, scale)
+                continue
+            qx += vx
+            qy += vy
+            qz += vz
+            ca[i, 0] = np.float32(qx / scale)
+            ca[i, 1] = np.float32(qy / scale)
+            ca[i, 2] = np.float32(qz / scale)
         return seq, ca
 
     def get_meta(self, sid: str) -> dict:
