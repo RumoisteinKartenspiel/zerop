@@ -805,9 +805,12 @@ function renderConformal(r) {
     `<b>Conformal FNR ≤ ${a}</b> (${Math.round((1 - Number(cp.alpha)) * 100)}% expected ${lvl} recall)`,
     cp.n_conformal != null ? `<b>${cp.n_conformal.toLocaleString()}</b>${r.searched != null ? ` of ${r.searched.toLocaleString()}` : ''} ${dbNoun(resultDbInfo(r))} pass the Stage-1 cutoff${cp.stage1_lambda != null ? ` λ = ${Number(cp.stage1_lambda).toFixed(3)}` : ''}` : null,
     cp.n_confident != null ? `<b>${cp.n_confident.toLocaleString()}</b> hit${cp.n_confident === 1 ? '' : 's'} with ${pLab} ≥ ${Number(cp.p_min).toFixed(2)}` : null,
-    cp.p_min != null ? 'Calibrated probabilities' : null,
+    cp.p_min != null ? 'Venn–Abers probabilities with [lo–hi%] bounds' : null,
+    '<a href="#how" class="cp-learn">How confidence works ↓</a>',
   ].filter(Boolean);
   badge.innerHTML = SHIELD + parts.map(x => `<span>${x}</span>`).join('<span class="sep">·</span>');
+  const learn = badge.querySelector('.cp-learn');
+  if (learn) learn.onclick = () => { $('#how').open = true; };
   badge.title = `Expected miss rate of true same-${lvl} relatives ≤ ${a} (held-out cFNR ${cp.heldout_cfnr}; ${cp.calibrated_on}${cp.transferred ? ' cutoff, transferred' : ''}). ${cp.reference}.`;
   let msg = '', warn = false;
   if (cp.selection === 'confident' && cp.n_confident > cp.n_shown) {
@@ -1519,7 +1522,11 @@ window.addEventListener('DOMContentLoaded', async () => {
   setupTips();
   setupKeys();
   $('#how-link').onclick = () => { $('#how').open = true; };
-  if (location.hash === '#how') $('#how').open = true;
+  const openHow = () => { $('#how').open = true; };
+  if ($('#cov-link')) $('#cov-link').onclick = openHow;
+  if ($('#privacy-link')) $('#privacy-link').onclick = openHow;
+  document.addEventListener('click', e => { if (e.target.closest('.open-privacy')) openHow(); });
+  if (['#how', '#db-coverage', '#privacy'].includes(location.hash)) $('#how').open = true;
   setupViewer();
   setupDownloads();
   renderExamples();
