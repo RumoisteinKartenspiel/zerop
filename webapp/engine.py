@@ -152,7 +152,7 @@ def _extract_chain_pdb_from_text(text: str, filename: str, chain: str | None) ->
     """Return a clean single-chain PDB string for 3Dmol rendering (renumbered 1..L)."""
     if S.is_cif_path(filename):
         import gemmi
-        st = gemmi.read_structure_from_string(text)
+        st = gemmi.read_structure_string(text)
         st.setup_entities()
         model = st[0]
         target_ch = None
