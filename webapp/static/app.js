@@ -38,28 +38,25 @@ const API_ORIGIN = (() => {
 })();
 const TOKEN_KEY = 'zerop_token:' + API_ORIGIN;
 
-// One-click examples. Gallery IDs were checked against the SCOPe40 / CATH S40 stores;
-// PDB / AlphaFold examples are fetched live from RCSB / AFDB.
+// One-click presets: real RCSB PDB / AlphaFold DB IDs, fetched live and searched immediately.
 const EXAMPLES = {
   search: [
-    { label: 'Ancestral Cas13an13', sub: 'microbial ribonuclease', src: 'afdb', value: 'A0A7C5SD50', tag: 'AFDB' },
-    { label: 'EsCas13d', sub: 'CRISPR RNA-guided RNase', src: 'pdb', value: '6E9E', tag: 'PDB' },
-    { label: 'Myoglobin', sub: 'all-α globin fold', src: 'gallery', value: 'd1mbaa_', db: 'scope40', tag: 'SCOPe' },
-    { label: 'Hemoglobin', sub: 'CATH globin fold', src: 'gallery', value: '1a00B00', db: 'cath_s40', tag: 'CATH' },
-    { label: 'TIM barrel', sub: 'triose-phosphate isomerase', src: 'gallery', value: 'd1w0ma_', db: 'scope40', tag: 'SCOPe' },
-    { label: 'GFP', sub: 'green fluorescent protein', src: 'pdb', value: '1EMA', tag: 'PDB' },
-    { label: 'Immunoglobulin', sub: 'human antibody constant domain', src: 'gallery', value: 'd1dn0b2', db: 'scope40', tag: 'SCOPe' },
+    { label: 'LbuCas13a', sub: 'CRISPR ribonuclease', value: '5XWY' },
+    { label: 'Cas13an13', sub: 'ancestral CRISPR ribonuclease (AlphaFold)', value: 'A0A7C5SD50' },
+    { label: 'EsCas13d', sub: 'CRISPR ribonuclease', value: '6E9E' },
+    { label: 'dCas9', sub: 'RNA-guided DNA endonuclease', value: '4OO8' },
+    { label: 'Myoglobin', sub: 'classic all-α globin fold', value: '1MBA' },
   ],
   align: [
-    { label: 'Cas13an13 vs EsCas13d', sub: 'AlphaFold vs PDB', a: { src: 'afdb', value: 'A0A7C5SD50' }, b: { src: 'pdb', value: '6E9E' }, tag: 'AF+PDB' },
-    { label: 'Myoglobin vs trematode globin', sub: 'two globin folds', a: { src: 'gallery', value: 'd1mbaa_' }, b: { src: 'gallery', value: 'd1h97a_' }, db: 'scope40', tag: 'SCOPe' },
-    { label: 'Two TIM barrels', sub: 'cross-species isomerases', a: { src: 'gallery', value: 'd1w0ma_' }, b: { src: 'gallery', value: 'd2vxna_' }, db: 'scope40', tag: 'SCOPe' },
-    { label: 'GFP vs coral fluoroprotein', sub: 'fluorescent β-barrels', a: { src: 'gallery', value: 'd2wura_' }, b: { src: 'gallery', value: 'd3neda_' }, db: 'scope40', tag: 'SCOPe' },
+    { label: 'LbuCas13a vs Cas13an13', sub: 'PDB vs AlphaFold', a: '5XWY', b: 'A0A7C5SD50' },
+    { label: 'Cas13an13 vs EsCas13d', sub: 'AlphaFold vs PDB', a: 'A0A7C5SD50', b: '6E9E' },
+    { label: 'Myoglobin vs hemoglobin α', sub: 'two globin folds', a: '1MBA', b: '4HHB:A' },
   ],
 };
 
 const state = {
   mode: 'search',
+  alpha: '0.10',
   slots: {},
   result: null,
   hits: [],
@@ -101,23 +98,23 @@ function hasDb(id) {
   return !!(state.info && (state.info.databases || []).some(d => d.id === id));
 }
 
-function parsePdbInput(value) {
-  const m = String(value || '').trim().match(/^([A-Za-z0-9]{4})(?:[:_]([A-Za-z0-9]{1,2}))?$/);
-  if (!m) return null;
-  return { id: m[1].toUpperCase(), chain: m[2] || '' };
-}
+// Unified ID box. Mirrors classify_structure_id() in webapp/engine.py:
+//   PDB:       5XWY, 5xwy, 6E9E:A, 6E9E_A, "6E9E A"
+//   AlphaFold: A0A7C5SD50, P02185, AF-A0A7C5SD50-F1, AF-A0A7C5SD50-F1-model_v4
+const PDB_RE = /^([0-9][A-Za-z0-9]{3})(?:(?:\s*[:_.]\s*|\s+)([A-Za-z0-9]{1,4}))?$/;
+const UNIPROT = '(?:[OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9](?:[A-Z][A-Z0-9]{2}[0-9]){1,2})';
+const AF_RE = new RegExp(`^(?:AF-)?(${UNIPROT})(?:-F(\\d+))?(?:-model_v\\d+)?(?:\\.(?:cif|pdb|bcif))?$`, 'i');
 
-function autocompleteDesc(it) {
-  const parts = [];
-  const add = v => {
-    if (v && !parts.some(x => x.toLowerCase() === String(v).toLowerCase())) parts.push(v);
-  };
-  if (it.protein && !/^CATH\s/.test(it.protein)) add(it.protein);
-  else add(it.cl);
-  add(it.family);
-  add(it.fold);
-  add(it.superfamily);
-  return parts.filter(Boolean).slice(0, 3).join(' · ') || it.protein || it.sid;
+function parseStructureId(value) {
+  const v = String(value || '').trim();
+  let m = v.match(PDB_RE);
+  if (m) return { kind: 'pdb', id: m[1].toUpperCase(), chain: m[2] || '', key: `pdb:${m[1].toUpperCase()}` };
+  m = v.match(AF_RE);
+  if (m) {
+    const frag = m[2] && m[2] !== '1' ? `-F${m[2]}` : '';
+    return { kind: 'afdb', id: m[1].toUpperCase(), chain: '', key: `afdb:${m[1].toUpperCase()}${frag}`, raw: frag ? `AF-${m[1].toUpperCase()}${frag}` : m[1].toUpperCase() };
+  }
+  return null;
 }
 
 function setDb(id) {
@@ -126,12 +123,23 @@ function setDb(id) {
   setMode(state.mode);
 }
 
+function setAlpha(a) {
+  const ok = (state.info && state.info.conformal && state.info.conformal.alphas) || [0.1, 0.2];
+  const v = ok.find(x => Math.abs(x - parseFloat(a)) < 1e-6);
+  if (v == null) return;
+  state.alpha = v.toFixed(2);
+  $$('#alpha-seg button').forEach(b => {
+    const on = b.dataset.alpha === state.alpha;
+    b.classList.toggle('on', on); b.setAttribute('aria-checked', on);
+  });
+}
+
 // ---------------------------------------------------------------- structure slots
 function makeSlot(id, title) {
   const el = $('#' + id);
   el.replaceChildren($('#slot-tpl').content.cloneNode(true));
   $('.slot-title', el).textContent = title;
-  const s = { el, src: 'file', file: null, chains: [], key: id, seq: 0 };
+  const s = { el, src: 'id', file: null, chains: [], chainsFor: null, loadedKey: null, key: id, seq: 0 };
   state.slots[id] = s;
   const note = (t, kind) => {
     const n = $('.slot-note', el);
@@ -141,18 +149,31 @@ function makeSlot(id, title) {
   };
   s.note = note;
 
+  const idIn = $('.struct-id', el);
+  s.idValue = () => idIn.value;
+
   s.setSrc = src => {
+    if (s.src === src) return;
     s.src = src;
     $$('.seg button', el).forEach(x => x.classList.toggle('on', x.dataset.src === src));
     $$('.src', el).forEach(x => x.hidden = !x.classList.contains('src-' + src));
-    $('.chain-row', el).hidden = src === 'gallery' || s.chains.length <= 1 || s.chainsFor !== src;
+    s.seq++; s.chains = []; s.chainsFor = null; s.loadedKey = null;
+    $('.chain-row', el).hidden = true;
     note('');
     refreshRun();
   };
+  // Switching tabs reloads whatever that tab already holds, so the Search button stays honest.
   $$('.seg button', el).forEach(b => b.onclick = () => {
+    if (s.src === b.dataset.src) return;
     s.setSrc(b.dataset.src);
-    const inp = $('.src-' + b.dataset.src + ' input', el);
-    if (inp && inp.type !== 'file') inp.focus();
+    if (b.dataset.src === 'id') {
+      idIn.focus();
+      const parsed = parseStructureId(idIn.value);
+      if (parsed) fetchId(parsed);
+    } else if (s.file) {
+      const fd = new FormData(); fd.append('file', s.file);
+      loadChains(s, fd, 'file', 'file:' + s.file.name);
+    }
   });
 
   const drop = $('.drop', el), fileIn = $('input[type=file]', el);
@@ -162,145 +183,115 @@ function makeSlot(id, title) {
     drop.classList.add('has');
     $('.drop-text', el).innerHTML = `<b>${esc(f.name)}</b> · ${(f.size / 1024).toFixed(0)} KB<br><small class="muted">click to replace</small>`;
     const fd = new FormData(); fd.append('file', f);
-    await loadChains(s, fd, 'file');
+    await loadChains(s, fd, 'file', 'file:' + f.name);
   };
   fileIn.onchange = () => setFile(fileIn.files[0]);
   drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
   drop.ondragleave = () => drop.classList.remove('over');
   drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); setFile(e.dataTransfer.files[0]); };
 
-  const pdbIn = $('.pdb-id', el);
-  let pdbTimer;
-  pdbIn.oninput = () => {
-    clearTimeout(pdbTimer); s.seq++; s.chains = []; $('.chain-row', el).hidden = true; refreshRun();
-    const v = pdbIn.value.trim();
-    const parsed = parsePdbInput(v);
-    if (!parsed) { note(v ? 'Use a 4-character PDB ID, optionally with :A or _A for a chain' : ''); return; }
-    pdbTimer = setTimeout(() => {
-      const fd = new FormData(); fd.append('pdb_id', parsed.id);
-      if (parsed.chain) fd.append('chain', parsed.chain);
-      loadChains(s, fd, 'pdb');
-    }, 300);
-  };
-
-  const afIn = $('.af-id', el);
-  let afTimer;
-  afIn.oninput = () => {
-    clearTimeout(afTimer); s.seq++; s.chains = []; $('.chain-row', el).hidden = true; refreshRun();
-    const v = afIn.value.trim();
-    if (v.length < 6) { note(v ? 'Enter a UniProt accession (e.g. P00533, A0A7C5SD50)' : ''); return; }
-    afTimer = setTimeout(() => { const fd = new FormData(); fd.append('af_id', v); loadChains(s, fd, 'afdb'); }, 400);
-  };
-
-  // Programmatic loaders used by example chips and share links. Resolve to true when the slot is ready.
-  s.loadId = async (src, value) => {
-    s.setSrc(src);
-    if (src === 'gallery') { $('.sid', el).value = value; note(''); refreshRun(); return slotReady(s); }
-    const inp = src === 'pdb' ? pdbIn : afIn;
-    clearTimeout(pdbTimer); clearTimeout(afTimer);
-    inp.value = value;
+  let idTimer;
+  const fetchId = parsed => {
     const fd = new FormData();
-    if (src === 'pdb') {
-      const parsed = parsePdbInput(value);
-      fd.append('pdb_id', parsed ? parsed.id : value);
-      if (parsed && parsed.chain) fd.append('chain', parsed.chain);
-    } else {
-      fd.append('af_id', value);
+    fd.append('structure_id', parsed.kind === 'pdb' ? parsed.id : (parsed.raw || parsed.id));
+    if (parsed.chain) fd.append('chain', parsed.chain);
+    return loadChains(s, fd, 'id', parsed.key, parsed);
+  };
+  idIn.oninput = () => {
+    clearTimeout(idTimer);
+    const parsed = parseStructureId(idIn.value);
+    if (parsed && parsed.key === s.loadedKey && s.chainsFor === 'id') {
+      // Same structure, maybe a different :chain suffix -> just switch chain locally.
+      if (parsed.chain) {
+        const hit = s.chains.find(c => c.id === parsed.chain) || s.chains.find(c => c.id.toLowerCase() === parsed.chain.toLowerCase());
+        if (hit) $('.chain', el).value = hit.id;
+      }
+      refreshRun();
+      return;
     }
-    await loadChains(s, fd, src);
+    s.seq++; s.chains = []; s.chainsFor = null; s.loadedKey = null; $('.chain-row', el).hidden = true; refreshRun();
+    const v = idIn.value.trim();
+    if (!parsed) {
+      note(v ? (v.length < 4 ? '' : 'Enter a 4-character PDB ID (5XWY, 6E9E:A) or a UniProt / AlphaFold accession (A0A7C5SD50, P02185)') : '');
+      return;
+    }
+    note(`${parsed.kind === 'pdb' ? 'PDB ID' : 'AlphaFold / UniProt'} ${parsed.id} detected`);
+    idTimer = setTimeout(() => fetchId(parsed), 350);
+  };
+  idIn.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    if (!$('#run').disabled) { run(); return; }
+    // Enter before the debounce fired: fetch now, then run.
+    const parsed = parseStructureId(idIn.value);
+    if (!parsed || state.busy) return;
+    clearTimeout(idTimer);
+    fetchId(parsed).then(() => { if (slotReady(s) && !$('#run').disabled) run(); });
+  });
+
+  // Programmatic loader used by presets and share links. Resolves to true when the slot is ready.
+  s.loadId = async value => {
+    s.setSrc('id');
+    clearTimeout(idTimer);
+    idIn.value = value;
+    const parsed = parseStructureId(value);
+    if (!parsed) { note('Not a PDB or AlphaFold ID: ' + value, true); return false; }
+    if (!(parsed.key === s.loadedKey && s.chainsFor === 'id')) await fetchId(parsed);
+    else if (parsed.chain) {
+      const hit = s.chains.find(c => c.id.toLowerCase() === parsed.chain.toLowerCase());
+      if (hit) $('.chain', el).value = hit.id;
+    }
     return slotReady(s);
   };
-
-  const sidIn = $('.sid', el), list = $('.ac-list', el);
-  let acTimer, acItems = [], acHl = -1;
-  const pick = it => {
-    sidIn.value = it.sid;
-    list.hidden = true;
-    note(`${it.sccs ? it.sccs + ' · ' : ''}${autocompleteDesc(it)} · ${it.L} residues`, 'ok');
-    refreshRun();
+  $('.chain', el).onchange = () => {
+    const c = s.chains.find(x => x.id === $('.chain', el).value);
+    if (c) note(`${s.chains.length} protein chains · chain ${c.id}: ${c.n} residues`, 'ok');
   };
-  sidIn.oninput = () => {
-    clearTimeout(acTimer); refreshRun(); note('');
-    const q = sidIn.value.trim();
-    if (q.length < 2) { list.hidden = true; return; }
-    acTimer = setTimeout(async () => {
-      const dbAtQuery = activeDb();
-      let items;
-      try {
-        items = await api('/api/domains?db=' + encodeURIComponent(dbAtQuery) + '&q=' + encodeURIComponent(q));
-      } catch (e) { note(e.message, true); return; }
-      if (sidIn.value.trim() !== q || activeDb() !== dbAtQuery) return;
-      acItems = items;
-      acHl = -1;
-      list.innerHTML = acItems.map((it, i) =>
-        `<li data-i="${i}"><span class="mono">${esc(it.sid)}</span><small>${esc(it.sccs ? it.sccs + ' · ' : '')}${esc(autocompleteDesc(it))} · ${esc(it.L)} aa</small></li>`
-      ).join('');
-      list.hidden = !acItems.length;
-      if (!acItems.length) note(`No ${activeDbInfo() ? activeDbInfo().label : 'gallery'} domains match "${q}"`);
-      $$('li', list).forEach(li => li.onmousedown = e => { e.preventDefault(); pick(acItems[+li.dataset.i]); });
-    }, 150);
-  };
-  sidIn.onkeydown = e => {
-    if (e.key === 'Enter' && list.hidden) { if (!$('#run').disabled) run(); return; }
-    if (list.hidden) return;
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault(); acHl = (acHl + (e.key === 'ArrowDown' ? 1 : -1) + acItems.length) % acItems.length;
-      $$('li', list).forEach((li, i) => li.classList.toggle('hl', i === acHl));
-    } else if (e.key === 'Enter' && acHl >= 0) { e.preventDefault(); pick(acItems[acHl]); }
-    else if (e.key === 'Escape') list.hidden = true;
-  };
-  sidIn.onblur = () => setTimeout(() => list.hidden = true, 100);
-  [pdbIn, afIn].forEach(inp => inp.addEventListener('keydown', e => {
-    if (e.key === 'Enter' && !$('#run').disabled) run();
-  }));
   return s;
 }
 
-async function loadChains(s, fd, src) {
+async function loadChains(s, fd, src, key, parsed) {
   const my = ++s.seq;
-  s.note(src === 'file' ? 'Reading chains...' : `Fetching from ${src === 'pdb' ? 'RCSB PDB' : 'AlphaFold DB'}...`);
-  s.chains = [];
+  const where = src === 'file' ? '' : parsed && parsed.kind === 'pdb' ? 'RCSB PDB' : 'AlphaFold DB';
+  s.note(src === 'file' ? 'Reading chains...' : `Fetching ${parsed ? parsed.id : ''} from ${where}...`);
+  s.chains = []; s.chainsFor = null; s.loadedKey = null;
   refreshRun();
   try {
     const r = await api('/api/chains', fd);
     if (my !== s.seq) return;
-    s.chains = r.chains; s.chainsFor = src;
+    s.chains = r.chains; s.chainsFor = src; s.loadedKey = key;
     const sel = $('.chain', s.el);
     sel.innerHTML = r.chains.map(c => `<option value="${esc(c.id)}">${esc(c.id)} · ${c.n} residues</option>`).join('');
     const selected = r.selected_chain && r.chains.some(c => c.id === r.selected_chain) ? r.selected_chain : (r.chains[0] && r.chains[0].id);
     if (selected) sel.value = selected;
     $('.chain-row', s.el).hidden = r.chains.length <= 1;
     const selectedMeta = r.chains.find(c => c.id === selected) || r.chains[0];
-    s.note(r.chains.length
-      ? `${r.chains.length} protein chain${r.chains.length > 1 ? 's' : ''} · chain ${selectedMeta.id}: ${selectedMeta.n} residues`
-      : 'No protein chain found', r.chains.length ? 'ok' : 'err');
+    const what = src === 'file' ? '' : `${r.label || (parsed ? parsed.id : '')} (${where}) · `;
+    const msg = r.chains.length
+      ? `${what}${r.chains.length} protein chain${r.chains.length > 1 ? 's' : ''} · chain ${selectedMeta.id}: ${selectedMeta.n} residues`
+      : 'No protein chain found';
+    s.note(msg, r.chains.length ? 'ok' : 'err');
   } catch (e) { if (my === s.seq) s.note(e.message, true); }
   refreshRun();
 }
 
 function slotReady(s) {
-  if (s.src === 'file') return !!s.file && s.chains.length > 0 && s.chainsFor === 'file';
-  if (s.src === 'pdb') return !!parsePdbInput($('.pdb-id', s.el).value) && s.chains.length > 0 && s.chainsFor === 'pdb';
-  if (s.src === 'afdb') return $('.af-id', s.el).value.trim().length >= 6 && s.chains.length > 0 && s.chainsFor === 'afdb';
-  return $('.sid', s.el).value.trim().length >= 4;
+  if (!s.chains.length || s.chainsFor !== s.src) return false;
+  if (s.src === 'file') return !!s.file;
+  const parsed = parseStructureId(s.idValue());
+  return !!parsed && parsed.key === s.loadedKey;
 }
 
 function appendSlot(fd, s, suffix) {
   const k = n => suffix ? `${n}_${suffix}` : n;
   let embeddedChain = '';
   if (s.src === 'file') fd.append(k('file'), s.file);
-  if (s.src === 'pdb') {
-    const raw = $('.pdb-id', s.el).value.trim();
-    const parsed = parsePdbInput(raw);
-    fd.append(k('pdb_id'), parsed ? parsed.id : raw);
+  else {
+    const parsed = parseStructureId(s.idValue());
+    fd.append(k('structure_id'), parsed ? (parsed.kind === 'pdb' ? parsed.id : (parsed.raw || parsed.id)) : s.idValue().trim());
     embeddedChain = parsed ? parsed.chain : '';
   }
-  if (s.src === 'afdb') fd.append(k('af_id'), $('.af-id', s.el).value.trim());
-  if (s.src === 'gallery') {
-    fd.append(k('sid'), $('.sid', s.el).value.trim());
-    if (suffix) fd.append(k('db'), activeDb());
-  }
-  if (s.src !== 'gallery') fd.append(k('chain'), $('.chain', s.el).value || embeddedChain || '');
+  fd.append(k('chain'), $('.chain', s.el).value || embeddedChain || '');
 }
 
 function refreshRun() {
@@ -316,6 +307,7 @@ function setMode(mode) {
   $$('.tab').forEach(t => { const on = t.dataset.mode === mode; t.classList.toggle('active', on); t.setAttribute('aria-selected', on); });
   $('#slot-b').hidden = mode !== 'align';
   $$('.opt-search').forEach(x => x.hidden = mode !== 'search');
+  $('#db-label').hidden = mode !== 'search';
   $('.slot-title', $('#slot-a')).textContent = mode === 'search' ? 'Query structure' : 'Structure A (reference)';
   const dbi = activeDbInfo();
   $('#run-label').textContent = mode === 'search' ? `Search ${dbi ? dbi.label.split(' ')[0] : 'database'}` : 'Align';
@@ -325,16 +317,15 @@ function setMode(mode) {
 
 // ---------------------------------------------------------------- examples
 function renderExamples() {
-  const list = (EXAMPLES[state.mode] || []).filter(ex => !ex.db || !state.info || hasDb(ex.db));
+  const list = EXAMPLES[state.mode] || [];
   $('#examples').hidden = !list.length;
+  const tagOf = v => { const p = parseStructureId(v); return p && p.kind === 'afdb' ? 'afdb' : 'pdb'; };
   $('#example-chips').innerHTML = list.map((ex, i) => {
-    const cls = ex.src ? ex.src : (ex.a.src === ex.b.src ? ex.a.src : 'mixed');
-    const id = ex.value || `${ex.a.value} / ${ex.b.value}`;
-    const action = ex.src === 'pdb' ? 'Fetch from RCSB PDB and search'
-      : ex.src === 'afdb' ? 'Fetch the AlphaFold DB model and search'
-      : state.mode === 'align' ? 'Load both structures and align' : 'Search with a gallery domain (instant)';
+    const id = ex.value || `${ex.a} / ${ex.b}`;
+    const cls = ex.value ? tagOf(ex.value) : (tagOf(ex.a) === tagOf(ex.b) ? tagOf(ex.a) : 'mixed');
+    const action = state.mode === 'align' ? 'Fetch both structures and align' : `Fetch from ${cls === 'afdb' ? 'AlphaFold DB' : 'RCSB PDB'} and search`;
     const tip = `${ex.label} · ${id} — ${action}`;
-    return `<button class="chip" data-i="${i}" title="${esc(tip)}"><span class="tag ${cls}">${esc(ex.tag)}</span><span class="chip-label">${esc(ex.label)}</span><small class="chip-sub">${esc(ex.sub || id)}</small></button>`;
+    return `<button type="button" class="chip" data-i="${i}" title="${esc(tip)}"><span class="tag ${cls}">${esc(id)}</span><span class="chip-label">${esc(ex.label)}</span><small class="chip-sub">${esc(ex.sub || '')}</small></button>`;
   }).join('');
   $$('#example-chips .chip').forEach(c => c.onclick = () => runExample(list[+c.dataset.i]));
   refreshRun();
@@ -342,16 +333,19 @@ function renderExamples() {
 
 async function runExample(ex) {
   if (state.busy) return;
-  if (ex.db) setDb(ex.db);
   const st = $('#status'); st.classList.remove('err');
   if (state.mode === 'align') {
-    const okA = await state.slots['slot-a'].loadId(ex.a.src, ex.a.value);
-    const okB = await state.slots['slot-b'].loadId(ex.b.src, ex.b.value);
-    if (okA && okB) run();
+    st.innerHTML = `<span class="spinner"></span>Fetching ${esc(ex.a)} and ${esc(ex.b)}...`;
+    const [okA, okB] = await Promise.all([
+      state.slots['slot-a'].loadId(ex.a),
+      state.slots['slot-b'].loadId(ex.b),
+    ]);
+    if (okA && okB) run(); else if (!st.classList.contains('err')) st.textContent = '';
     return;
   }
-  st.innerHTML = ex.src === 'gallery' ? '' : `<span class="spinner"></span>Fetching ${esc(ex.value)} from ${ex.src === 'pdb' ? 'RCSB PDB' : 'AlphaFold DB'}...`;
-  const ok = await state.slots['slot-a'].loadId(ex.src, ex.value);
+  const p = parseStructureId(ex.value);
+  st.innerHTML = `<span class="spinner"></span>Fetching ${esc(ex.value)} from ${p && p.kind === 'afdb' ? 'AlphaFold DB' : 'RCSB PDB'}...`;
+  const ok = await state.slots['slot-a'].loadId(ex.value);
   if (ok) run();
   else if (!st.classList.contains('err')) st.textContent = '';
 }
@@ -359,30 +353,27 @@ async function runExample(ex) {
 // ---------------------------------------------------------------- share links
 function shareParams() {
   const s = state.slots['slot-a'];
+  if (s.src !== 'id') return null;
+  const parsed = parseStructureId(s.idValue());
+  if (!parsed) return null;
   const p = new URLSearchParams();
   const keep = new URLSearchParams(location.search).get('api');
   if (keep) p.set('api', keep);
-  if (s.src === 'pdb') {
-    const parsed = parsePdbInput($('.pdb-id', s.el).value);
-    p.set('pdb', parsed ? parsed.id : $('.pdb-id', s.el).value.trim());
-  }
-  else if (s.src === 'afdb') p.set('af', $('.af-id', s.el).value.trim());
-  else if (s.src === 'gallery') p.set('sid', $('.sid', s.el).value.trim());
-  else return null;
-  if (s.src !== 'gallery' && s.chains.length > 1) p.set('chain', $('.chain', s.el).value);
+  p.set('id', parsed.kind === 'pdb' ? parsed.id : (parsed.raw || parsed.id));
+  if (s.chains.length > 1) p.set('chain', $('.chain', s.el).value);
   p.set('db', activeDb());
+  p.set('alpha', state.alpha);
   return p;
 }
 
 async function applyUrlQuery() {
   const p = new URLSearchParams(location.search);
-  const src = p.get('pdb') ? 'pdb' : p.get('af') ? 'afdb' : p.get('sid') ? 'gallery' : null;
-  if (!src) return;
-  const value = (p.get('pdb') || p.get('af') || p.get('sid') || '').trim().slice(0, 64);
-  if (!/^[A-Za-z0-9._:-]{2,64}$/.test(value)) return;
+  if (p.get('alpha')) setAlpha(p.get('alpha'));
+  const value = (p.get('id') || p.get('pdb') || p.get('af') || '').trim().slice(0, 40);
+  if (!value || !parseStructureId(value)) return;
   if (p.get('db')) setDb(p.get('db'));
   const s = state.slots['slot-a'];
-  const ok = await s.loadId(src, value);
+  const ok = await s.loadId(value);
   const chain = p.get('chain');
   if (chain) {
     const hit = s.chains.find(c => c.id === chain) || s.chains.find(c => c.id.toLowerCase() === chain.toLowerCase());
@@ -407,16 +398,17 @@ async function run() {
     if (state.mode === 'search') {
       appendSlot(fd, state.slots['slot-a']);
       fd.append('db', activeDb());
-      fd.append('top', $('#top').value);
+      fd.append('alpha', state.alpha);
       fd.append('mode', $('#score-mode').value);
-      fd.append('exclude_self', $('#exclude-self').checked);
       const r = await api('/api/search', fd);
       const rt = performance.now() - t0;
       showSearch(r, rt);
       const tm = r.timing_ms || {};
       const kern = tm.kernel != null ? tm.kernel : r.seconds * 1000;
       const parts = tm.kernel != null ? ` (Stage 1 ${fmtMs(tm.stage1)} ms · Stage 2 ${fmtMs(tm.stage2)} ms)` : '';
-      st.innerHTML = `Searched <b>${r.searched.toLocaleString()}</b> ${esc(r.db_label.split(' ')[0])} domains in <b>${fmtMs(kern)} ms</b>${parts}. ` +
+      const cp = r.conformal;
+      const s1 = cp && cp.n_conformal != null ? ` Stage 1 admitted <b>${cp.n_conformal.toLocaleString()}</b> domains at the conformal cutoff.` : '';
+      st.innerHTML = `Searched <b>${r.searched.toLocaleString()}</b> ${esc(r.db_label.split(' ')[0])} domains in <b>${fmtMs(kern)} ms</b>${parts}.${s1} ` +
         `<span class="muted">Server total ${fmtMs(tm.total)} ms · round trip ${fmtMs(rt)} ms.</span>`;
     } else {
       appendSlot(fd, state.slots['slot-a'], 'a');
@@ -451,13 +443,52 @@ const probCell = p => p == null ? '<span class="na">-</span>'
   : pbar(p, p >= 0.5 ? 'p-hi' : p >= 0.2 ? 'p-mid' : 'p-lo') + `${Math.round(p * 100)}%</span></span>`;
 const tmCell = tm => tm == null ? '<span class="na">-</span>' : pbar(tm, 'tm' + (tm >= 0.5 ? ' hi' : '')) + `${tm.toFixed(2)}</span></span>`;
 
+const SHIELD = '<svg class="shield" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.2l5.5 2v4.3c0 3.4-2.3 6-5.5 7.3C4.8 13.5 2.5 10.9 2.5 7.5V3.2z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M5.5 8.1l1.7 1.7 3.3-3.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+// Conformal guarantee badge + explanation of how the hit list was chosen.
+function renderConformal(r) {
+  const cp = r.conformal, wrap = $('#cp-wrap'), badge = $('#cp-badge'), note = $('#cp-note');
+  note.hidden = true; note.className = 'cp-note'; badge.classList.remove('warn');
+  if (!cp) {
+    const total = r.n_hits_total;
+    wrap.hidden = !total;
+    if (total) badge.innerHTML = `${SHIELD}<span>Showing top <b>${r.hits.length}</b> of <b>${total.toLocaleString()}</b> hits returned by ${esc(r.db_label)}</span>`;
+    return;
+  }
+  wrap.hidden = false;
+  const a = Number(cp.alpha).toFixed(2), lvl = cp.level === 'Topology' ? 'topology' : 'fold';
+  const pLab = cp.level === 'Topology' ? 'P(Topology)' : 'P(Fold)';
+  const parts = [
+    `<b>Conformal recall control (α = ${a})</b>`,
+    cp.n_conformal != null ? `<b>${cp.n_conformal.toLocaleString()}</b> of ${r.searched.toLocaleString()} domains pass the Stage-1 cutoff λ = ${Number(cp.stage1_lambda).toFixed(3)}` : null,
+    cp.n_confident != null ? `<b>${cp.n_confident.toLocaleString()}</b> hit${cp.n_confident === 1 ? '' : 's'} with ${pLab} ≥ ${Number(cp.p_min).toFixed(2)}` : null,
+    cp.p_min != null ? 'Calibrated Venn–Abers probabilities' : null,
+  ].filter(Boolean);
+  badge.innerHTML = SHIELD + parts.map(x => `<span>${x}</span>`).join('<span class="sep">·</span>');
+  badge.title = `Expected miss rate of true same-${lvl} relatives ≤ ${a} (held-out cFNR ${cp.heldout_cfnr}; ${cp.calibrated_on}${cp.transferred ? ' cutoff, transferred' : ''}). ${cp.reference}.`;
+  let msg = '', warn = false;
+  if (cp.selection === 'confident' && cp.n_confident > cp.n_shown) {
+    msg = `Showing top ${cp.n_shown} of ${cp.n_confident.toLocaleString()} conformal hits with ${pLab} ≥ ${Number(cp.p_min).toFixed(2)}.`;
+  } else if (cp.selection === 'conformal_top') {
+    msg = `No high-confidence hits (${pLab} ≥ ${Number(cp.p_min).toFixed(2)}); showing the top ${cp.n_shown} conformal candidates.`; warn = true;
+  } else if (cp.selection === 'uncalibrated') {
+    msg = `Calibrated probabilities need 3D rescoring; showing the top ${cp.n_shown} conformal candidates by 0p score.`; warn = true;
+  } else if (cp.selection === 'nearest') {
+    msg = `No domain passed the conformal cutoff; showing the ${cp.n_shown} nearest Stage-1 candidates (not covered by the recall guarantee).`; warn = true;
+  }
+  if (cp.transferred) msg += (msg ? ' ' : '') + `The Stage-1 cutoff was calibrated on ${cp.calibrated_on} and transferred to this database.`;
+  if (msg) { note.textContent = msg; note.hidden = false; if (!warn) note.classList.add('info'); }
+  if (warn) badge.classList.add('warn');
+}
+
 function showSearch(r, rt) {
   state.result = r; state.searchDbKind = r.db_kind; state.hits = r.hits; state.query = r.query;
   $('#results').hidden = false; $('#results').classList.remove('single');
   const cath = r.db_kind === 'cath';
-  $('#hits-title').textContent = `${r.hits.length} hits for ${r.query.label} (${r.query.L} aa)`;
-  $('#hits-sub').textContent = `${r.db_label} · ${r.searched.toLocaleString()} domains · Stage-1 shortlist top ${r.stage1_topk} · ${r.mode === '3d' ? '3D-rescored' : '1D SW'}` +
+  $('#hits-title').textContent = `${r.hits.length} hit${r.hits.length === 1 ? '' : 's'} for ${r.query.label} (${r.query.L} aa)`;
+  $('#hits-sub').textContent = `${r.db_label} · ${r.searched.toLocaleString()} domains · ${r.mode === '3d' ? '3D-rescored' : '1D SW'}` +
     (r.scoring_profile && r.scoring_profile.sva_applied ? ' · calibrated' : '');
+  renderConformal(r);
   const tm = r.timing_ms || {};
   const kern = tm.kernel != null ? tm.kernel : r.seconds * 1000;
   const lat = $('#latency');
@@ -473,7 +504,7 @@ function showSearch(r, rt) {
   if (r.hits.length) selectHit(r.hits[0]);
   else {
     $('#detail-title').textContent = 'No hits';
-    $('#detail-desc').textContent = 'No database domain passed the Stage-2 alignment.';
+    $('#detail-desc').textContent = 'No database domain passed the conformal cutoff and Stage-2 alignment.';
     $('#metrics').innerHTML = ''; $('#aln').innerHTML = ''; $('#aln-overview').innerHTML = '';
   }
 }
@@ -490,7 +521,7 @@ function renderHits() {
     const species = (h.species || '').replace(/\s*\[TaxId.*\]/, '');
     const prot = h.protein && h.protein !== h.sid ? h.protein : '';
     return `<tr data-sid="${esc(h.sid)}" class="${state.sel && state.sel.sid === h.sid ? 'sel' : ''}">
-      <td class="num muted">${h.rank}</td>
+      <td class="num muted">${h.rank}${h.conformal_pass === false ? '<span class="cp-out" title="Below the conformal Stage-1 cutoff">†</span>' : ''}</td>
       <td class="dom"><span class="mono">${esc(h.sid)}</span>${prot ? `<small class="prot" title="${esc(prot)}">${esc(prot)}</small>` : ''}${species ? `<small title="${esc(species)}">${esc(species)}</small>` : ''}</td>
       <td class="cls col-cls">${clsHtml}</td>
       <td class="col-p1">${probCell(h.p_fold)}</td>
@@ -687,8 +718,8 @@ const safe = s => String(s).replace(/[^A-Za-z0-9._-]+/g, '_');
 function hitExportRows() {
   const isCath = state.searchDbKind === 'cath';
   const head = isCath
-    ? ['rank', 'sid', 'cath_code', 'class', 'architecture', 'topology', 'homology', 'protein', 'species', 'length', 'score', 'p_topology', 'p_homology', 'p_s35', 'tm_query', 'tm_hit', 'lddt', 'approx_tm', 'rmsd', 'identity', 'aligned']
-    : ['rank', 'sid', 'sccs', 'class', 'fold', 'superfamily', 'family', 'protein', 'species', 'length', 'score', 'p_fold', 'p_sfam', 'tm_query', 'tm_hit', 'lddt', 'approx_tm', 'rmsd', 'identity', 'aligned'];
+    ? ['rank', 'sid', 'cath_code', 'class', 'architecture', 'topology', 'homology', 'protein', 'species', 'length', 'score', 'p_topology', 'p_homology', 'p_s35', 'tm_query', 'tm_hit', 'lddt', 'approx_tm', 'rmsd', 'identity', 'aligned', 'stage1_cos', 'conformal_pass']
+    : ['rank', 'sid', 'sccs', 'class', 'fold', 'superfamily', 'family', 'protein', 'species', 'length', 'score', 'p_fold', 'p_sfam', 'tm_query', 'tm_hit', 'lddt', 'approx_tm', 'rmsd', 'identity', 'aligned', 'stage1_cos', 'conformal_pass'];
   const rows = state.hits.map(h => {
     const commonTail = [
       h.superposition ? h.superposition.tm_query.toFixed(4) : '',
@@ -696,6 +727,7 @@ function hitExportRows() {
       h.lddt, h.approx_tm,
       h.superposition ? h.superposition.rmsd.toFixed(3) : '',
       h.identity, h.aligned,
+      h.stage1_cos ?? '', h.conformal_pass ?? '',
     ];
     if (isCath) {
       const parts = (h.sccs || '').split('.').filter(Boolean);
@@ -730,7 +762,8 @@ function setupDownloads() {
     const r = state.result || {};
     const payload = {
       query: { id: q.id, kind: q.kind, label: q.label, chain: q.chain, length: q.L, sequence: q.seq },
-      database: { id: r.db, label: r.db_label, kind: r.db_kind, searched: r.searched, stage1_topk: r.stage1_topk },
+      database: { id: r.db, label: r.db_label, kind: r.db_kind, searched: r.searched },
+      conformal: r.conformal || null,
       mode: r.mode,
       scoring_profile: r.scoring_profile,
       timing_ms: r.timing_ms,
@@ -793,6 +826,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   $$('.tab').forEach(t => t.onclick = () => setMode(t.dataset.mode));
   $('#db-select').onchange = () => setMode(state.mode);
   $('#run').onclick = run;
+  $$('#alpha-seg button').forEach(b => b.onclick = () => setAlpha(b.dataset.alpha));
   $('#filter').oninput = renderHits;
   $('#how-link').onclick = () => { $('#how').open = true; };
   if (location.hash === '#how') $('#how').open = true;
@@ -809,7 +843,7 @@ window.addEventListener('DOMContentLoaded', async () => {
 
   try {
     state.info = await api('/api/info');
-    $('#token-box').hidden = !state.info.auth;
+    document.body.classList.toggle('auth-required', !!state.info.auth);
     const dbs = state.info.databases || [];
     $('#db-select').innerHTML = dbs.map(d =>
       `<option value="${esc(d.id)}"${d.id === state.info.default_db ? ' selected' : ''}>${esc(d.label)}</option>`
@@ -823,7 +857,7 @@ window.addEventListener('DOMContentLoaded', async () => {
       $('#stat-domains').textContent = total >= 1000 ? `${(total / 1000).toFixed(total >= 10000 ? 0 : 1)}k` : String(total);
       $('#stat-domains').nextElementSibling.textContent = `${dbs.map(d => d.label.split(' ')[0]).join(' + ')} domains`;
     }
-    const dbSummary = dbs.map(d => `${d.label}: ${d.n_domains.toLocaleString()}`).join(' · ');
+    const dbSummary = dbs.map(d => `${d.label}: ${(d.n_domains || 0).toLocaleString()}`).join(' · ');
     $('#assets-line').textContent = `Engine: ${state.info.engine} · ${state.info.threads} threads · ${dbSummary} · Rate limit: ${state.info.rate_limit_rpm} req/min/IP`;
     setMode('search');
     if (!state.info.auth || token) applyUrlQuery();

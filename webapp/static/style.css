@@ -48,7 +48,11 @@ svg { flex: none; }
 .pill:hover { border-color: var(--ink2); color: var(--ink); }
 .pill-accent { background: var(--orange); border-color: var(--orange); color: #fff; }
 .pill-accent:hover { background: var(--orange-ink); border-color: var(--orange-ink); color: #fff; }
-.token { display: flex; gap: 6px; align-items: center; }
+/* The optional access-key box never renders unless the server reports auth = true (no flash on load). */
+.token { display: none !important; gap: 6px; align-items: center; }
+body.auth-required .token { display: flex !important; }
+.pill .ext { font-size: 11px; opacity: .85; margin-left: -2px; }
+.pill-accent { box-shadow: 0 0 0 3px var(--orange-soft); font-weight: 600; }
 .token label { color: var(--muted); font-size: 12px; }
 .token input { width: 150px; padding: 4px 10px; border-radius: 999px; }
 
@@ -62,6 +66,8 @@ main { max-width: 1480px; margin: 0 auto; padding: 8px 24px 40px; }
 .hero h1 em { font-style: normal; color: var(--orange); }
 .lede { margin: 10px 0 0; color: var(--ink2); font-size: 15px; max-width: 680px; }
 .lede b { color: var(--ink); font-weight: 600; }
+.cite { margin: 8px 0 0; font-size: 13.5px; color: var(--ink2); }
+.cite a { font-weight: 600; }
 .stats { display: flex; gap: 0; list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--card); overflow: hidden; }
 .stats li { padding: 10px 16px; border-left: 1px solid var(--line2); min-width: 92px; }
 .stats li:first-child { border-left: 0; }
@@ -292,3 +298,18 @@ tbody tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--orange); }
 @media (min-width: 1181px) and (max-width: 1700px) {
   .results:not(.single) .col-id, .results:not(.single) .col-lddt { display: none; }
 }
+
+/* ---------------------------------------------------------------- conformal recall control */
+.recall { display: flex; gap: 8px; align-items: center; }
+.recall > span { color: var(--ink2); }
+.recall .seg button { font-variant-numeric: tabular-nums; }
+.cp-wrap { padding: 10px 16px 8px; border-bottom: 1px solid var(--line2); }
+.cp-badge { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; padding: 7px 12px; border-radius: 10px;
+  background: var(--teal-soft); border: 1px solid #c4e6d8; color: var(--teal-ink); font-size: 12.5px; }
+.cp-badge b { color: var(--ink); font-weight: 600; }
+.cp-badge .shield { width: 14px; height: 14px; flex: none; }
+.cp-badge .sep { color: #9cc9b8; }
+.cp-badge.warn { background: #fff6e8; border-color: #f2d5a6; color: var(--warn); }
+.cp-note { margin: 7px 2px 0; font-size: 12.5px; color: var(--warn); }
+.cp-note.info { color: var(--ink2); }
+td .cp-out { display: inline-block; margin-left: 4px; font-size: 10.5px; color: var(--warn); }

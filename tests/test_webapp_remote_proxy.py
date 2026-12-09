@@ -207,6 +207,7 @@ def test_remote_search_is_forwarded(client, upstream):
     body = call["body"]
     assert body["db"] == "upstream_db"
     assert body["top"] == 200 and body["topk"] == 200          # same clamping as local search
+    assert body["alpha"] == pytest.approx(0.10)                # conformal risk level (default)
     assert body["mode"] == "3d" and body["exclude"] is None
     assert "ATOM" in body["query"]["pdb"] and body["query"]["name"] == "query"
     # Response presented under the local id/label so /api/structure/{db}/... routes back here
@@ -308,6 +309,93 @@ def test_full_size_local_dbs_with_remote_entry(upstream, monkeypatch):
         r = c.post("/api/search", files=_upload(PDBS[0]), data=dict(db=spec["id"], top="10"))
         assert r.status_code == 200, r.text
         res = r.json()
-        assert res["db"] == spec["id"] and len(res["hits"]) == 10 and res["mode"] == "3d"
+        assert res["db"] == spec["id"] and 0 < len(res["hits"]) <= 10 and res["mode"] == "3d"
+        assert res["conformal"]["n_conformal"] > 0
     r = c.post("/api/search", files=_upload(PDBS[0]), data=dict(db="remote_db"))
     assert r.status_code == 200 and r.json()["db"] == "remote_db"
+
+
+# --------------------------------------------------------------------------- conformal recall control + unified IDs
+def test_remote_search_forwards_alpha_and_caps_rows(client, upstream):
+    r = client.post("/api/search", files=_upload(PDBS[0]), data=dict(db="remote_db", alpha="0.20"))
+    assert r.status_code == 200, r.text
+    assert upstream.calls[-1]["body"]["alpha"] == pytest.approx(0.20)
+    assert upstream.calls[-1]["body"]["top"] == 200             # default safety cap, not a hit count
+    r = client.post("/api/search", files=_upload(PDBS[0]), data=dict(db="remote_db", alpha="0.5"))
+    assert r.status_code == 400 and "alpha" in r.json()["detail"]
+
+
+def test_local_search_is_conformal(client):
+    from webapp.engine import CONFORMAL_STAGE1_LAMBDA, DISPLAY_CAP
+
+    for alpha in ("0.10", "0.20"):
+        r = client.post("/api/search", files=_upload(PDBS[0]), data=dict(db="mini", alpha=alpha))
+        assert r.status_code == 200, r.text
+        res = r.json()
+        cp = res["conformal"]
+        lam = CONFORMAL_STAGE1_LAMBDA["scope"]["Fold"][float(alpha)]
+        assert cp["alpha"] == pytest.approx(float(alpha)) and cp["stage1_lambda"] == pytest.approx(lam, abs=1e-4)
+        assert cp["level"] == "Fold" and cp["calibrated_on"] == "SCOPe40" and not cp["transferred"]
+        assert cp["selection"] in ("confident", "conformal_top", "uncalibrated", "nearest")
+        assert 0 < cp["n_shown"] == len(res["hits"]) <= DISPLAY_CAP
+        assert cp["n_conformal"] <= cp["n_stage1"] <= len(PDBS)
+        assert res["hits"][0]["sid"] == PDBS[0].stem and res["hits"][0]["conformal_pass"]
+        assert res["hits"][0]["stage1_cos"] > 0.99
+        scores = [h["score"] for h in res["hits"]]
+        assert scores == sorted(scores, reverse=True)
+        if cp["selection"] == "confident":
+            assert cp["n_confident"] >= len(res["hits"]) and all(h["p_fold"] >= 0.5 for h in res["hits"])
+    r = client.post("/api/search", files=_upload(PDBS[0]), data=dict(db="mini", alpha="0.05"))
+    assert r.status_code == 400
+    info = client.get("/api/info").json()
+    assert info["conformal"]["default_alpha"] == pytest.approx(0.10)
+    mini = next(d for d in info["databases"] if d["id"] == "mini")
+    assert set(mini["conformal"]) == {"0.10", "0.20"}
+
+
+def test_classify_structure_id():
+    from webapp.engine import classify_structure_id
+
+    assert classify_structure_id("5XWY") == ("pdb", "5xwy", None)
+    assert classify_structure_id(" 5xwy ") == ("pdb", "5xwy", None)
+    assert classify_structure_id("6E9E:A") == ("pdb", "6e9e", "A")
+    assert classify_structure_id("6E9E_B") == ("pdb", "6e9e", "B")
+    assert classify_structure_id("4OO8 D") == ("pdb", "4oo8", "D")
+    for raw in ("A0A7C5SD50", "a0a7c5sd50", "AF-A0A7C5SD50-F1", "AF-A0A7C5SD50-F1-model_v4"):
+        assert classify_structure_id(raw) == ("afdb", "A0A7C5SD50", None)
+    assert classify_structure_id("P02185") == ("afdb", "P02185", None)
+    for bad in ("", "abc", "5XW", "hello world", "d1mbaa_", "12345678901"):
+        with pytest.raises(ValueError):
+            classify_structure_id(bad)
+
+
+def test_unified_structure_id_field(client, monkeypatch):
+    """structure_id auto-detects PDB vs AlphaFold and works for /api/chains, /api/search, /api/align."""
+    from webapp.engine import FastZeroPEngine
+
+    seen = []
+
+    def fake_pdb(pdb_id):
+        seen.append(("pdb", pdb_id))
+        return PDBS[0].read_text(), f"{pdb_id}.pdb"
+
+    def fake_af(af_id):
+        seen.append(("afdb", af_id))
+        return PDBS[1].read_text(), "AF-P02185.pdb", "P02185"
+
+    monkeypatch.setattr(FastZeroPEngine, "fetch_pdb", staticmethod(fake_pdb))
+    monkeypatch.setattr(FastZeroPEngine, "fetch_alphafold", staticmethod(fake_af))
+    r = client.post("/api/chains", data=dict(structure_id="5XWY"))
+    assert r.status_code == 200, r.text
+    assert r.json()["kind"] == "pdb" and r.json()["label"] == "5XWY" and r.json()["selected_chain"]
+    r = client.post("/api/chains", data=dict(structure_id="AF-P02185-F1-model_v4"))
+    assert r.status_code == 200 and r.json()["kind"] == "afdb" and r.json()["label"] == "AF-P02185"
+    assert seen == [("pdb", "5xwy"), ("afdb", "AF-P02185-F1-model_v4")]
+    r = client.post("/api/search", data=dict(structure_id="5xwy", db="mini"))
+    assert r.status_code == 200, r.text
+    assert r.json()["query"]["label"] == "5XWY" and r.json()["hits"]
+    r = client.post("/api/align", data=dict(structure_id_a="5XWY", structure_id_b="P02185"))
+    assert r.status_code == 200, r.text
+    assert r.json()["query"]["label"] == "5XWY" and r.json()["target"]["label"] == "AF-P02185"
+    r = client.post("/api/search", data=dict(structure_id="not an id", db="mini"))
+    assert r.status_code == 400 and "PDB ID" in r.json()["detail"]

@@ -43,7 +43,91 @@ _DB_HDR_SIZE = struct.calcsize(_DB_HDR_FMT)  # 64 bytes
 _DOM_REC_FMT = "<QIHHIIII"
 _DOM_REC_SIZE = struct.calcsize(_DOM_REC_FMT)  # 32 bytes
 
-_AFDB_RE = re.compile(r"^(?:AF-)?([A-Z0-9]{6,10})(?:-F\d+)?$", re.I)
+# --------------------------------------------------------------------------- structure IDs
+# One text box accepts either an RCSB PDB ID or an AlphaFold DB / UniProt accession:
+#   5XWY, 5xwy, 6E9E:A, 6E9E_A, "6E9E A"                    -> RCSB PDB (optional chain)
+#   A0A7C5SD50, P02185, AF-A0A7C5SD50-F1, AF-P02185-F1-model_v4 -> AlphaFold DB
+_PDB_ID_RE = re.compile(r"^([0-9][A-Za-z0-9]{3})(?:(?:\s*[:_.]\s*|\s+)([A-Za-z0-9]{1,4}))?$")
+# Official UniProtKB accession pattern (https://www.uniprot.org/help/accession_numbers)
+_UNIPROT = r"(?:[OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9](?:[A-Z][A-Z0-9]{2}[0-9]){1,2})"
+_AFDB_RE = re.compile(
+    rf"^(?:AF-)?({_UNIPROT})(?:-F(\d+))?(?:-model_v\d+)?(?:\.(?:cif|pdb|bcif))?$", re.I
+)
+
+
+def classify_structure_id(raw: str) -> tuple[str, str, str | None]:
+    """Classify a unified structure ID as ("pdb", id, chain) or ("afdb", accession, None).
+
+    PDB IDs are returned lower-case; UniProt accessions upper-case. Raises ValueError for
+    anything that is neither, with a message suitable for end users.
+    """
+    value = (raw or "").strip()
+    m = _PDB_ID_RE.fullmatch(value)
+    if m:
+        return "pdb", m.group(1).lower(), (m.group(2) or None)
+    m = _AFDB_RE.fullmatch(value)
+    if m:
+        return "afdb", m.group(1).upper(), None
+    raise ValueError(
+        "Enter a 4-character PDB ID (e.g. 5XWY or 6E9E:A) or a UniProt / AlphaFold accession "
+        "(e.g. A0A7C5SD50, P02185, or AF-P02185-F1)"
+    )
+
+
+# --------------------------------------------------------------------------- conformal recall control
+# Stage-1 conformal risk control (CRC) cutoffs on the whole-chain 512D cosine C1, copied verbatim
+# from the audited paper receipt (Boger & Doudna, bioRxiv 2026, Supplementary Table S4c(i);
+# receipt_m20_sva_conformal.json -> conformal.stage1_invariant_carried_over). Each value is the
+# mean lambda over 20 fold-disjoint calibration splits (all 20/20 certified) for the primary
+# unclipped C1 procedure (fold-cluster loss units, k_min = 0, k_max = gallery size). C1 does not
+# depend on the Stage-2 score offset, so these cutoffs hold for every Stage-2 scoring profile.
+#
+# Keys are the inclusive hierarchy level the miss-rate bound applies to. On CATH S40, "Fold" is
+# the Topology (C.A.T) level and "Superfamily" is the Homologous superfamily (C.A.T.H) level.
+# The app filters with the Fold/Topology cutoff: it is the lowest (most inclusive) cutoff, so
+# the admitted set contains the Superfamily/Homology set and both recall bounds hold.
+CONFORMAL_STAGE1_LAMBDA: dict[str, dict[str, dict[float, float]]] = {
+    "scope": {
+        # SCOPe40, 11,210 candidates/query exhaustive
+        "Fold": {0.10: 0.6401634126901626, 0.20: 0.7000319093465805, 0.30: 0.7352056980133057},
+        "Superfamily": {0.10: 0.6563163995742798, 0.20: 0.7155617833137512},
+    },
+    "cath": {
+        # CATH S40, 30,743 candidates/query exhaustive
+        "Fold": {0.10: 0.6362089455127716, 0.20: 0.6949763745069504, 0.30: 0.7319981962442398},
+        "Superfamily": {0.10: 0.6961553782224655, 0.20: 0.7480547726154327},
+    },
+}
+# Mean fold-cluster miss rate (cFNR) observed on held-out clusters at each cutoff (S4c(i)).
+CONFORMAL_STAGE1_CFNR = {
+    "scope": {0.10: 0.0970, 0.20: 0.1933, 0.30: 0.2938},
+    "cath": {0.10: 0.1038, 0.20: 0.2105, 0.30: 0.3092},
+}
+CONFORMAL_ALPHAS: tuple[float, ...] = (0.10, 0.20)   # operating points offered in the web UI
+DEFAULT_ALPHA = 0.10
+P_CONFIDENT = 0.50        # calibrated P(Fold) / P(Topology) needed to count as a high-confidence hit
+DISPLAY_CAP = 200         # never send more than this many hits to the browser
+FALLBACK_SHOW = 50        # rows shown when no hit reaches P_CONFIDENT (or calibration is unavailable)
+STAGE1_MIN_K = FALLBACK_SHOW  # always score the nearest Stage-1 neighbours so the table is never blank
+
+
+def conformal_operating_point(kind: str, alpha: float) -> dict:
+    """Return the Stage-1 cutoff for a gallery kind and risk level (galleries other than
+    SCOPe/CATH reuse the SCOPe40 cutoff, which is reported as transferred)."""
+    a = min(CONFORMAL_ALPHAS, key=lambda x: abs(x - float(alpha)))
+    if abs(a - float(alpha)) > 1e-6:
+        raise ValueError(f"alpha must be one of {', '.join(f'{x:.2f}' for x in CONFORMAL_ALPHAS)}")
+    table = "cath" if kind == "cath" else "scope"
+    return dict(
+        alpha=a,
+        recall_target=round(1.0 - a, 2),
+        stage1_lambda=CONFORMAL_STAGE1_LAMBDA[table]["Fold"][a],
+        level="Topology" if table == "cath" else "Fold",
+        calibrated_on="CATH S40" if table == "cath" else "SCOPe40",
+        transferred=kind not in ("scope", "cath"),
+        heldout_cfnr=CONFORMAL_STAGE1_CFNR[table][a],
+        reference="Boger & Doudna, bioRxiv 2026, Supplementary Table S4c",
+    )
 
 
 @dataclass
@@ -506,7 +590,7 @@ class RemoteDatabase:
     The upstream must implement three endpoints (bearer-token auth):
 
     * ``POST {remote_url}/api/search`` with JSON
-      ``{"db", "query": {"name", "pdb"}, "top", "topk", "mode", "exclude"}``,
+      ``{"db", "query": {"name", "pdb"}, "top", "topk", "alpha", "mode", "exclude"}``,
       returning the same JSON object as :meth:`FastZeroPEngine.search`.
     * ``GET {remote_url}/api/structure/{db}/{sid}`` returning PDB text.
     * ``GET {remote_url}/api/domains?db=&q=&limit=`` returning a list of
@@ -587,12 +671,16 @@ class RemoteDatabase:
         except ValueError:
             raise RemoteError(502, f"{self.label} backend returned invalid JSON")
 
-    def search(self, qchain: ChainInput, top: int, topk: int, exclude: str | None, mode: str) -> dict:
+    def search(self, qchain: ChainInput, top: int, topk: int, exclude: str | None, mode: str,
+               alpha: float = DEFAULT_ALPHA) -> dict:
+        # ``alpha`` asks the backend for conformal recall control at that risk level; ``top`` stays
+        # as a hard cap on returned rows and ``topk`` as a Stage-1 hint for older backends.
         body = dict(
             db=self.remote_db,
             query=dict(name=qchain.name, pdb=qchain.pdb),
             top=int(top),
             topk=int(topk),
+            alpha=float(alpha),
             mode=mode,
             exclude=exclude,
         )
@@ -606,6 +694,11 @@ class RemoteDatabase:
             raise RemoteError(502, f"{self.label} backend returned an unexpected response")
         # Present the result under this server's database id/label (frontend uses db for /api/structure)
         res.update(db=self.id, db_label=self.label, db_kind=self.kind, backend="remote")
+        if len(res["hits"]) > DISPLAY_CAP:   # browser safety cap; report the full count
+            res["n_hits_total"] = len(res["hits"])
+            res["hits"] = res["hits"][:DISPLAY_CAP]
+        if not isinstance(res.get("conformal"), dict):
+            res.pop("conformal", None)
         q = res.get("query")
         if not isinstance(q, dict):
             q = {}
@@ -684,53 +777,87 @@ class FastZeroPEngine:
         return self.remotes.get(db_id) if db_id else None
 
     @staticmethod
-    def fetch_pdb(pdb_id: str) -> tuple[str, str]:
-        pdb_id = pdb_id.strip().lower()
-        if not (len(pdb_id) == 4 and pdb_id.isalnum()):
-            raise ValueError("PDB ID must be 4 alphanumeric characters (e.g. 1ubq)")
-        url = f"https://files.rcsb.org/download/{pdb_id}.cif"
+    def _download(url: str, timeout: float = 20) -> bytes:
         req = urllib.request.Request(url, headers={"User-Agent": "zerop-web/2"})
-        with urllib.request.urlopen(req, timeout=20) as r:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
             data = r.read(20_000_001)
         if len(data) > 20_000_000:
             raise ValueError("structure file is larger than 20 MB")
-        return data.decode("utf-8", "replace"), f"{pdb_id}.cif"
+        return data
+
+    @staticmethod
+    def fetch_pdb(pdb_id: str) -> tuple[str, str]:
+        """Download an RCSB entry as mmCIF, falling back to legacy PDB format."""
+        pdb_id = pdb_id.strip().lower()
+        if not (len(pdb_id) == 4 and pdb_id.isalnum()):
+            raise ValueError("PDB ID must be 4 alphanumeric characters (e.g. 5XWY)")
+        first_err: Exception | None = None
+        for ext in ("cif", "pdb"):
+            try:
+                data = FastZeroPEngine._download(f"https://files.rcsb.org/download/{pdb_id}.{ext}")
+            except ValueError:
+                raise
+            except Exception as e:
+                first_err = first_err or e
+                continue
+            text = data.decode("utf-8", "replace")
+            if "_atom_site." in text or "ATOM  " in text:
+                return text, f"{pdb_id}.{ext}"
+        raise first_err or ValueError(f"no coordinates found for {pdb_id.upper()}")
 
     @staticmethod
     def fetch_alphafold(af_id: str) -> tuple[str, str, str]:
-        m = _AFDB_RE.match(af_id.strip())
+        """Download an AlphaFold DB model by UniProt accession (``AF-...-F1`` wrappers accepted)."""
+        m = _AFDB_RE.fullmatch(af_id.strip())
         if not m:
-            raise ValueError("AlphaFold / UniProt ID must look like P00533 or A0A7C5SD50")
+            raise ValueError("AlphaFold / UniProt accession must look like P02185 or A0A7C5SD50")
         acc = m.group(1).upper()
-        # Query EBI API first to pick the current model version (v4/v6), with v4 direct fallback
-        cif_url = None
+        frag = int(m.group(2) or 1)
+        urls: list[str] = []
+        # The EBI prediction API names the current model files (v4, v6, ...)
         try:
-            api_url = f"https://alphafold.ebi.ac.uk/api/prediction/{acc}"
-            req = urllib.request.Request(api_url, headers={"User-Agent": "zerop-web/2"})
-            with urllib.request.urlopen(req, timeout=12) as r:
-                items = json.loads(r.read().decode("utf-8", "replace"))
-            if isinstance(items, list) and items:
-                cif_url = items[0].get("cifUrl") or items[0].get("pdbUrl")
-        except Exception:
-            cif_url = None
-        if not cif_url:
-            cif_url = f"https://alphafold.ebi.ac.uk/files/AF-{acc}-F1-model_v6.cif"
-        try:
-            req = urllib.request.Request(cif_url, headers={"User-Agent": "zerop-web/2"})
-            with urllib.request.urlopen(req, timeout=20) as r:
-                data = r.read(20_000_001)
-        except Exception:
-            if cif_url.endswith("_v6.cif"):
-                cif_url = f"https://alphafold.ebi.ac.uk/files/AF-{acc}-F1-model_v4.cif"
-                req = urllib.request.Request(cif_url, headers={"User-Agent": "zerop-web/2"})
-                with urllib.request.urlopen(req, timeout=20) as r:
-                    data = r.read(20_000_001)
-            else:
+            raw = FastZeroPEngine._download(f"https://alphafold.ebi.ac.uk/api/prediction/{acc}", timeout=12)
+            items = json.loads(raw.decode("utf-8", "replace"))
+            if isinstance(items, dict):
+                items = [items]
+            if isinstance(items, list):
+                items = [it for it in items if isinstance(it, dict)]
+                want = f"AF-{acc}-F{frag}"
+                items.sort(key=lambda it: 0 if str(it.get("entryId", "")).upper() == want.upper() else 1)
+                for it in items[:1]:
+                    for key in ("cifUrl", "pdbUrl"):
+                        if it.get(key):
+                            urls.append(str(it[key]))
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
                 raise
-        if len(data) > 20_000_000:
-            raise ValueError("AlphaFold structure file is larger than 20 MB")
-        ext = ".pdb" if cif_url.endswith(".pdb") else ".cif"
-        return data.decode("utf-8", "replace"), f"AF-{acc}{ext}", acc
+        except Exception:
+            pass
+        for ver in (6, 4):
+            urls.append(f"https://alphafold.ebi.ac.uk/files/AF-{acc}-F{frag}-model_v{ver}.cif")
+        first_err: Exception | None = None
+        for url in dict.fromkeys(urls):
+            try:
+                data = FastZeroPEngine._download(url)
+            except ValueError:
+                raise
+            except Exception as e:
+                first_err = first_err or e
+                continue
+            text = data.decode("utf-8", "replace")
+            if "_atom_site." in text or "ATOM  " in text:
+                ext = ".pdb" if url.lower().endswith(".pdb") else ".cif"
+                return text, f"AF-{acc}{ext}", acc
+        raise first_err or ValueError(f"no AlphaFold DB model found for {acc}")
+
+    def fetch_structure_id(self, raw: str) -> tuple[str, str, str, str, str | None]:
+        """Fetch a unified PDB / AlphaFold ID. Returns (text, filename, kind, label, chain)."""
+        kind, ident, chain = classify_structure_id(raw)
+        if kind == "pdb":
+            text, fname = self.fetch_pdb(ident)
+            return text, fname, "pdb", ident.upper(), chain
+        text, fname, acc = self.fetch_alphafold(raw)
+        return text, fname, "afdb", f"AF-{acc}", None
 
     def _featurize_entry(self, ch: ChainInput, name: str) -> zio.Entry:
         if len(ch.seq) > self.max_residues:
@@ -774,19 +901,32 @@ class FastZeroPEngine:
         self,
         qchain: ChainInput,
         db_id: str | None = None,
-        top: int = 50,
+        top: int = DISPLAY_CAP,
         topk: int | None = None,
         exclude: str | None = None,
         mode: str = "3d",
         acquire_slot: bool = True,
+        alpha: float = DEFAULT_ALPHA,
     ) -> dict:
+        """Conformal-recall-controlled search.
+
+        Stage 1 admits every gallery domain whose whole-chain cosine reaches the paper's conformal
+        cutoff for ``alpha`` (no fixed shortlist size). Stage 2 aligns and 3D-rescores all admitted
+        domains. The returned hits are the admitted domains whose calibrated P(Fold) / P(Topology)
+        is at least ``P_CONFIDENT``, best first, capped at ``top`` (at most ``DISPLAY_CAP``). If none
+        qualify, or calibration is unavailable, the best ``FALLBACK_SHOW`` admitted domains are
+        returned and ``conformal["selection"]`` says so. ``topk`` is accepted for API compatibility
+        and ignored.
+        """
         g = self.get_gallery(db_id)
         if len(qchain.seq) > self.max_residues:
             raise ValueError(f"chain has {len(qchain.seq)} residues; maximum supported is {self.max_residues}")
+        op = conformal_operating_point(g.kind, alpha)
+        cap = max(1, min(int(top or DISPLAY_CAP), DISPLAY_CAP))
         t_all = time.monotonic()
 
         use_3d = (mode != "1d") and self.has_tmalign
-        k_stage1 = max(top, min(int(topk or g.default_topk), min(g.n_alignable, 2000)))
+        min_k = min(STAGE1_MIN_K, g.n_alignable)
 
         if acquire_slot:
             self.slots.acquire()
@@ -800,6 +940,7 @@ class FastZeroPEngine:
                 qdb = self._build_temp_db(td, "q", [entry])
                 hits_tsv = td / "hits.tsv"
                 aln_tsv = td / "aln.tsv"
+                pre_tsv = td / "pre3d.tsv"
                 timing_json = td / "timing.json"
 
                 cmd = [
@@ -808,15 +949,18 @@ class FastZeroPEngine:
                     str(qdb),
                     str(g.prefix),
                     str(hits_tsv),
-                    "--topk", str(k_stage1),
-                    "--max-out", str(top),
+                    "--stage1-thresh", repr(float(op["stage1_lambda"])),
+                    "--stage1-min-k", str(min_k),
+                    "--stage1-max-k", "0",
                     "--threads", str(self.threads),
                     "--prec", "int8",
                     "--aa-weight", "1.4",
                     "--rev",
                     "--comp-bias",
+                    "--dump-pre3d", str(pre_tsv),
                     "--dump-aln", str(aln_tsv),
-                    "--dump-top", str(top),
+                    # up to min_k sub-cutoff neighbours can outrank the hits we keep
+                    "--dump-top", str(cap + min_k),
                     "--timing-json", str(timing_json),
                 ]
                 if use_3d:
@@ -847,6 +991,18 @@ class FastZeroPEngine:
                     lddt = float(parts[3]) if len(parts) > 3 else 0.0
                     tm = float(parts[4]) if len(parts) > 4 else 0.0
                     ordered_rows.append((sid, dict(score=score, lddt=lddt, approx_tm=tm)))
+                ordered_rows.sort(key=lambda x: -x[1]["score"])   # stable: keeps kernel order on ties
+
+                # Stage-1 cosine per admitted target (column 8 of the pre-3D dump)
+                stage1: dict[str, float] = {}
+                if pre_tsv.exists():
+                    for line in pre_tsv.read_text().splitlines():
+                        p = line.split("\t")
+                        if len(p) >= 8:
+                            try:
+                                stage1[p[1]] = float(p[7])
+                            except ValueError:
+                                pass
 
                 paths: dict[str, list[tuple[int, int]]] = {}
                 if aln_tsv.exists():
@@ -862,13 +1018,39 @@ class FastZeroPEngine:
             if acquire_slot:
                 self.slots.release()
 
-        # Optional Venn-Abers calibrated probabilities (valid strictly for paper scalar 2-pass 3D-rescored scores)
-        sva_out = None
-        if use_3d and (not self.vec3d) and (not self.tm_fast1) and g.sva is not None and ordered_rows:
-            sva_out = g.sva.predict([row["score"] for _, row in ordered_rows])
+        lam = float(op["stage1_lambda"])
+        # float32 kernel cosines vs float64 lambda: compare at float32 precision like the kernel does
+        lam32 = float(np.float32(lam))
+        passing = [(sid, row) for sid, row in ordered_rows if stage1.get(sid, lam32) >= lam32]
+        n_stage1 = len(ordered_rows)
+        n_conformal = len(passing)
+
+        # Simplified Venn-Abers calibrated probabilities (valid for the paper's scalar 2-pass 3D profile)
+        sva_ok = use_3d and (not self.vec3d) and (not self.tm_fast1) and g.sva is not None
+        probs: dict[str, tuple[float, float, float]] = {}
+        if sva_ok and ordered_rows:
+            pred = g.sva.predict([row["score"] for _, row in ordered_rows])
+            for i, (sid, _) in enumerate(ordered_rows):
+                probs[sid] = (float(pred["fam_p"][i]), float(pred["sfam_p"][i]), float(pred["fold_p"][i]))
+
+        if sva_ok:
+            confident = [(sid, row) for sid, row in passing if probs[sid][2] >= P_CONFIDENT]
+            n_confident = len(confident)
+            if confident:
+                selection, chosen = "confident", confident[:cap]
+            elif passing:
+                selection, chosen = "conformal_top", passing[: min(cap, FALLBACK_SHOW)]
+            else:
+                selection, chosen = "nearest", ordered_rows[: min(cap, FALLBACK_SHOW)]
+        else:
+            n_confident = None
+            if passing:
+                selection, chosen = "uncalibrated", passing[: min(cap, FALLBACK_SHOW)]
+            else:
+                selection, chosen = "nearest", ordered_rows[: min(cap, FALLBACK_SHOW)]
 
         hits = []
-        for idx, (sid, row) in enumerate(ordered_rows):
+        for idx, (sid, row) in enumerate(chosen):
             m = g.get_meta(sid)
             tseq, tca = g.get_seq_ca(sid)
             h = self._describe(qchain, tseq, tca, row, paths.get(sid, []))
@@ -886,12 +1068,26 @@ class FastZeroPEngine:
                 protein=m.get("protein", sid),
                 species=m.get("species", ""),
             )
-            if sva_out is not None:
-                h["p_fam"] = round(float(sva_out["fam_p"][idx]), 3)
-                h["p_sfam"] = round(float(sva_out["sfam_p"][idx]), 3)
-                h["p_fold"] = round(float(sva_out["fold_p"][idx]), 3)
+            if sid in stage1:
+                h["stage1_cos"] = round(stage1[sid], 4)
+            h["conformal_pass"] = stage1.get(sid, lam32) >= lam32
+            if sid in probs:
+                h["p_fam"] = round(probs[sid][0], 3)
+                h["p_sfam"] = round(probs[sid][1], 3)
+                h["p_fold"] = round(probs[sid][2], 3)
             hits.append(h)
 
+        conformal = dict(
+            op,
+            stage1_lambda=round(lam, 4),
+            n_stage1=n_stage1,
+            n_conformal=n_conformal,
+            n_confident=n_confident,
+            p_min=P_CONFIDENT if sva_ok else None,
+            selection=selection,
+            n_shown=len(hits),
+            display_cap=cap,
+        )
         total_ms = (time.monotonic() - t_all) * 1000.0
         return dict(
             db=g.id,
@@ -899,9 +1095,10 @@ class FastZeroPEngine:
             db_kind=g.kind,
             hits=hits,
             searched=g.n_alignable,
-            stage1_topk=k_stage1,
+            stage1_topk=n_stage1,
+            conformal=conformal,
             mode="3d" if use_3d else "1d",
-            scoring_profile=dict(vec3d=self.vec3d, tm_fast1=self.tm_fast1, sva_applied=sva_out is not None),
+            scoring_profile=dict(vec3d=self.vec3d, tm_fast1=self.tm_fast1, sva_applied=sva_ok),
             seconds=round(search_ms / 1000.0, 4),
             timing_ms=dict(
                 featurize=round(feat_ms, 1),

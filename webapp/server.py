@@ -27,9 +27,14 @@ from fastapi.staticfiles import StaticFiles
 from starlette.formparsers import MultiPartException
 
 from .engine import (
+    CONFORMAL_ALPHAS,
+    DEFAULT_ALPHA,
+    DISPLAY_CAP,
     ChainInput,
     FastZeroPEngine,
     RemoteError,
+    classify_structure_id,
+    conformal_operating_point,
     list_chains_from_text,
     parse_chain_text,
 )
@@ -87,6 +92,18 @@ def rcsb_fetch_error(pdb_id: str, exc: Exception) -> str:
     if isinstance(exc, urllib.error.HTTPError) and exc.code == 404:
         return f"PDB ID {code} was not found in the RCSB PDB. Check the four-character ID."
     return f"Could not download {code} from the RCSB PDB right now. Check the ID or try again shortly."
+
+
+def parse_alpha(raw) -> float:
+    """Validate the conformal risk level against the paper's operating points."""
+    try:
+        a = float(raw)
+    except (TypeError, ValueError):
+        a = float("nan")
+    for ok in CONFORMAL_ALPHAS:
+        if abs(a - ok) < 1e-6:
+            return ok
+    raise HTTPException(400, "alpha must be one of " + ", ".join(f"{x:.2f}" for x in CONFORMAL_ALPHAS))
 
 
 def afdb_fetch_error(af_id: str, exc: Exception) -> str:
@@ -345,6 +362,55 @@ def create_app(engine: FastZeroPEngine, static_dir: str | Path) -> FastAPI:
         allow_headers=["*"],
     )
 
+    async def fetch_text(
+        file: UploadFile | None, structure_id: str, pdb_id: str, af_id: str
+    ) -> tuple[str, str, str, str, str | None] | None:
+        """Resolve an upload or a PDB / AlphaFold ID to (text, filename, kind, label, embedded_chain).
+
+        ``structure_id`` is the unified input box (auto-detected); ``pdb_id`` and ``af_id`` are the
+        older explicit fields, still accepted. Returns None when no structure was given.
+        """
+        if file is not None and file.filename:
+            data = await file.read(MAX_UPLOAD + 1)
+            if len(data) > MAX_UPLOAD:
+                raise HTTPException(413, "file is larger than 20 MB")
+            text, fname = _decode_upload(data, file.filename)
+            return text, fname, "file", file.filename, None
+        kind = ident = None
+        embedded = None
+        if structure_id.strip():
+            try:
+                kind, ident, embedded = classify_structure_id(structure_id)
+            except ValueError as e:
+                raise HTTPException(400, str(e))
+            if kind == "afdb":
+                ident = structure_id.strip()
+        elif af_id.strip():
+            kind, ident = "afdb", af_id.strip()
+        elif pdb_id.strip():
+            try:
+                ident, embedded = split_pdb_input(pdb_id)
+            except ValueError as e:
+                raise HTTPException(400, str(e))
+            kind = "pdb"
+        if kind == "afdb":
+            try:
+                text, fname, acc = await asyncio.to_thread(engine.fetch_alphafold, ident)
+            except ValueError as e:
+                raise HTTPException(400, str(e))
+            except Exception as e:
+                raise HTTPException(400, afdb_fetch_error(ident, e))
+            return text, fname, "afdb", f"AF-{acc}", None
+        if kind == "pdb":
+            try:
+                text, fname = await asyncio.to_thread(engine.fetch_pdb, ident)
+            except ValueError as e:
+                raise HTTPException(400, str(e))
+            except Exception as e:
+                raise HTTPException(400, rcsb_fetch_error(ident, e))
+            return text, fname, "pdb", ident.upper(), embedded
+        return None
+
     async def load_slot(
         file: UploadFile | None,
         pdb_id: str,
@@ -353,6 +419,7 @@ def create_app(engine: FastZeroPEngine, static_dir: str | Path) -> FastAPI:
         db_id: str,
         chain: str,
         name: str,
+        structure_id: str = "",
     ) -> tuple[ChainInput, dict]:
         chain = chain.strip() or None
         rdb = engine.get_remote(db_id)
@@ -382,36 +449,12 @@ def create_app(engine: FastZeroPEngine, static_dir: str | Path) -> FastAPI:
             ch = await asyncio.to_thread(parse_chain_text, pdb_text, f"{sid_clean}.pdb", None, name)
             return ch, dict(kind="gallery", db=g.id, id=sid_clean, label=sid_clean, chain=None)
 
-        if file is not None and file.filename:
-            data = await file.read(MAX_UPLOAD + 1)
-            if len(data) > MAX_UPLOAD:
-                raise HTTPException(413, "file is larger than 20 MB")
-            text, fname = _decode_upload(data, file.filename)
-            label, kind = file.filename, "file"
-        elif af_id.strip():
-            try:
-                text, fname, acc = await asyncio.to_thread(engine.fetch_alphafold, af_id)
-            except ValueError as e:
-                raise HTTPException(400, str(e))
-            except Exception as e:
-                raise HTTPException(400, afdb_fetch_error(af_id, e))
-            label, kind = f"AF-{acc}", "afdb"
-        elif pdb_id.strip():
-            try:
-                pdb_clean, embedded_chain = split_pdb_input(pdb_id)
-            except ValueError as e:
-                raise HTTPException(400, str(e))
-            if chain is None:
-                chain = embedded_chain
-            try:
-                text, fname = await asyncio.to_thread(engine.fetch_pdb, pdb_clean)
-            except ValueError as e:
-                raise HTTPException(400, str(e))
-            except Exception as e:
-                raise HTTPException(400, rcsb_fetch_error(pdb_clean, e))
-            label, kind = pdb_clean.upper(), "pdb"
-        else:
-            raise HTTPException(400, "provide a structure file, PDB ID, AlphaFold ID, or gallery domain ID")
+        got = await fetch_text(file, structure_id, pdb_id, af_id)
+        if got is None:
+            raise HTTPException(400, "provide a structure file, a PDB ID, or an AlphaFold / UniProt ID")
+        text, fname, kind, label, embedded_chain = got
+        if chain is None:
+            chain = embedded_chain
 
         chains: list[tuple[str, int]] = []
         requested_chain = chain
@@ -450,6 +493,7 @@ def create_app(engine: FastZeroPEngine, static_dir: str | Path) -> FastAPI:
                 default_topk=g.default_topk,
                 has_sva=(g.sva is not None) and engine.has_tmalign and (not engine.vec3d) and (not engine.tm_fast1),
                 backend="local",
+                conformal={f"{a:.2f}": conformal_operating_point(g.kind, a) for a in CONFORMAL_ALPHAS},
             )
             for g in engine.galleries.values()
         ]
@@ -487,43 +531,29 @@ def create_app(engine: FastZeroPEngine, static_dir: str | Path) -> FastAPI:
             databases=dbs,
             auth=bool(hashes),
             rate_limit_rpm=rpm,
+            conformal=dict(
+                alphas=list(CONFORMAL_ALPHAS),
+                default_alpha=DEFAULT_ALPHA,
+                display_cap=DISPLAY_CAP,
+                reference="Boger & Doudna, bioRxiv 2026, Supplementary Table S4c",
+            ),
         )
 
     @app.post("/api/chains")
     async def chains(
         file: UploadFile | None = File(None),
+        structure_id: str = Form(""),
         pdb_id: str = Form(""),
         af_id: str = Form(""),
         chain: str = Form(""),
     ):
         requested_chain = chain.strip() or None
-        if file is not None and file.filename:
-            data = await file.read(MAX_UPLOAD + 1)
-            if len(data) > MAX_UPLOAD:
-                raise HTTPException(413, "file is larger than 20 MB")
-            text, fname = _decode_upload(data, file.filename)
-        elif af_id.strip():
-            try:
-                text, fname, _ = await asyncio.to_thread(engine.fetch_alphafold, af_id)
-            except ValueError as e:
-                raise HTTPException(400, str(e))
-            except Exception as e:
-                raise HTTPException(400, afdb_fetch_error(af_id, e))
-        elif pdb_id.strip():
-            try:
-                pdb_clean, embedded_chain = split_pdb_input(pdb_id)
-            except ValueError as e:
-                raise HTTPException(400, str(e))
-            if requested_chain is None:
-                requested_chain = embedded_chain
-            try:
-                text, fname = await asyncio.to_thread(engine.fetch_pdb, pdb_clean)
-            except ValueError as e:
-                raise HTTPException(400, str(e))
-            except Exception as e:
-                raise HTTPException(400, rcsb_fetch_error(pdb_clean, e))
-        else:
+        got = await fetch_text(file, structure_id, pdb_id, af_id)
+        if got is None:
             raise HTTPException(400, "no structure provided")
+        text, fname, kind, label, embedded_chain = got
+        if requested_chain is None:
+            requested_chain = embedded_chain
         try:
             cs = await asyncio.to_thread(list_chains_from_text, text, fname)
         except Exception as e:
@@ -531,33 +561,37 @@ def create_app(engine: FastZeroPEngine, static_dir: str | Path) -> FastAPI:
         selected = resolve_chain_id(requested_chain, cs) if requested_chain else (cs[0][0] if cs else None)
         if requested_chain and selected not in [c for c, _ in cs]:
             raise HTTPException(400, public_structure_error(ValueError(f"chain {requested_chain!r} not found"), requested_chain, cs))
-        return dict(chains=[dict(id=c, n=n) for c, n in cs], selected_chain=selected)
+        return dict(chains=[dict(id=c, n=n) for c, n in cs], selected_chain=selected, kind=kind, label=label)
 
     @app.post("/api/search")
     async def search(
         request: Request,
         file: UploadFile | None = File(None),
+        structure_id: str = Form(""),
         pdb_id: str = Form(""),
         af_id: str = Form(""),
         sid: str = Form(""),
         db: str = Form(""),
         chain: str = Form(""),
-        top: int = Form(50),
+        alpha: str = Form(str(DEFAULT_ALPHA)),
+        top: int = Form(DISPLAY_CAP),
         topk: int = Form(1000),
         mode: str = Form("3d"),
         exclude_self: bool = Form(True),
     ):
+        # Hit count is set by conformal recall control (alpha); `top` is only a safety cap on rows
+        alpha_v = parse_alpha(alpha)
         rdb = engine.get_remote(db)
         if rdb is not None:
-            ch, src = await load_slot(file, pdb_id, af_id, sid, rdb.id, chain, "query")
-            top = max(1, min(int(top), 200))
+            ch, src = await load_slot(file, pdb_id, af_id, sid, rdb.id, chain, "query", structure_id)
+            top = max(1, min(int(top), DISPLAY_CAP))
             topk = max(top, min(int(topk), 2000))
             exclude = src["id"] if src.get("kind") == "gallery" and src.get("db") == rdb.id and exclude_self else None
             if len(ch.seq) > engine.max_residues:
                 raise HTTPException(400, f"chain has {len(ch.seq)} residues; maximum supported is {engine.max_residues}")
             _release_local_slot(request)
             try:
-                res = await asyncio.to_thread(rdb.search, ch, top, topk, exclude, mode)
+                res = await asyncio.to_thread(rdb.search, ch, top, topk, exclude, mode, alpha_v)
             except RemoteError as e:
                 raise HTTPException(e.status, e.detail)
             res["query"].update(shown(ch, src))
@@ -566,12 +600,11 @@ def create_app(engine: FastZeroPEngine, static_dir: str | Path) -> FastAPI:
             g = engine.get_gallery(db or None)
         except KeyError as e:
             raise HTTPException(400, str(e))
-        ch, src = await load_slot(file, pdb_id, af_id, sid, g.id, chain, "query")
-        top = max(1, min(int(top), 200))
-        topk = max(top, min(int(topk), 2000))
+        ch, src = await load_slot(file, pdb_id, af_id, sid, g.id, chain, "query", structure_id)
+        top = max(1, min(int(top), DISPLAY_CAP))
         exclude = src["id"] if src.get("kind") == "gallery" and src.get("db") == g.id and exclude_self else None
         try:
-            res = await asyncio.to_thread(engine.search, ch, g.id, top, topk, exclude, mode, False)
+            res = await asyncio.to_thread(engine.search, ch, g.id, top, None, exclude, mode, False, alpha_v)
         except ValueError as e:
             raise HTTPException(400, str(e))
         res["query"].update(shown(ch, src))
@@ -580,12 +613,14 @@ def create_app(engine: FastZeroPEngine, static_dir: str | Path) -> FastAPI:
     @app.post("/api/align")
     async def align(
         file_a: UploadFile | None = File(None),
+        structure_id_a: str = Form(""),
         pdb_id_a: str = Form(""),
         af_id_a: str = Form(""),
         sid_a: str = Form(""),
         db_a: str = Form(""),
         chain_a: str = Form(""),
         file_b: UploadFile | None = File(None),
+        structure_id_b: str = Form(""),
         pdb_id_b: str = Form(""),
         af_id_b: str = Form(""),
         sid_b: str = Form(""),
@@ -593,8 +628,8 @@ def create_app(engine: FastZeroPEngine, static_dir: str | Path) -> FastAPI:
         chain_b: str = Form(""),
         mode: str = Form("3d"),
     ):
-        a, sa = await load_slot(file_a, pdb_id_a, af_id_a, sid_a, db_a, chain_a, "A")
-        b, sb = await load_slot(file_b, pdb_id_b, af_id_b, sid_b, db_b, chain_b, "B")
+        a, sa = await load_slot(file_a, pdb_id_a, af_id_a, sid_a, db_a, chain_a, "A", structure_id_a)
+        b, sb = await load_slot(file_b, pdb_id_b, af_id_b, sid_b, db_b, chain_b, "B", structure_id_b)
         try:
             res = await asyncio.to_thread(engine.align, a, b, mode, False)
         except ValueError as e:
