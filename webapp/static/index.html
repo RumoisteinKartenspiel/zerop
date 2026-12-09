@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>0p · Zero-parameter Cα protein structure search</title>
-<meta name="description" content="0p: millisecond protein structure search and alignment from pure Cα geometry. Zero trained weights, no discrete structural alphabet, conformal recall control and calibrated homology probabilities.">
+<title>0p · Protein structure search</title>
+<meta name="description" content="0p searches and aligns protein structures using continuous 55D local Cα geometry and Smith-Waterman alignment, with conformal recall control and calibrated homology probabilities.">
 <meta property="og:site_name" content="0p">
-<meta property="og:title" content="0p · Zero-parameter Cα protein structure search">
-<meta property="og:description" content="Paste a PDB or AlphaFold ID and find structural homologs in milliseconds from pure Cα geometry. Zero trained weights, conformal recall control, calibrated fold probabilities.">
+<meta property="og:title" content="0p · Protein structure search">
+<meta property="og:description" content="Protein structure search and alignment from continuous 55D local Cα geometry, with conformal recall control and Venn-Abers homology probabilities.">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="0p · Zero-parameter Cα protein structure search">
-<meta name="twitter:description" content="Paste a PDB or AlphaFold ID and find structural homologs in milliseconds from pure Cα geometry. Zero trained weights, conformal recall control, calibrated fold probabilities.">
+<meta name="twitter:title" content="0p · Protein structure search">
+<meta name="twitter:description" content="Protein structure search and alignment from continuous 55D local Cα geometry, with conformal recall control and Venn-Abers homology probabilities.">
 <meta name="theme-color" content="#FAF8F4">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23D95F02'/%3E%3Ctext x='32' y='43' font-family='Helvetica,Arial,sans-serif' font-size='30' font-weight='700' text-anchor='middle' fill='white'%3E0p%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28,7 +28,7 @@
       <span class="mark">0p</span>
       <span class="brand-text">
         <span class="wordmark">0p</span>
-        <span class="tagline">Zero-parameter Cα protein structure search</span>
+        <span class="tagline">Cα protein structure search</span>
       </span>
     </a>
     <nav class="top-links" aria-label="Project links">
@@ -49,16 +49,10 @@
 <main>
   <section class="hero">
     <div class="hero-copy">
-      <h1>Find structural homologs in <em>milliseconds</em>, from Cα geometry alone.</h1>
-      <p class="lede">0p aligns proteins with a 55-dimensional continuous description of local Cα geometry. It has <b>zero trained weights</b> and <b>no discrete 20-letter structural alphabet</b>. Hit lists come from <b>conformal recall control</b> with calibrated fold and homology probabilities.</p>
-      <p class="cite">Boger &amp; Doudna, <a href="https://www.biorxiv.org/content/10.64898/2026.12.03.771265v1" target="_blank" rel="noopener"><i>bioRxiv</i> 2026</a> · <a href="https://www.biorxiv.org/content/10.64898/2026.12.03.771265v1" target="_blank" rel="noopener">Read the preprint ↗</a></p>
+      <h1>Protein structure search from continuous Cα geometry</h1>
+      <p class="lede">Search and align protein structures using 55-dimensional analytical Cα descriptors and Smith–Waterman, without trained weights or a discrete structural alphabet. Hit lists use conformal recall control and Venn–Abers fold and superfamily probabilities.</p>
+      <p class="cite">Boger &amp; Doudna, <a href="https://www.biorxiv.org/content/10.64898/2026.12.03.771265v1" target="_blank" rel="noopener"><i>bioRxiv</i> 2026</a> · <a href="https://www.biorxiv.org/content/10.64898/2026.12.03.771265v1" target="_blank" rel="noopener">Preprint ↗</a> · <a href="https://github.com/ronboger/zerop" target="_blank" rel="noopener">Source code ↗</a></p>
     </div>
-    <ul class="stats" aria-label="Key facts">
-      <li><b>0</b><span>trained weights</span></li>
-      <li><b>55D</b><span>Cα geometry per residue</span></li>
-      <li><b id="stat-domains">42k</b><span>SCOPe40 + CATH S40 domains</span></li>
-      <li><b>ms</b><span>CPU search time</span></li>
-    </ul>
   </section>
 
   <nav class="tabs" role="tablist" aria-label="Mode">

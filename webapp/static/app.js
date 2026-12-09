@@ -1536,11 +1536,6 @@ window.addEventListener('DOMContentLoaded', async () => {
     $('#db-select').innerHTML = dbs.map(d =>
       `<option value="${esc(d.id)}"${d.id === state.info.default_db ? ' selected' : ''}>${esc(d.label)}</option>`
     ).join('');
-    const total = dbs.reduce((a, d) => a + (d.n_domains || 0), 0);
-    if (total) {
-      $('#stat-domains').textContent = fmtCount(total);
-      $('#stat-domains').nextElementSibling.textContent = `${dbs.map(dbShort).join(' + ')} ${dbs.some(isBigDb) ? 'structures' : 'domains'}`;
-    }
     const dbSummary = dbs.map(d => `${dbShort(d)}: ${(d.n_domains || 0).toLocaleString()} ${dbNoun(d)}`).join(' · ');
     $('#assets-line').textContent = `Databases: ${dbSummary}`;
     setMode('search');
