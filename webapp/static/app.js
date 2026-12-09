@@ -513,7 +513,7 @@ function dbLatency(d) {
   if (d.kind === 'cath') return { text: '~40 ms', slow: false };
   if (d.kind === 'afdb' || n >= 1e6) return { text: '~5–10 s', slow: true };
   if (d.backend === 'remote' || n >= 2e5) return { text: '~1–3 s', slow: true };
-  return { text: n >= 5e4 ? '~100 ms' : '~50 ms', slow: false };
+  return { text: n >= 5e4 ? '~0.3 s' : '~50 ms', slow: false };
 }
 function renderDbHint() {
   const el = $('#db-hint'), d = activeDbInfo();
@@ -864,7 +864,7 @@ function showSearch(r, rt, keepSid = null) {
   $('#hits-card table').classList.toggle('no-prob', !hasProb);
   $('#pmin-wrap').hidden = !hasProb;
   $('#pmin-label').textContent = cath ? 'Min P(Topology)' : 'Min P(Fold)';
-  $('#th-cls').textContent = r.db_kind === 'afdb' ? 'Links' : 'Classification';
+  $('#th-cls').textContent = r.db_kind === 'afdb' ? 'Links' : r.db_kind === 'pdb' ? 'Description' : 'Classification';
   $('#hits-card table').classList.toggle('kind-afdb', r.db_kind === 'afdb');
   $('#filter').value = '';
   state.sel = null;
@@ -968,7 +968,7 @@ function renderHits() {
         : `<span class="fam-line"><span class="sccs">${esc(h.sccs || '-')}</span></span><small title="${esc(sub)}">${rc}${esc(sub)}</small>`;
     }
     const species = (h.species || '').replace(/\s*\[TaxId.*\]/, '');
-    const prot = h.protein && h.protein !== h.sid ? h.protein : '';
+    const prot = kind === 'pdb' ? '' : (h.protein && h.protein !== h.sid ? h.protein : '');
     const cls = [state.sel && state.sel.sid === h.sid ? 'sel' : '', h.high_confidence === false && mixed ? 'borderline-row' : ''].filter(Boolean).join(' ');
     return `<tr data-sid="${esc(h.sid)}" class="${cls}" tabindex="-1">
       <td class="num muted">${h.rank}${h.conformal_pass === false ? '<span class="cp-out" title="Below the conformal Stage-1 cutoff">†</span>' : ''}</td>
