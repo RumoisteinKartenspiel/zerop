@@ -173,6 +173,12 @@ A search works in four steps:
 3. Write a regular 0PDBv4 mini database for them, byte-identical to `createdb` on the same entries.
 4. Run the normal `search` on that mini database.
 
+A five-mode SCOPe40 comparison (0PDBv4 CPU/CUDA, compact CPU/CUDA, Foldseek: size, speed, ROC, FDR) is in
+`benchmarks/compact_bench/`.
+
+With `-DZEROP_WITH_CUDA=ON`, `--gpu` runs the 8-bit scan and the descriptor/vector recomputation on CUDA
+(same shortlists; descriptors identical to the CPU path except rare last-bit `exp` rounding differences).
+
 With `stage1 --exact` the shortlist provably contains the Stage-1 top-k, so scores are identical
 to a search of the full 0PDBv4 database. On the sample, 12 queries at top-k 1000 gave identical
 scores for all 12,000 hits.

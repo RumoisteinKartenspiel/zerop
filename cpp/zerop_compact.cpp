@@ -16,6 +16,9 @@
 //   zerop_compact expand   OUT PROJ IDS DB_PREFIX [--raw-set]  shortlist -> 0PDBv4 mini DB
 //   zerop_compact dump     OUT TEXT_OUT                       decoded names/sequences/milli-A coordinates
 //
+// --gpu (feat-set, build, stage1, expand): run featurize/pool and the SQ8 scan on CUDA (binary built with
+// ZEROP_WITH_CUDA). Descriptors stay bit-identical to the CPU path except where CUDA exp() differs in the last bit.
+//
 // PROJ and ZC_NULL_TABLE come from scripts/export_compact_tables.py (the projections and polymer-null
 // moments of the Python reference). Threads: OMP_NUM_THREADS.
 #include <zstd.h>
@@ -538,6 +541,36 @@ static int sq8_encode(const SQ8& q, const float* x, uint8_t* c) {
 // ----------------------------------------------------------------------------- commands
 static string arg_after(int argc, char** argv, const string& k, const string& def) { for (int i = 1; i + 1 < argc; ++i) if (k == argv[i]) return argv[i + 1]; return def; }
 static const size_t CH = 64;   // entries per featurize/SGEMM batch
+static bool g_gpu = false;
+#ifdef ZEROP_COMPACT_CUDA
+bool zc_gpu_available();
+void zc_gpu_init(const float* P48, const float* Pq, const float* Pl, const float* Pf);
+void zc_gpu_featurize_pool(int n, const int64_t* off, const float* ca, const int* seg, const double* null20, float* feat, float* vec);
+void zc_gpu_stage1(const uint8_t* codes, uint64_t n, int nq, const float* qs, const float* qc, const float* margin, size_t N,
+                   vector<vector<std::pair<float, uint32_t>>>& cand);
+#endif
+// feats[i] (L x 55) and V (n x 512) for recs; CPU (OpenMP + BLAS) or CUDA.
+static void featurize_all(const vector<Rec>& recs, const Proj& P, vector<vector<float>>& feats, float* V) {
+    const size_t n = recs.size(); feats.resize(n);
+#ifdef ZEROP_COMPACT_CUDA
+    if (g_gpu) {
+        zc_gpu_init(P.P48.data(), P.Pq.data(), P.Pl.data(), P.Pf.data());
+        vector<int64_t> off(n + 1, 0); for (size_t i = 0; i < n; ++i) off[i + 1] = off[i] + (int64_t)recs[i].seq.size();
+        vector<float> ca(3 * (size_t)off[n]); vector<int> seg(off[n]); vector<double> nul(20 * n); vector<float> F((size_t)off[n] * DIM);
+#pragma omp parallel for schedule(dynamic, 64)
+        for (size_t i = 0; i < n; ++i) {
+            memcpy(&ca[3 * (size_t)off[i]], recs[i].ca.data(), recs[i].ca.size() * 4);
+            vector<int> sg = segments(recs[i].ca); std::copy(sg.begin(), sg.end(), seg.begin() + off[i]);
+            NullMoments m = null_moments((int)recs[i].seq.size()); memcpy(&nul[20 * i], m.mu, 80); memcpy(&nul[20 * i + 10], m.sd, 80);
+        }
+        zc_gpu_featurize_pool((int)n, off.data(), ca.data(), seg.data(), nul.data(), F.data(), V);
+        for (size_t i = 0; i < n; ++i) feats[i].assign(F.begin() + off[i] * DIM, F.begin() + off[i + 1] * DIM);
+        return;
+    }
+#endif
+#pragma omp parallel for schedule(dynamic, 1)
+    for (size_t b = 0; b < n; b += CH) featurize_batch(recs, b, std::min(n, b + CH), P, feats, &V[b * T0]);
+}
 
 static int cmd_feat_set(const string& coords, const string& proj, const string& out) {
     Proj P = load_proj(proj); std::ifstream f(coords, std::ios::binary); if (!f) die("open " + coords);
@@ -549,11 +582,10 @@ static int cmd_feat_set(const string& coords, const string& proj, const string& 
     }
     vector<vector<float>> feats(n), vecs(n, vector<float>(T0)); vector<float> V((size_t)n * T0);
     double t0 = omp_get_wtime(); size_t res = 0; for (auto& r : recs) res += r.seq.size();
-#pragma omp parallel for schedule(dynamic, 1)
-    for (size_t b = 0; b < (size_t)n; b += CH) featurize_batch(recs, b, std::min((size_t)n, b + CH), P, feats, &V[b * T0]);
+    featurize_all(recs, P, feats, V.data());
     double dt = omp_get_wtime() - t0;
     for (int e = 0; e < n; ++e) memcpy(vecs[e].data(), &V[(size_t)e * T0], T0 * 4);
-    fprintf(stderr, "feat-set: %d entries %zu residues %.2fs (%.0f res/s, %d threads)\n", n, res, dt, res / dt, omp_get_max_threads());
+    fprintf(stderr, "feat-set: %d entries %zu residues %.2fs (%.0f res/s, %s)\n", n, res, dt, res / dt, g_gpu ? "GPU" : (std::to_string(omp_get_max_threads()) + " threads").c_str());
     write_raw_set(out, recs, feats, vecs); return 0;
 }
 
@@ -624,6 +656,7 @@ static int cmd_build(int argc, char** argv) {
         uint32_t f1 = std::min(nf, f0 + SB_); vector<vector<uint8_t>> frames(f1 - f0);
         uint32_t e0 = f0 * G, e1 = std::min(n, f1 * G); vector<uint8_t> codes((size_t)(e1 - e0) * T0);
         const uint32_t FPC = (uint32_t)std::max<size_t>(1, CH / G);
+        vector<Rec> sb_recs(g_gpu ? e1 - e0 : 0);
 #pragma omp parallel reduction(+ : res, bad, rans_bytes, clipped)
         {
             ZSTD_CCtx* cc = ZSTD_createCCtx();
@@ -638,10 +671,15 @@ static int cmd_build(int argc, char** argv) {
                     vector<uint8_t> z(ZSTD_compressBound(raw.size())); size_t cs = ZSTD_compress_usingCDict(cc, z.data(), z.size(), raw.data(), raw.size(), cd);
                     if (ZSTD_isError(cs)) die("zstd compress"); z.resize(cs); frames[fi - f0].swap(z);
                 }
+                if (g_gpu) { for (size_t i = 0; i < recs.size(); ++i) sb_recs[eb - e0 + i] = std::move(recs[i]); continue; }
                 vector<vector<float>> fe(recs.size()); vector<float> V(recs.size() * T0); featurize_batch(recs, 0, recs.size(), P, fe, V.data());
                 for (size_t i = 0; i < recs.size(); ++i) clipped += sq8_encode(Q, &V[i * T0], &codes[(size_t)(eb - e0 + i) * T0]) > 0;
             }
             ZSTD_freeCCtx(cc);
+        }
+        if (g_gpu) {
+            vector<vector<float>> fe; vector<float> V(sb_recs.size() * T0); featurize_all(sb_recs, P, fe, V.data());
+            for (size_t i = 0; i < sb_recs.size(); ++i) clipped += sq8_encode(Q, &V[i * T0], &codes[i * T0]) > 0;
         }
         for (uint32_t fi = f0; fi < f1; ++fi) { off[fi] = pos; fwrite(frames[fi - f0].data(), 1, frames[fi - f0].size(), fz); pos += frames[fi - f0].size(); }
         fwrite(codes.data(), 1, codes.size(), fq);
@@ -671,8 +709,17 @@ static int cmd_stage1(int argc, char** argv) {
     // score = q.vmin + sum_d (q_d * vdiff_d / 255) * code_d
     vector<float> qs(nq * T0); vector<double> qc(nq, 0.0);
     for (size_t i = 0; i < nq; ++i) for (int d = 0; d < T0; ++d) { qs[i * T0 + d] = q[i * T0 + d] * Q.vdiff[d] / 255.0f; qc[i] += (double)q[i * T0 + d] * Q.vmin[d]; }
+    // --exact: every SQ8 score is within d = sum_d |q_d| vdiff_d / 510 of the float score, so the N-th
+    // SQ8 score is within d of the N-th float score and a margin of 2d keeps the float top-N. The extra
+    // 1e-3 covers the fp16 rounding of the stock Stage-1 vectors (|q| = |t| = 1, 2^-11 per element).
+    vector<float> margin(nq, margin_arg);
+    if (exact) for (size_t i = 0; i < nq; ++i) { double d = 0; for (int t = 0; t < T0; ++t) d += std::fabs((double)q[i * T0 + t]) * Q.vdiff[t] / 510.0; margin[i] = (float)(2.0 * (d + 1e-3)); }
     using HP = std::pair<float, uint32_t>; const size_t keep = std::max(CAP, N);
     int nt = omp_get_max_threads(); vector<vector<vector<HP>>> part(nt, vector<vector<HP>>(nq)); double t0 = omp_get_wtime();
+#ifdef ZEROP_COMPACT_CUDA
+    if (g_gpu) { vector<float> qcf(qc.begin(), qc.end()); part.assign(1, {}); zc_gpu_stage1(codes.p, n, (int)nq, qs.data(), qcf.data(), margin.data(), N, part[0]); nt = 1; }
+    else
+#endif
 #pragma omp parallel
     {
         int tid = omp_get_thread_num(); vector<std::priority_queue<HP, vector<HP>, std::greater<HP>>> h(nq); float row[T0];
@@ -690,18 +737,13 @@ static int cmd_stage1(int argc, char** argv) {
     for (size_t i = 0; i < nq; ++i) {
         vector<HP> all; for (int t = 0; t < nt; ++t) all.insert(all.end(), part[t][i].begin(), part[t][i].end());
         std::sort(all.begin(), all.end(), [](const HP& a, const HP& b) { return a.first > b.first || (a.first == b.first && a.second < b.second); });
-        // --exact: every SQ8 score is within d = sum_d |q_d| vdiff_d / 510 of the float score, so the N-th
-        // SQ8 score is within d of the N-th float score and a margin of 2d keeps the float top-N. The extra
-        // 1e-3 covers the fp16 rounding of the stock Stage-1 vectors (|q| = |t| = 1, 2^-11 per element).
-        float margin = margin_arg;
-        if (exact) { double d = 0; for (int t = 0; t < T0; ++t) d += std::fabs((double)q[i * T0 + t]) * Q.vdiff[t] / 510.0; margin = (float)(2.0 * (d + 1e-3)); }
-        size_t k = std::min(N, all.size()); float thr = k ? all[k - 1].first - margin : -1e30f;
+        size_t k = std::min(N, all.size()); float thr = k ? all[k - 1].first - margin[i] : -1e30f;
         while (k < all.size() && k < CAP && all[k].first >= thr) ++k;
         if (k == CAP && k < all.size() && all[k].first >= thr) ++capped;
         for (size_t t = 0; t < k; ++t) fprintf(f, "%s%u", t ? " " : "", all[t].second); fprintf(f, "\n"); tot += k;
     }
     fclose(f);
-    fprintf(stderr, "stage1: %zu queries x %zu entries, mean pool %.0f, cap hit %zu, %.3fs\n", nq, n, (double)tot / std::max<size_t>(nq, 1), capped, omp_get_wtime() - t0);
+    fprintf(stderr, "stage1%s: %zu queries x %zu entries, mean pool %.0f, cap hit %zu, %.3fs\n", g_gpu ? " (GPU)" : "", nq, n, (double)tot / std::max<size_t>(nq, 1), capped, omp_get_wtime() - t0);
     return 0;
 }
 
@@ -725,8 +767,7 @@ static int cmd_expand(const string& out, const string& proj, const string& idsf,
         ZSTD_freeDCtx(dc);
     }
     double t2 = omp_get_wtime(); vector<vector<float>> feats(ids.size()); vector<float> V(ids.size() * T0); size_t res = 0; for (auto& r : recs) res += r.seq.size();
-#pragma omp parallel for schedule(dynamic, 1)
-    for (size_t b = 0; b < ids.size(); b += CH) featurize_batch(recs, b, std::min(ids.size(), b + CH), P, feats, &V[b * T0]);
+    featurize_all(recs, P, feats, V.data());
     double t3 = omp_get_wtime(); vector<vector<float>> vecs(ids.size(), vector<float>(T0)); for (size_t i = 0; i < ids.size(); ++i) memcpy(vecs[i].data(), &V[i * T0], T0 * 4);
     if (raw_set) write_raw_set(outp, recs, feats, vecs);
     else { vector<string> nm, sq; vector<const float*> cp, fp; for (size_t i = 0; i < ids.size(); ++i) { nm.push_back(recs[i].name); sq.push_back(clean_seq(recs[i].seq)); cp.push_back(recs[i].ca.data()); fp.push_back(feats[i].data()); }
@@ -750,10 +791,18 @@ int main(int argc, char** argv) {
     string c = argv[1];
     { const char* np = getenv("ZC_NULL_TABLE"); if (!np) die("set ZC_NULL_TABLE (scripts/export_compact_tables.py writes it)"); load_null(np); }
     if (openblas_set_num_threads) openblas_set_num_threads(1);   // BLAS runs inside OpenMP threads
+    for (int i = 2; i < argc; ++i) if (string(argv[i]) == "--gpu") {
+#ifdef ZEROP_COMPACT_CUDA
+        if (!zc_gpu_available()) die("--gpu: no CUDA device");
+        g_gpu = true;
+#else
+        die("--gpu: this binary was built without CUDA (configure with -DZEROP_WITH_CUDA=ON)");
+#endif
+    }   // BLAS runs inside OpenMP threads
     if (c == "feat-set" && argc >= 5) return cmd_feat_set(argv[2], argv[3], argv[4]);
     if (c == "build" && argc >= 5) return cmd_build(argc, argv);
     if (c == "stage1" && argc >= 5) return cmd_stage1(argc, argv);
-    if (c == "expand" && argc >= 6) return cmd_expand(argv[2], argv[3], argv[4], argv[5], argc > 6 && string(argv[6]) == "--raw-set");
+    if (c == "expand" && argc >= 6) return cmd_expand(argv[2], argv[3], argv[4], argv[5], std::any_of(argv + 6, argv + argc, [](const char* x) { return string(x) == "--raw-set"; }));
     if (c == "dump" && argc >= 4) return cmd_dump(argv[2], argv[3]);
     die("unknown command or missing arguments: " + c);
 }

@@ -90,3 +90,21 @@ def test_expanded_db_matches_createdb_and_scores_identical(setup):
     ref = {(h.query, h.target): h.score for h in search(setup["qdb"], setup["stock"], topk=3)}
     got = {(h.query, h.target): h.score for h in search(setup["qdb"], td / "mini", topk=3)}
     assert ref == got
+
+
+def test_gpu_matches_cpu(setup):
+    """--gpu: same descriptors (up to CUDA exp last-bit rounding), same vectors to BLAS order, same shortlist."""
+    td, run = setup["td"], setup["run"]
+    try:
+        run("feat-set", td / "gallery.coords.bin", td / "tier0_proj.f32", td / "gpu", "--gpu")
+    except subprocess.CalledProcessError as e:
+        pytest.skip("no CUDA build or device: " + (e.stderr or "").strip()[-120:])
+    run("feat-set", td / "gallery.coords.bin", td / "tier0_proj.f32", td / "cpu")
+    a = np.fromfile(td / "cpu.feat.bin", np.float32); b = np.fromfile(td / "gpu.feat.bin", np.float32)
+    assert a.shape == b.shape and np.abs(a - b).max() < 1e-9
+    va = np.fromfile(td / "cpu.tier0.bin", np.float32); vb = np.fromfile(td / "gpu.tier0.bin", np.float32)
+    assert np.abs(va - vb).max() < 1e-5
+    run("stage1", td / "store", td / "q.tier0.f32", td / "ids_gpu.txt", "--n", "3", "--exact", "--gpu")
+    run("stage1", td / "store", td / "q.tier0.f32", td / "ids_cpu.txt", "--n", "3", "--exact")
+    sets = lambda p: [set(l.split()) for l in p.read_text().splitlines()]
+    assert sets(td / "ids_gpu.txt") == sets(td / "ids_cpu.txt")
