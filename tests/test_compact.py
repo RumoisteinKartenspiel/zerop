@@ -1,0 +1,92 @@
+"""zerop_compact: lossless compact store, exact features, and identical search scores."""
+from __future__ import annotations
+
+import copy
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from zerop import kernels
+from zerop.io import write_coords_bin
+from zerop.search import createdb, featurize_files, search
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA = Path(__file__).resolve().parent / "data"
+PDBS = sorted(DATA.glob("*.ent"))
+EXPORT = ROOT / "scripts" / "export_compact_tables.py"
+DB_FILES = (".meta", ".feat_u8", ".rscale_f32", ".aa", ".ca")
+
+
+def _kernel(name):
+    try:
+        return kernels.find_kernel(name)
+    except kernels.KernelNotFound:
+        return None
+
+
+pytestmark = pytest.mark.skipif(not (_kernel("zerop_compact") and _kernel("sw_fast_0p_mmap")),
+                                reason="zerop_compact / sw_fast_0p_mmap not built")
+
+
+@pytest.fixture(scope="module")
+def setup(tmp_path_factory):
+    td = tmp_path_factory.mktemp("compact")
+    subprocess.run([sys.executable, str(EXPORT), str(td), "--lmax", "2048"], check=True, capture_output=True)
+    env = dict(os.environ, ZC_NULL_TABLE=str(td / "null_moments.f64"))
+    zc = str(_kernel("zerop_compact"))
+
+    def run(*args):
+        return subprocess.run([zc, *map(str, args)], check=True, capture_output=True, text=True, env=env)
+
+    ents = featurize_files(PDBS, workers=1)
+    stock = createdb(ents, td / "stock")
+    write_coords_bin(td / "gallery.coords.bin", ents)
+    run("build", td / "gallery.coords.bin", td / "tier0_proj.f32", td / "store", "--group", "2")
+    qents = [copy.copy(e) for e in ents]
+    for e in qents:
+        e.name = "q_" + e.name
+    qdb = createdb(qents, td / "qdb")
+    np.stack([e.vec for e in qents]).astype(np.float32).tofile(td / "q.tier0.f32")
+    return dict(td=td, run=run, ents=ents, stock=stock, qdb=qdb)
+
+
+def test_store_is_lossless(setup):
+    td, ents = setup["td"], setup["ents"]
+    setup["run"]("dump", td / "store", td / "dump.txt")
+    lines = (td / "dump.txt").read_text().splitlines()
+    k = 0
+    for e in ents:
+        name, L = lines[k][1:].split()
+        assert name == e.name and int(L) == len(e.seq)
+        assert lines[k + 1] == e.seq
+        xyz = np.array([list(map(int, s.split())) for s in lines[k + 2:k + 2 + len(e.seq)]], np.int64)
+        assert np.array_equal(xyz, np.round(e.ca.astype(np.float64) * 1000).astype(np.int64))
+        k += 2 + len(e.seq)
+
+
+def test_features_bit_exact(setup):
+    td, ents = setup["td"], setup["ents"]
+    setup["run"]("feat-set", td / "gallery.coords.bin", td / "tier0_proj.f32", td / "cpp")
+    ref = np.concatenate([e.feat for e in ents]).astype(np.float32)
+    got = np.fromfile(td / "cpp.feat.bin", np.float32).reshape(ref.shape)
+    assert np.array_equal(ref, got)
+    vref = np.stack([e.vec for e in ents]).astype(np.float32)
+    vgot = np.fromfile(td / "cpp.tier0.bin", np.float32).reshape(vref.shape)
+    assert np.abs(vref - vgot).max() < 1e-5   # BLAS summation order only
+
+
+def test_expanded_db_matches_createdb_and_scores_identical(setup):
+    td, run = setup["td"], setup["run"]
+    run("stage1", td / "store", td / "q.tier0.f32", td / "ids.txt", "--n", "3", "--exact")
+    run("expand", td / "store", td / "tier0_proj.f32", td / "ids.txt", td / "mini")
+    ids = sorted({int(x) for x in (td / "ids.txt").read_text().split()})
+    if ids == list(range(len(setup["ents"]))):
+        for ext in DB_FILES:
+            assert Path(f"{td / 'mini'}{ext}").read_bytes() == Path(f"{setup['stock']}{ext}").read_bytes(), ext
+    ref = {(h.query, h.target): h.score for h in search(setup["qdb"], setup["stock"], topk=3)}
+    got = {(h.query, h.target): h.score for h in search(setup["qdb"], td / "mini", topk=3)}
+    assert ref == got

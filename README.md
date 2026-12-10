@@ -155,6 +155,38 @@ from zerop.calibrate import venn_abers_point, fnr_crc_threshold, ltt_fdr_thresho
 # fnr_crc_threshold(scores_cal, labels_cal, alpha=0.10, cluster_ids_cal=fold_ids, k_min=0, k_max=gallery_size)
 ```
 
+### Compact gallery store (optional, `zerop_compact`)
+
+An 0PDBv4 database needs about 76 bytes per residue, mostly the `int8` descriptors. For
+AlphaFold-DB-scale galleries `zerop_compact` stores only what cannot be recomputed:
+- lossless C-alpha coordinates on the 0.001 A grid;
+- amino acids and names;
+- 8-bit Stage-1 vectors.
+
+On a random 20,000-entry AFDB50 sample this came to 6.9 B/residue, against 76.1 for 0PDBv4 and
+about 8.6 for the Foldseek AFDB50 database. It is built when zstd and a BLAS are found
+(`-DZEROP_BLAS_LIBRARIES=/path/to/libopenblas.so.0` points CMake at a specific one).
+
+A search works in four steps:
+1. Shortlist candidates from the 8-bit vectors.
+2. Recompute the candidates' descriptors exactly (bit-identical to `features.py`).
+3. Write a regular 0PDBv4 mini database for them, byte-identical to `createdb` on the same entries.
+4. Run the normal `search` on that mini database.
+
+With `stage1 --exact` the shortlist provably contains the Stage-1 top-k, so scores are identical
+to a search of the full 0PDBv4 database. On the sample, 12 queries at top-k 1000 gave identical
+scores for all 12,000 hits.
+
+```bash
+python scripts/export_compact_tables.py tables/          # projections + polymer-null moments
+export ZC_NULL_TABLE=tables/null_moments.f64
+zerop_compact build AFDB50 tables/tier0_proj.f32 store/afdb50       # Foldseek DB or a zerop coords.bin
+zerop_compact feat-set queries.coords.bin tables/tier0_proj.f32 q   # query vectors -> q.tier0.bin
+zerop_compact stage1 store/afdb50 q.tier0.bin ids.txt --n 1000 --exact
+zerop_compact expand store/afdb50 tables/tier0_proj.f32 ids.txt db/mini
+sw_fast_0p_mmap search db/queries db/mini --topk 1000 ...           # or zerop.search.search
+```
+
 ## Parsing rules
 
 The parser reads `ATOM` records in the first model and keeps residues that have `CA`. Missing
@@ -200,6 +232,7 @@ benchmarks/paper_repro/  paper benchmark drivers (require Zenodo data deposit)
 | `sw_gotoh_mm_aln` | chain-vs-chain SW with alignment dumps for multimer rescoring |
 | `sw_gotoh_iter2` | multi-domain SW (`--iter2` second-domain pass) |
 | `cplx_lddt_rescore` | complex-level LDDT over matched chains |
+| `zerop_compact` | optional compact gallery store (lossless CA + 8-bit Stage-1, ~7 B/residue) that expands shortlists into 0PDBv4 mini DBs |
 
 All kernels print usage when called without arguments or with invalid flags, and the two SIMD
 engines support `--self-test`.

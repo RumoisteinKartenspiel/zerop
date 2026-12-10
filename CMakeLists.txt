@@ -97,6 +97,34 @@ endif()
 install(TARGETS ${ZEROP_KERNELS} cplx_lddt_rescore RUNTIME DESTINATION bin)
 
 # ---------------------------------------------------------------------------
+# Optional compact gallery store (zerop_compact): needs zstd and a CBLAS (OpenBLAS recommended).
+# Built only when both are found; set ZEROP_BLAS_LIBRARIES / ZSTD_LIBRARY to point at them explicitly.
+# zerop_compact.cpp is compiled without FMA contraction so its features match the numpy reference;
+# zerop_compact_dbw.cpp uses ZEROP_CXX_FLAGS like createdb.
+# ---------------------------------------------------------------------------
+option(ZEROP_WITH_COMPACT "Build zerop_compact if zstd and BLAS are available" ON)
+if(ZEROP_WITH_COMPACT)
+  find_path(ZSTD_INCLUDE_DIR zdict.h)
+  find_library(ZSTD_LIBRARY NAMES zstd)
+  if(NOT ZEROP_BLAS_LIBRARIES)
+    find_package(BLAS QUIET)
+    set(ZEROP_BLAS_LIBRARIES ${BLAS_LIBRARIES})
+  endif()
+  if(ZSTD_INCLUDE_DIR AND ZSTD_LIBRARY AND ZEROP_BLAS_LIBRARIES)
+    add_executable(zerop_compact cpp/zerop_compact.cpp cpp/zerop_compact_dbw.cpp)
+    target_include_directories(zerop_compact PRIVATE ${ZSTD_INCLUDE_DIR})
+    set_source_files_properties(cpp/zerop_compact.cpp PROPERTIES COMPILE_OPTIONS
+      "-O3;-DNDEBUG;-ffp-contract=off;-march=${ZEROP_ARCH};-mtune=${ZEROP_ARCH}")
+    set_source_files_properties(cpp/zerop_compact_dbw.cpp PROPERTIES COMPILE_OPTIONS "${ZEROP_CXX_FLAGS}")
+    target_link_libraries(zerop_compact PRIVATE OpenMP::OpenMP_CXX ${ZSTD_LIBRARY} ${ZEROP_BLAS_LIBRARIES})
+    install(TARGETS zerop_compact RUNTIME DESTINATION bin)
+    message(STATUS "zerop: zerop_compact enabled (zstd: ${ZSTD_LIBRARY}; BLAS: ${ZEROP_BLAS_LIBRARIES})")
+  else()
+    message(STATUS "zerop: zerop_compact skipped (needs zstd headers/library and a BLAS)")
+  endif()
+endif()
+
+# ---------------------------------------------------------------------------
 # Optional CUDA GPU search engine (sw_fast_0p_gpu)
 # ---------------------------------------------------------------------------
 if(ZEROP_WITH_CUDA)
