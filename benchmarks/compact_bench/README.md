@@ -38,10 +38,17 @@ Hits are ranked by bit score.
 | B zerop 0PDBv4, CUDA | 78.25 | 51.1 s | 4.6 | 0.887 | 0.622 | 0.204 | 0.221 / 0.394 / 0.452 |
 | C compact, CPU | **7.94** | 172.6 s | 15.4 | 0.887 | 0.622 | 0.204 | 0.221 / 0.394 / 0.452 |
 | D compact, CUDA | **7.94** | 76.8 s | 6.9 | 0.887 | 0.622 | 0.204 | 0.221 / 0.394 / 0.452 |
+| **F compact-fast, CPU** | **7.94** | 141.6 s | 12.6 | 0.887 | 0.622 | 0.204 | 0.221 / 0.394 / 0.452 |
+| **G compact-fast, CUDA** | **7.94** | 56.0 s | 5.0 | 0.887 | 0.622 | 0.204 | 0.221 / 0.394 / 0.452 |
 | E Foldseek 3Di+AA | 8.67 | 138.0 s | 12.3 | 0.860 [0.854, 0.865] | 0.580 [0.573, 0.587] | 0.146 [0.140, 0.151] | 0.190 / 0.382 / 0.431 |
 
-ROC1 (Family / Superfamily / Fold): 0.872 / 0.584 / 0.147 for A–D and 0.843 / 0.538 / 0.103 for
-Foldseek. Queries per level: 8,975 / 8,636 / 5,488. Every metric of B–D equals A to three decimals.
+C and D are the first version of the compact search and are kept for reference. F and G
+("compact-fast") are the current code: the 8-bit scan runs as blocked matrix products (OpenBLAS or
+cuBLAS) with a running per-query threshold, and the shortlists are passed as a binary file. They were
+timed in a separate run right after the first one, on the same store and machine.
+
+ROC1 (Family / Superfamily / Fold): 0.872 / 0.584 / 0.147 for A–D, F and G and 0.843 / 0.538 / 0.103 for
+Foldseek. Queries per level: 8,975 / 8,636 / 5,488. Every metric of B–D, F and G equals A to three decimals.
 
 **Agreement with mode A** (11,211,000 hits):
 
@@ -50,6 +57,8 @@ Foldseek. Queries per level: 8,975 / 8,636 / 5,488. Every metric of B–D equals
 | B zerop CUDA | 10,885,882 (97.1%) | 51 | 11.5 |
 | C compact CPU | **all 11,210,847 shared hits** | 153 (0.0014%) | 0 |
 | D compact CUDA | 10,885,752 (97.1%) | 185 | 11.5 |
+| F compact-fast CPU | **all 11,210,847 shared hits** | 153 (0.0014%) | 0 |
+| G compact-fast CUDA | 10,885,752 (97.1%) | 185 | 11.5 |
 
 Notes on the agreement table:
 - **Compact CPU (C):** every hit it shares with A has a bit-identical score. The 153 replaced hits
@@ -62,11 +71,11 @@ Notes on the agreement table:
 
 **Where the time goes in the compact modes**
 
-| Step | C (CPU) | D (CUDA) |
-|---|---|---|
-| 8-bit scan and shortlist | 28.6 s | 11.8 s |
-| Decode and recompute descriptors for the shortlist union (all 11,211 domains), write the candidate DB | 4.4 s | 4.6 s |
-| Stock zerop search on the candidate DB | 139.7 s | 60.4 s |
+| Step | C (CPU) | D (CUDA) | F fast (CPU) | G fast (CUDA) |
+|---|---|---|---|---|
+| 8-bit scan and shortlist | 28.6 s | 11.8 s | 2.8 s | 1.8 s |
+| Decode and recompute descriptors for the shortlist union (all 11,211 domains), write the candidate DB | 4.4 s | 4.6 s | 2.7 s | 2.1 s |
+| Stock zerop search on the candidate DB | 139.7 s | 60.4 s | 136.2 s | 52.1 s |
 
 Mean shortlist: 1,633 candidates per query.
 
@@ -79,7 +88,9 @@ the zerop 0PDBv4 database with the Python reference takes about 6 min on 16 core
   with the same retrieval accuracy as zerop. On this 1.9M-residue set, the fixed dictionary and
   models add about 1 B/res; on a 5.4M-residue AFDB50 sample the store needs 6.9 B/res.
 - **Speed:** the compact modes add a fixed cost per query batch (the 8-bit scan plus recomputing the
-  candidates) on top of the stock search. On SCOPe40 that costs 1.25× on the CPU and 1.5× on CUDA.
+  candidates) on top of the stock search. With the current code (F, G) that costs 1.02× on the CPU
+  and 1.10× on CUDA on SCOPe40; the first version (C, D) cost 1.25× and 1.5×. The stock search step
+  varies by a few seconds between runs.
 - **Scaling:** the recompute cost depends on the shortlist size, not the database size, while the
   storage saving grows with the database.
 - **Searching many times:** expanding the whole store once into a full 0PDBv4 database costs about

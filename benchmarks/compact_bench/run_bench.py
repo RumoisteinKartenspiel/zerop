@@ -150,12 +150,12 @@ def main():
     # ---- C/D: compact store -> candidate DB (RAM disk) -> stock engine
     qvec = prep / "set.tier0.bin"
     for key, gpu, engine in (("C_compact_cpu", [], ["sw_fast_0p_mmap"]), ("D_compact_cuda", ["--gpu"], ["sw_fast_0p_gpu"])):
-        ids, mini = work / f"{key}.ids", scratch / f"{key}_mini"
+        ids, mini = work / f"{key}.ids.bin", scratch / f"{key}_mini"
         t1 = run([zc, "stage1", store, qvec, ids, "--n", TOPK, "--exact"] + gpu, log, env)
         t2 = run([zc, "expand", store, proj, ids, mini] + gpu, log, env)
         extra = ["--threads", threads] if not gpu else []
         t3 = run([zbin / engine[0], "search", db, mini, work / f"{key}.tsv", "--topk", TOPK, "--max-out", TOPK] + extra + ZEROP_FLAGS, log)
-        pool = np.mean([len(l.split()) for l in ids.read_text().splitlines()])
+        pool = (ids.stat().st_size / 4 - len(names)) / len(names)   # per query: uint32 count + ids
         out[key] = dict(search_s=t1 + t2 + t3, stage1_s=t1, expand_s=t2, align_s=t3, mean_pool=float(pool),
                         db_bytes=sizes["compact"], tsv=work / f"{key}.tsv")
         for p in scratch.glob(f"{key}_mini*"):

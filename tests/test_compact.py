@@ -108,3 +108,18 @@ def test_gpu_matches_cpu(setup):
     run("stage1", td / "store", td / "q.tier0.f32", td / "ids_cpu.txt", "--n", "3", "--exact")
     sets = lambda p: [set(l.split()) for l in p.read_text().splitlines()]
     assert sets(td / "ids_gpu.txt") == sets(td / "ids_cpu.txt")
+
+
+def test_binary_shortlist_matches_text(setup):
+    """OUT_IDS ending in .bin holds the same shortlists (uint32 count + ids per query) and expands the same."""
+    td, run = setup["td"], setup["run"]
+    run("stage1", td / "store", td / "q.tier0.f32", td / "s.txt", "--n", "3", "--exact")
+    run("stage1", td / "store", td / "q.tier0.f32", td / "s.bin", "--n", "3", "--exact")
+    b = np.fromfile(td / "s.bin", np.uint32); pos = 0; got = []
+    while pos < len(b):
+        got.append([int(x) for x in b[pos + 1:pos + 1 + b[pos]]]); pos += int(b[pos]) + 1
+    assert got == [[int(x) for x in l.split()] for l in (td / "s.txt").read_text().splitlines()]
+    run("expand", td / "store", td / "tier0_proj.f32", td / "s.txt", td / "mt")
+    run("expand", td / "store", td / "tier0_proj.f32", td / "s.bin", td / "mb")
+    for ext in DB_FILES:
+        assert Path(f"{td / 'mt'}{ext}").read_bytes() == Path(f"{td / 'mb'}{ext}").read_bytes(), ext

@@ -21,7 +21,7 @@
 
 namespace {
 constexpr int DIM = 55, IN88 = 88, T0 = 512, NQ_IN = 3916, NL_IN = 12936, NPAIR88 = 3828, NPAIR48 = 1128;
-constexpr int POOL_THREADS = 256, TILE = 32, MAX_LAG = 8, QG = 16;
+constexpr int POOL_THREADS = 256, TILE = 32, MAX_LAG = 8;
 
 __constant__ unsigned char c_LP[45], c_CP[45];
 __constant__ unsigned char c_R88[NPAIR88], c_C88[NPAIR88];
@@ -291,26 +291,8 @@ __global__ void k_final(float* out, const int* ok, int n) {
     float* a = out + (size_t)r * T0; if (ok[r]) l2n(a, T0); else for (int c = 0; c < T0; ++c) a[c] = 0.0f;
 }
 
-// ---------------------------------------------------------------- SQ8 Stage-1 scan (warp per entry)
-struct Cand { float s; uint32_t q, id; };
-__global__ void k_sq8(const uint8_t* codes, uint32_t n, uint64_t base, const float* qs, const float* qc, int nq, const float* thr,
-                      Cand* out, uint32_t* cnt, uint32_t cap) {
-    __shared__ float s_q[QG * T0];
-    for (int t = threadIdx.x; t < nq * T0; t += blockDim.x) s_q[t] = qs[t];
-    __syncthreads();
-    const int lane = threadIdx.x & 31, warp = (blockIdx.x * blockDim.x + threadIdx.x) >> 5, nw = (gridDim.x * blockDim.x) >> 5;
-    for (uint32_t e = warp; e < n; e += nw) {
-        uint4 v = reinterpret_cast<const uint4*>(codes + (size_t)e * T0)[lane];
-        float x[16]; const uint32_t w[4] = {v.x, v.y, v.z, v.w};
-        for (int k = 0; k < 16; ++k) x[k] = (float)((w[k >> 2] >> (8 * (k & 3))) & 0xff);
-        for (int q = 0; q < nq; ++q) {
-            const float* sq = s_q + q * T0 + lane * 16; float s = 0.0f;
-            for (int k = 0; k < 16; ++k) s += sq[k] * x[k];
-            for (int o = 16; o; o >>= 1) s += __shfl_xor_sync(0xffffffffu, s, o);
-            if (lane == 0) { s += qc[q]; if (s >= thr[q]) { uint32_t k = atomicAdd(cnt, 1u); if (k < cap) out[k] = {s, (uint32_t)q, (uint32_t)(base + e)}; } }
-        }
-    }
-}
+// ---------------------------------------------------------------- SQ8 Stage-1 scores
+__global__ void k_u8f(const uint8_t* c, float* f, size_t n) { size_t i = blockIdx.x * (size_t)blockDim.x + threadIdx.x; if (i < n) f[i] = (float)c[i]; }
 
 struct Gpu {
     bool init = false; cublasHandle_t h; float *P48, *Pq, *Pl, *Pf; double* lg1p; int lg1p_n = 0;
@@ -388,50 +370,22 @@ void zc_gpu_featurize_pool(int n, const int64_t* off, const float* ca, const int
 
 // SQ8 scan of n codes for nq queries. qs: nq*512 scaled query weights, qc: nq offsets, margin: nq.
 // Keeps, per query, every entry within margin of the running N-th best score; result unsorted in cand[q].
-void zc_gpu_stage1(const uint8_t* codes, uint64_t n, int nq, const float* qs, const float* qc, const float* margin, size_t N,
-                   std::vector<std::vector<std::pair<float, uint32_t>>>& cand) {
-    cand.assign(nq, {});
-    size_t freeb, totb; CK(cudaMemGetInfo(&freeb, &totb));
-    const uint64_t CH = std::max<uint64_t>(65536, std::min<uint64_t>(4ull << 20, (freeb / 4) / T0));   // entries per chunk
-    const uint32_t CAP = 1u << 23;
-    uint8_t *d_codes[2], *h_stage[2]; Cand* d_out; uint32_t* d_cnt; float *d_qs, *d_qc, *d_thr;
-    for (int k = 0; k < 2; ++k) { CK(cudaMalloc(&d_codes[k], CH * T0)); CK(cudaMallocHost(&h_stage[k], CH * T0)); }
-    CK(cudaMalloc(&d_out, (size_t)CAP * sizeof(Cand))); CK(cudaMalloc(&d_cnt, 4)); CK(cudaMalloc(&d_qs, (size_t)nq * T0 * 4)); CK(cudaMalloc(&d_qc, nq * 4)); CK(cudaMalloc(&d_thr, nq * 4));
-    CK(cudaMemcpy(d_qs, qs, (size_t)nq * T0 * 4, cudaMemcpyHostToDevice)); CK(cudaMemcpy(d_qc, qc, nq * 4, cudaMemcpyHostToDevice));
-    std::vector<float> thr(nq, -INFINITY); std::vector<Cand> hc;
-    cudaStream_t st[2]; CK(cudaStreamCreate(&st[0])); CK(cudaStreamCreate(&st[1]));
-    const uint64_t nch = (n + CH - 1) / CH;
-    auto stage = [&](uint64_t c) { uint64_t a = c * CH, m = std::min<uint64_t>(CH, n - a); int k = c & 1;
-        memcpy(h_stage[k], codes + a * T0, m * T0); CK(cudaMemcpyAsync(d_codes[k], h_stage[k], m * T0, cudaMemcpyHostToDevice, st[k])); };
-    if (nch) stage(0);
-    for (uint64_t c = 0; c < nch; ++c) {
-        const int k = c & 1; const uint64_t a = c * CH, m = std::min<uint64_t>(CH, n - a);
-        CK(cudaStreamSynchronize(st[k]));
-        if (c + 1 < nch) { CK(cudaStreamSynchronize(st[k ^ 1])); stage(c + 1); }
-        for (int q0 = 0; q0 < nq; q0 += QG) {
-            const int g = std::min(QG, nq - q0);
-            // first pass over a chunk with no threshold yet would emit everything: score a prefix first
-            uint64_t done = 0;
-            while (done < m) {
-                bool open = false; for (int q = q0; q < q0 + g; ++q) open |= !std::isfinite(thr[q]);
-                const uint64_t step = open ? std::min<uint64_t>(m - done, std::max<uint64_t>(N, 4096)) : m - done;
-                CK(cudaMemcpy(d_thr, thr.data() + q0, g * 4, cudaMemcpyHostToDevice)); CK(cudaMemset(d_cnt, 0, 4));
-                const int blocks = (int)std::min<uint64_t>((step + 7) / 8, 65535);
-                k_sq8<<<blocks, 256, 0, st[k]>>>(d_codes[k] + done * T0, (uint32_t)step, a + done, d_qs + (size_t)q0 * T0, d_qc + q0, g, d_thr, d_out, d_cnt, CAP);
-                CK(cudaGetLastError()); uint32_t got; CK(cudaMemcpyAsync(&got, d_cnt, 4, cudaMemcpyDeviceToHost, st[k])); CK(cudaStreamSynchronize(st[k]));
-                if (got > CAP) { fprintf(stderr, "zerop_compact: stage1 candidate buffer overflow (%u); lower --cap/--margin\n", got); exit(1); }
-                hc.resize(got); if (got) CK(cudaMemcpy(hc.data(), d_out, (size_t)got * sizeof(Cand), cudaMemcpyDeviceToHost));
-                for (const Cand& x : hc) cand[q0 + x.q].push_back({x.s, x.id});
-                for (int q = q0; q < q0 + g; ++q) {   // tighten: N-th best minus margin
-                    auto& v = cand[q]; if (v.size() < N) continue;
-                    std::nth_element(v.begin(), v.begin() + (N - 1), v.end(), [](const std::pair<float, uint32_t>& x, const std::pair<float, uint32_t>& y) { return x.first > y.first; });
-                    float t = v[N - 1].first - margin[q]; thr[q] = std::max(thr[q], t);
-                    v.erase(std::remove_if(v.begin(), v.end(), [&](const std::pair<float, uint32_t>& x) { return x.first < thr[q]; }), v.end());
-                }
-                done += step;
-            }
-        }
+// out[q * m + e] = sum_d qs[q][d] * codes[e][d] for one entry chunk (m x T0 bytes) and g query rows.
+// new_chunk = false reuses the chunk uploaded by the previous call.
+void zc_gpu_sq8_scores(const uint8_t* codes, size_t m, const float* qs, size_t g, float* out, bool new_chunk) {
+    static cublasHandle_t h; static bool init = false; static uint8_t* d_c; static float *d_f, *d_q, *d_s; static size_t cm = 0, cg = 0;
+    if (!init) { if (cublasCreate(&h) != CUBLAS_STATUS_SUCCESS) { fprintf(stderr, "zerop_compact: cublasCreate failed\n"); exit(1); } init = true; }
+    if (m > cm || g > cg) {
+        if (cm) for (void* p : {(void*)d_c, (void*)d_f, (void*)d_q, (void*)d_s}) CK(cudaFree(p));
+        cm = std::max(cm, m); cg = std::max(cg, g);
+        CK(cudaMalloc(&d_c, cm * T0)); CK(cudaMalloc(&d_f, cm * T0 * 4)); CK(cudaMalloc(&d_q, cg * T0 * 4)); CK(cudaMalloc(&d_s, cm * cg * 4)); new_chunk = true;
     }
-    for (int k = 0; k < 2; ++k) { CK(cudaFree(d_codes[k])); CK(cudaFreeHost(h_stage[k])); CK(cudaStreamDestroy(st[k])); }
-    for (void* p : {(void*)d_out, (void*)d_cnt, (void*)d_qs, (void*)d_qc, (void*)d_thr}) CK(cudaFree(p));
+    if (new_chunk) {
+        CK(cudaMemcpy(d_c, codes, m * T0, cudaMemcpyHostToDevice));
+        k_u8f<<<(unsigned)((m * T0 + 255) / 256), 256>>>(d_c, d_f, m * T0); CK(cudaGetLastError());
+    }
+    CK(cudaMemcpy(d_q, qs, g * T0 * 4, cudaMemcpyHostToDevice));
+    const float one = 1.0f, zero = 0.0f;   // C (m x g, column-major) = codes^T-layout x queries
+    if (cublasSgemm(h, CUBLAS_OP_T, CUBLAS_OP_N, (int)m, (int)g, T0, &one, d_f, T0, d_q, T0, &zero, d_s, (int)m) != CUBLAS_STATUS_SUCCESS) { fprintf(stderr, "zerop_compact: cublasSgemm failed\n"); exit(1); }
+    CK(cudaMemcpy(out, d_s, m * g * 4, cudaMemcpyDeviceToHost));
 }

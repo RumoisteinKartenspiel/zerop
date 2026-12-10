@@ -12,7 +12,7 @@
 //   zerop_compact build    SRC PROJ OUT [--group 4] [--level 19] [--dict-kb 32] [--limit N | --keys FILE]
 //                          SRC: a Foldseek DB prefix (needs SRC, SRC_ca, SRC_h) or a zerop coords.bin
 //   zerop_compact feat-set COORDS_BIN PROJ OUT_PREFIX       coords.bin -> zerop raw set (.feat/.tier0/...)
-//   zerop_compact stage1   OUT QUERY_TIER0_F32 OUT_IDS [--n 1000] [--margin M | --exact] [--cap 20000]
+//   zerop_compact stage1   OUT QUERY_TIER0_F32 OUT_IDS[.bin] [--n 1000] [--margin M | --exact] [--cap 20000]
 //   zerop_compact expand   OUT PROJ IDS DB_PREFIX [--raw-set]  shortlist -> 0PDBv4 mini DB
 //   zerop_compact dump     OUT TEXT_OUT                       decoded names/sequences/milli-A coordinates
 //
@@ -26,7 +26,7 @@
 #include <omp.h>
 extern "C" {
 enum CBLAS_ORDER { CblasRowMajor = 101 };
-enum CBLAS_TRANSPOSE { CblasNoTrans = 111 };
+enum CBLAS_TRANSPOSE { CblasNoTrans = 111, CblasTrans = 112 };
 void cblas_sgemm(CBLAS_ORDER, CBLAS_TRANSPOSE, CBLAS_TRANSPOSE, int, int, int, float, const float*, int, const float*, int, float, float*, int);
 void openblas_set_num_threads(int) __attribute__((weak));   // OpenBLAS only; other BLAS: no-op
 }
@@ -546,8 +546,7 @@ static bool g_gpu = false;
 bool zc_gpu_available();
 void zc_gpu_init(const float* P48, const float* Pq, const float* Pl, const float* Pf);
 void zc_gpu_featurize_pool(int n, const int64_t* off, const float* ca, const int* seg, const double* null20, float* feat, float* vec);
-void zc_gpu_stage1(const uint8_t* codes, uint64_t n, int nq, const float* qs, const float* qc, const float* margin, size_t N,
-                   vector<vector<std::pair<float, uint32_t>>>& cand);
+void zc_gpu_sq8_scores(const uint8_t* codes, size_t m, const float* qs, size_t g, float* out, bool new_chunk);
 #endif
 // feats[i] (L x 55) and V (n x 512) for recs; CPU (OpenMP + BLAS) or CUDA.
 static void featurize_all(const vector<Rec>& recs, const Proj& P, vector<vector<float>>& feats, float* V) {
@@ -714,33 +713,47 @@ static int cmd_stage1(int argc, char** argv) {
     // 1e-3 covers the fp16 rounding of the stock Stage-1 vectors (|q| = |t| = 1, 2^-11 per element).
     vector<float> margin(nq, margin_arg);
     if (exact) for (size_t i = 0; i < nq; ++i) { double d = 0; for (int t = 0; t < T0; ++t) d += std::fabs((double)q[i * T0 + t]) * Q.vdiff[t] / 510.0; margin[i] = (float)(2.0 * (d + 1e-3)); }
-    using HP = std::pair<float, uint32_t>; const size_t keep = std::max(CAP, N);
-    int nt = omp_get_max_threads(); vector<vector<vector<HP>>> part(nt, vector<vector<HP>>(nq)); double t0 = omp_get_wtime();
+    using HP = std::pair<float, uint32_t>;
+    // Blocked scan: one SGEMM per (query block x entry chunk), then a per-query running threshold
+    // (N-th best so far minus the margin) decides what is kept.
+    vector<vector<HP>> cand(nq); vector<float> thr(nq, -std::numeric_limits<float>::infinity()); double t0 = omp_get_wtime();
+    const size_t CH = 16384, QB = 2048; vector<float> F(g_gpu ? 0 : CH * T0), Sc(QB * CH);
+    for (size_t a = 0; a < n; a += CH) {
+        const size_t m = std::min(CH, n - a);
+        if (!g_gpu) {
+#pragma omp parallel for schedule(static)
+            for (size_t e = 0; e < m; ++e) { const uint8_t* c = codes.p + (a + e) * T0; float* r = &F[e * T0]; for (int d = 0; d < T0; ++d) r[d] = (float)c[d]; }
+        }
+        for (size_t q0 = 0; q0 < nq; q0 += QB) {
+            const size_t g = std::min(QB, nq - q0);
 #ifdef ZEROP_COMPACT_CUDA
-    if (g_gpu) { vector<float> qcf(qc.begin(), qc.end()); part.assign(1, {}); zc_gpu_stage1(codes.p, n, (int)nq, qs.data(), qcf.data(), margin.data(), N, part[0]); nt = 1; }
-    else
+            if (g_gpu) zc_gpu_sq8_scores(codes.p + a * T0, m, &qs[q0 * T0], g, Sc.data(), q0 == 0); else
 #endif
-#pragma omp parallel
-    {
-        int tid = omp_get_thread_num(); vector<std::priority_queue<HP, vector<HP>, std::greater<HP>>> h(nq); float row[T0];
-#pragma omp for schedule(static, 4096)
-        for (size_t e = 0; e < n; ++e) {
-            const uint8_t* c = codes.p + e * T0; for (int d = 0; d < T0; ++d) row[d] = (float)c[d];
-            for (size_t i = 0; i < nq; ++i) {
-                const float* w = &qs[i * T0]; float s = 0; for (int d = 0; d < T0; ++d) s += w[d] * row[d]; s += (float)qc[i];
-                if (h[i].size() < keep) h[i].push({s, (uint32_t)e}); else if (s > h[i].top().first) { h[i].pop(); h[i].push({s, (uint32_t)e}); }
+            cblas_sgemm(CblasRowMajor, CblasNoTrans, CblasTrans, (int)g, (int)m, T0, 1.0f, &qs[q0 * T0], T0, F.data(), T0, 0.0f, Sc.data(), (int)m);
+#pragma omp parallel for schedule(dynamic, 16)
+            for (size_t i = 0; i < g; ++i) {
+                auto& v = cand[q0 + i]; const float* sc = &Sc[i * m]; const float c = (float)qc[q0 + i], t = thr[q0 + i];
+                for (size_t e = 0; e < m; ++e) { const float x = sc[e] + c; if (x >= t) v.push_back({x, (uint32_t)(a + e)}); }
+                if (v.size() < N) continue;
+                std::nth_element(v.begin(), v.begin() + (N - 1), v.end(), [](const HP& x, const HP& y) { return x.first > y.first; });
+                const float t2 = v[N - 1].first - margin[q0 + i];
+                if (t2 > t) { thr[q0 + i] = t2; v.erase(std::remove_if(v.begin(), v.end(), [&](const HP& x) { return x.first < t2; }), v.end()); }
             }
         }
-        for (size_t i = 0; i < nq; ++i) while (!h[i].empty()) { part[tid][i].push_back(h[i].top()); h[i].pop(); }
     }
-    FILE* f = fopen(ids_out.c_str(), "w"); size_t capped = 0, tot = 0;
+    const int nt = 1; vector<vector<vector<HP>>> part(1); part[0] = std::move(cand);
+    // OUT_IDS ending in .bin: per query a uint32 count followed by that many uint32 ids; otherwise text
+    const bool bin = ids_out.size() > 4 && ids_out.compare(ids_out.size() - 4, 4, ".bin") == 0;
+    FILE* f = fopen(ids_out.c_str(), bin ? "wb" : "w"); size_t capped = 0, tot = 0;
     for (size_t i = 0; i < nq; ++i) {
         vector<HP> all; for (int t = 0; t < nt; ++t) all.insert(all.end(), part[t][i].begin(), part[t][i].end());
         std::sort(all.begin(), all.end(), [](const HP& a, const HP& b) { return a.first > b.first || (a.first == b.first && a.second < b.second); });
         size_t k = std::min(N, all.size()); float thr = k ? all[k - 1].first - margin[i] : -1e30f;
         while (k < all.size() && k < CAP && all[k].first >= thr) ++k;
         if (k == CAP && k < all.size() && all[k].first >= thr) ++capped;
-        for (size_t t = 0; t < k; ++t) fprintf(f, "%s%u", t ? " " : "", all[t].second); fprintf(f, "\n"); tot += k;
+        if (bin) { vector<uint32_t> o(k + 1); o[0] = (uint32_t)k; for (size_t t = 0; t < k; ++t) o[t + 1] = all[t].second; fwrite(o.data(), 4, k + 1, f); }
+        else { for (size_t t = 0; t < k; ++t) fprintf(f, "%s%u", t ? " " : "", all[t].second); fprintf(f, "\n"); }
+        tot += k;
     }
     fclose(f);
     fprintf(stderr, "stage1%s: %zu queries x %zu entries, mean pool %.0f, cap hit %zu, %.3fs\n", g_gpu ? " (GPU)" : "", nq, n, (double)tot / std::max<size_t>(nq, 1), capped, omp_get_wtime() - t0);
@@ -751,7 +764,9 @@ static int cmd_stage1(int argc, char** argv) {
 bool zc_write_stock_db(const string& out, const vector<string>& names, const vector<string>& seqs, const vector<const float*>& ca, const vector<const float*>& feat, const float* t0);
 static int cmd_expand(const string& out, const string& proj, const string& idsf, const string& outp, bool raw_set) {
     double t0 = omp_get_wtime();
-    Proj P = load_proj(proj); Store S(out); std::ifstream f(idsf); vector<uint32_t> ids; uint32_t x; while (f >> x) ids.push_back(x);
+    Proj P = load_proj(proj); Store S(out); vector<uint32_t> ids;
+    if (idsf.size() > 4 && idsf.compare(idsf.size() - 4, 4, ".bin") == 0) { Map m(idsf); const uint32_t* b = (const uint32_t*)m.p; const size_t nb = m.n / 4; for (size_t pos = 0; pos < nb; pos += b[pos] + 1) ids.insert(ids.end(), b + pos + 1, b + std::min(nb, pos + 1 + b[pos])); }
+    else { std::ifstream f(idsf); uint32_t x; while (f >> x) ids.push_back(x); }
     std::sort(ids.begin(), ids.end()); ids.erase(std::unique(ids.begin(), ids.end()), ids.end());
     vector<uint32_t> fr; for (uint32_t i : ids) if (fr.empty() || fr.back() != i / S.G) fr.push_back(i / S.G);
     vector<Rec> recs(ids.size()); double t1 = omp_get_wtime();
