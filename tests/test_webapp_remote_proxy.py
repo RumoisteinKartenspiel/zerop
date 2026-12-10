@@ -592,3 +592,38 @@ def test_engine_borderline_flags_with_sva(mini_db, monkeypatch):
         assert cp["selection"] == "confident_borderline" and flags == sorted(flags, reverse=True)
     again = eng.search(ch, "mini", alpha=0.20)
     assert again["cached"] is True and again["timing_ms"]["total"] < 50
+
+
+def test_stats_endpoint_and_cf_analytics(mini_db, monkeypatch):
+    """Verify privacy-safe /api/stats auth + counters and optional Cloudflare beacon injection."""
+    from fastapi.testclient import TestClient
+    from webapp.engine import FastZeroPEngine
+    from webapp.server import create_app
+
+    static_dir = Path(__file__).resolve().parents[1] / "webapp" / "static"
+    eng = FastZeroPEngine([dict(id="mini", label="Mini", kind="scope", prefix=str(mini_db))], BINARY, threads=2)
+
+    # Disabled by default when env vars are unset
+    monkeypatch.delenv("ZEROP_STATS_TOKEN", raising=False)
+    monkeypatch.delenv("ZEROP_CF_ANALYTICS_TOKEN", raising=False)
+    c0 = TestClient(create_app(eng, static_dir))
+    assert c0.get("/api/stats").status_code == 404
+    assert "cloudflareinsights.com" not in c0.get("/").text
+
+    # Enabled when tokens are configured
+    monkeypatch.setenv("ZEROP_STATS_TOKEN", "test-stats-secret-123")
+    monkeypatch.setenv("ZEROP_CF_ANALYTICS_TOKEN", "abcdef1234567890abcdef1234567890")
+    c = TestClient(create_app(eng, static_dir))
+    r_home = c.get("/", headers={"Referer": "https://t.co/xyz123"})
+    assert r_home.status_code == 200
+    assert "static.cloudflareinsights.com/beacon.min.js" in r_home.text
+    assert "abcdef1234567890abcdef1234567890" in r_home.text
+
+    assert c.get("/api/stats").status_code == 401
+    assert c.get("/api/stats", headers={"Authorization": "Bearer wrong"}).status_code == 401
+    r_st = c.get("/api/stats", headers={"Authorization": "Bearer test-stats-secret-123"})
+    assert r_st.status_code == 200
+    body = r_st.json()
+    assert body["totals"]["page_views"] == 1
+    assert body["referrer_hosts"].get("t.co") == 1
+    assert body["cf_analytics_enabled"] is True

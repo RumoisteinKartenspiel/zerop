@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import collections
+import datetime
 import gzip
 import hashlib
 import hmac
@@ -18,6 +19,7 @@ import re
 import threading
 import time
 import urllib.error
+import urllib.parse
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
@@ -127,10 +129,175 @@ def load_hashed_assets(static_dir: Path) -> dict[str, tuple[bytes, str, str]]:
     return out
 
 
-def render_index_html(html: str, assets: dict[str, tuple[bytes, str, str]]) -> str:
-    """Point index.html at the content-hashed asset URLs."""
+_CF_TOKEN_RE = re.compile(r"^[A-Za-z0-9]{16,64}$")
+
+
+def render_index_html(
+    html: str,
+    assets: dict[str, tuple[bytes, str, str]],
+    cf_analytics_token: str = "",
+) -> str:
+    """Point index.html at content-hashed assets and optionally inject Cloudflare Web Analytics."""
     html = html.replace('href="style.css"', f'href="style.css?v={assets["style.css"][2]}"')
-    return html.replace('src="app.js"', f'src="app.js?v={assets["app.js"][2]}"')
+    html = html.replace('src="app.js"', f'src="app.js?v={assets["app.js"][2]}"')
+    tok = (cf_analytics_token or "").strip()
+    if tok and _CF_TOKEN_RE.match(tok):
+        tag = (
+            '<script defer src="https://static.cloudflareinsights.com/beacon.min.js" '
+            f'data-cf-beacon=\'{{"token": "{tok}"}}\'></script>\n</head>'
+        )
+        html = html.replace("</head>", tag, 1)
+    return html
+
+
+class UsageStats:
+    """Privacy-preserving aggregate load and traffic counters (zero query IDs, sequences, or IPs)."""
+
+    def __init__(self, max_latencies: int = 500, max_hours: int = 72, max_referrers: int = 64):
+        self._lock = threading.Lock()
+        self._started_wall = time.time()
+        self._started_mono = time.monotonic()
+        self._max_lat = max_latencies
+        self._max_hours = max_hours
+        self._max_refs = max_referrers
+        self._totals = {
+            "page_views": 0,
+            "searches": 0,
+            "alignments": 0,
+            "structure_views": 0,
+            "errors_4xx": 0,
+            "errors_5xx": 0,
+        }
+        self._in_flight = {"searches": 0, "alignments": 0}
+        self._by_db: dict[str, dict] = {}
+        self._align_lat: collections.deque[float] = collections.deque(maxlen=max_latencies)
+        self._by_hour: collections.OrderedDict[str, dict[str, int]] = collections.OrderedDict()
+        self._referrers: dict[str, int] = {}
+
+    @staticmethod
+    def _hour_key() -> str:
+        return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:00Z")
+
+    def _bump_hour(self, field: str) -> None:
+        hk = self._hour_key()
+        row = self._by_hour.get(hk)
+        if row is None:
+            row = {"page_views": 0, "searches": 0, "alignments": 0}
+            self._by_hour[hk] = row
+            while len(self._by_hour) > self._max_hours:
+                self._by_hour.popitem(last=False)
+        row[field] += 1
+
+    def _db_bucket(self, db_id: str) -> dict:
+        key = (db_id or "unknown")[:48]
+        b = self._by_db.get(key)
+        if b is None:
+            b = {
+                "searches": 0,
+                "errors": 0,
+                "structure_views": 0,
+                "latencies": collections.deque(maxlen=self._max_lat),
+            }
+            self._by_db[key] = b
+        return b
+
+    @staticmethod
+    def _ref_host(referer: str | None) -> str:
+        if not referer:
+            return "direct"
+        try:
+            host = (urllib.parse.urlparse(referer).hostname or "").lower().strip()
+        except Exception:
+            host = ""
+        return host[:80] if host else "direct"
+
+    def record_page_view(self, referer: str | None) -> None:
+        host = self._ref_host(referer)
+        with self._lock:
+            self._totals["page_views"] += 1
+            self._bump_hour("page_views")
+            if host in self._referrers or len(self._referrers) < self._max_refs:
+                self._referrers[host] = self._referrers.get(host, 0) + 1
+            else:
+                self._referrers["other"] = self._referrers.get("other", 0) + 1
+
+    def start_op(self, op: str) -> float:
+        with self._lock:
+            self._in_flight[op] = self._in_flight.get(op, 0) + 1
+        return time.monotonic()
+
+    def finish_search(self, db_id: str, t0: float, status: int) -> None:
+        dt_ms = round((time.monotonic() - t0) * 1000.0, 1)
+        with self._lock:
+            self._in_flight["searches"] = max(0, self._in_flight["searches"] - 1)
+            b = self._db_bucket(db_id)
+            if 200 <= status < 400:
+                self._totals["searches"] += 1
+                self._bump_hour("searches")
+                b["searches"] += 1
+                b["latencies"].append(dt_ms)
+            else:
+                b["errors"] += 1
+                if status >= 500:
+                    self._totals["errors_5xx"] += 1
+                else:
+                    self._totals["errors_4xx"] += 1
+
+    def finish_align(self, t0: float, status: int) -> None:
+        dt_ms = round((time.monotonic() - t0) * 1000.0, 1)
+        with self._lock:
+            self._in_flight["alignments"] = max(0, self._in_flight["alignments"] - 1)
+            if 200 <= status < 400:
+                self._totals["alignments"] += 1
+                self._bump_hour("alignments")
+                self._align_lat.append(dt_ms)
+            elif status >= 500:
+                self._totals["errors_5xx"] += 1
+            else:
+                self._totals["errors_4xx"] += 1
+
+    def record_structure_view(self, db_id: str) -> None:
+        with self._lock:
+            self._totals["structure_views"] += 1
+            self._db_bucket(db_id)["structure_views"] += 1
+
+    @staticmethod
+    def _summarize_lat(vals: collections.deque[float]) -> dict:
+        if not vals:
+            return {"n": 0, "p50_ms": None, "p95_ms": None, "max_ms": None}
+        s = sorted(vals)
+        n = len(s)
+        return {
+            "n": n,
+            "p50_ms": s[int(0.50 * (n - 1))],
+            "p95_ms": s[int(0.95 * (n - 1))],
+            "max_ms": s[-1],
+        }
+
+    def snapshot(self) -> dict:
+        with self._lock:
+            by_db = {
+                k: {
+                    "searches": v["searches"],
+                    "errors": v["errors"],
+                    "structure_views": v["structure_views"],
+                    "latency": self._summarize_lat(v["latencies"]),
+                }
+                for k, v in sorted(self._by_db.items())
+            }
+            refs = sorted(self._referrers.items(), key=lambda kv: (-kv[1], kv[0]))[:20]
+            return {
+                "started_at_utc": datetime.datetime.fromtimestamp(
+                    self._started_wall, tz=datetime.timezone.utc
+                ).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "uptime_s": round(time.monotonic() - self._started_mono, 1),
+                "in_flight": dict(self._in_flight),
+                "totals": dict(self._totals),
+                "by_db": by_db,
+                "align_latency": self._summarize_lat(self._align_lat),
+                "by_hour_utc": [{"hour": h, **c} for h, c in self._by_hour.items()],
+                "referrer_hosts": dict(refs),
+            }
 
 
 def afdb_fetch_error(af_id: str, exc: Exception) -> str:
@@ -514,9 +681,25 @@ def create_app(engine: FastZeroPEngine, static_dir: str | Path) -> FastAPI:
     def shown(ch: ChainInput, src: dict) -> dict:
         return dict(src, pdb=ch.pdb, L=len(ch.seq))
 
+    stats = UsageStats()
+    stats_token = os.environ.get("ZEROP_STATS_TOKEN", "").strip()
+    cf_token = os.environ.get("ZEROP_CF_ANALYTICS_TOKEN", "").strip()
+
     @app.get("/healthz")
     def healthz():
         return {"ok": True, "databases": list(engine.galleries.keys()) + list(engine.remotes.keys())}
+
+    @app.get("/api/stats")
+    def api_stats(request: Request):
+        if not stats_token:
+            raise HTTPException(404, "Not Found")
+        auth = request.headers.get("authorization", "")
+        cand = auth[7:].strip() if auth.lower().startswith("bearer ") else request.query_params.get("token", "").strip()
+        if not cand or not hmac.compare_digest(cand, stats_token):
+            raise HTTPException(401, "Invalid stats token")
+        snap = stats.snapshot()
+        snap["cf_analytics_enabled"] = bool(cf_token and _CF_TOKEN_RE.match(cf_token))
+        return JSONResponse(snap, headers={"Cache-Control": "no-store"})
 
     def database_list() -> list[dict]:
         dbs = [
@@ -616,39 +799,52 @@ def create_app(engine: FastZeroPEngine, static_dir: str | Path) -> FastAPI:
         exclude_self: bool = Form(True),
     ):
         # Hit count is set by conformal recall control (alpha); `top` is only a safety cap on rows
-        alpha_v = parse_alpha(alpha)
-        rdb = engine.get_remote(db)
-        if rdb is not None:
-            ch, src = await load_slot(file, pdb_id, af_id, sid, rdb.id, chain, "query", structure_id)
-            top = max(1, min(int(top), DISPLAY_CAP))
-            topk = max(top, min(int(topk), 2000))
-            exclude = src["id"] if src.get("kind") == "gallery" and src.get("db") == rdb.id and exclude_self else None
-            if len(ch.seq) > engine.max_residues:
-                raise HTTPException(
-                    400,
-                    f"This chain has {len(ch.seq):,} residues; the limit is {engine.max_residues:,}. "
-                    "Pick another chain or upload a single domain.",
-                )
-            _release_local_slot(request)
+        t0 = stats.start_op("searches")
+        db_name = db or (engine.get_gallery(None).id if engine.galleries else "unknown")
+        status_code = 500
+        try:
+            alpha_v = parse_alpha(alpha)
+            rdb = engine.get_remote(db)
+            if rdb is not None:
+                db_name = rdb.id
+                ch, src = await load_slot(file, pdb_id, af_id, sid, rdb.id, chain, "query", structure_id)
+                top = max(1, min(int(top), DISPLAY_CAP))
+                topk = max(top, min(int(topk), 2000))
+                exclude = src["id"] if src.get("kind") == "gallery" and src.get("db") == rdb.id and exclude_self else None
+                if len(ch.seq) > engine.max_residues:
+                    raise HTTPException(
+                        400,
+                        f"This chain has {len(ch.seq):,} residues; the limit is {engine.max_residues:,}. "
+                        "Pick another chain or upload a single domain.",
+                    )
+                _release_local_slot(request)
+                try:
+                    res = await asyncio.to_thread(rdb.search, ch, top, topk, exclude, mode, alpha_v)
+                except RemoteError as e:
+                    raise HTTPException(e.status, e.detail)
+                res["query"].update(shown(ch, src))
+                status_code = 200
+                return res
             try:
-                res = await asyncio.to_thread(rdb.search, ch, top, topk, exclude, mode, alpha_v)
-            except RemoteError as e:
-                raise HTTPException(e.status, e.detail)
+                g = engine.get_gallery(db or None)
+                db_name = g.id
+            except KeyError as e:
+                raise HTTPException(400, str(e))
+            ch, src = await load_slot(file, pdb_id, af_id, sid, g.id, chain, "query", structure_id)
+            top = max(1, min(int(top), DISPLAY_CAP))
+            exclude = src["id"] if src.get("kind") == "gallery" and src.get("db") == g.id and exclude_self else None
+            try:
+                res = await asyncio.to_thread(engine.search, ch, g.id, top, None, exclude, mode, False, alpha_v)
+            except ValueError as e:
+                raise HTTPException(400, str(e))
             res["query"].update(shown(ch, src))
+            status_code = 200
             return res
-        try:
-            g = engine.get_gallery(db or None)
-        except KeyError as e:
-            raise HTTPException(400, str(e))
-        ch, src = await load_slot(file, pdb_id, af_id, sid, g.id, chain, "query", structure_id)
-        top = max(1, min(int(top), DISPLAY_CAP))
-        exclude = src["id"] if src.get("kind") == "gallery" and src.get("db") == g.id and exclude_self else None
-        try:
-            res = await asyncio.to_thread(engine.search, ch, g.id, top, None, exclude, mode, False, alpha_v)
-        except ValueError as e:
-            raise HTTPException(400, str(e))
-        res["query"].update(shown(ch, src))
-        return res
+        except HTTPException as e:
+            status_code = e.status_code
+            raise
+        finally:
+            stats.finish_search(db_name, t0, status_code)
 
     @app.post("/api/align")
     async def align(
@@ -668,15 +864,24 @@ def create_app(engine: FastZeroPEngine, static_dir: str | Path) -> FastAPI:
         chain_b: str = Form(""),
         mode: str = Form("3d"),
     ):
-        a, sa = await load_slot(file_a, pdb_id_a, af_id_a, sid_a, db_a, chain_a, "A", structure_id_a)
-        b, sb = await load_slot(file_b, pdb_id_b, af_id_b, sid_b, db_b, chain_b, "B", structure_id_b)
+        t0 = stats.start_op("alignments")
+        status_code = 500
         try:
-            res = await asyncio.to_thread(engine.align, a, b, mode, False)
-        except ValueError as e:
-            raise HTTPException(400, str(e))
-        res["query"].update(shown(a, sa))
-        res["target"].update(shown(b, sb))
-        return res
+            a, sa = await load_slot(file_a, pdb_id_a, af_id_a, sid_a, db_a, chain_a, "A", structure_id_a)
+            b, sb = await load_slot(file_b, pdb_id_b, af_id_b, sid_b, db_b, chain_b, "B", structure_id_b)
+            try:
+                res = await asyncio.to_thread(engine.align, a, b, mode, False)
+            except ValueError as e:
+                raise HTTPException(400, str(e))
+            res["query"].update(shown(a, sa))
+            res["target"].update(shown(b, sb))
+            status_code = 200
+            return res
+        except HTTPException as e:
+            status_code = e.status_code
+            raise
+        finally:
+            stats.finish_align(t0, status_code)
 
     @app.get("/api/structure/{db_id}/{sid}")
     async def structure(db_id: str, sid: str):
@@ -685,12 +890,15 @@ def create_app(engine: FastZeroPEngine, static_dir: str | Path) -> FastAPI:
         rdb = engine.get_remote(db_id)
         if rdb is not None:
             try:
-                return PlainTextResponse(await asyncio.to_thread(rdb.structure_pdb, sid))
+                pdb = await asyncio.to_thread(rdb.structure_pdb, sid)
+                stats.record_structure_view(rdb.id)
+                return PlainTextResponse(pdb)
             except RemoteError as e:
                 raise HTTPException(e.status, "unknown domain" if e.status == 404 else e.detail)
         try:
             g = engine.get_gallery(db_id)
             pdb = await asyncio.to_thread(g.structure_pdb, sid)
+            stats.record_structure_view(g.id)
             return PlainTextResponse(pdb)
         except KeyError:
             raise HTTPException(404, "unknown domain")
@@ -716,7 +924,7 @@ def create_app(engine: FastZeroPEngine, static_dir: str | Path) -> FastAPI:
     # Content-hashed cache busting: index.html is never cached and points at style.css?v=<sha8> /
     # app.js?v=<sha8>, so browsers keep each asset version forever and pick up a new one at once.
     assets = load_hashed_assets(static_dir)
-    index_html = render_index_html((static_dir / "index.html").read_text(), assets)
+    index_html = render_index_html((static_dir / "index.html").read_text(), assets, cf_analytics_token=cf_token)
 
     def asset_response(name: str, request: Request) -> Response:
         body, media_type, sha8 = assets[name]
@@ -732,7 +940,8 @@ def create_app(engine: FastZeroPEngine, static_dir: str | Path) -> FastAPI:
         return asset_response("app.js", request)
 
     @app.get("/")
-    def index():
+    def index(request: Request):
+        stats.record_page_view(request.headers.get("referer"))
         return HTMLResponse(index_html, headers={"Cache-Control": "no-cache"})
 
     return app
