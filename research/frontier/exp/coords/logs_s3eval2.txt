@@ -1,0 +1,8 @@
+sph:0.37:0.2:b8:e3 bpr 6.211 rmsd 0.194 maxdev 0.69 {'bpr_sym': 6.08, 'bpr_r': 0.027, 'bpr_start': 0.041, 'bpr_brk': 0.041, 'bpr_segpos': 0.023}
+c_sph_0.37_0.2_b8_e3         rate=  6.21 b/res rmsd f/r=0.194/0.194  r3d1 0.898/0.636/0.214  r3d0 0.881/0.591/0.181
+sph:0.8:0.2:b8:e3 bpr 4.590 rmsd 0.396 maxdev 1.43 {'bpr_sym': 4.498, 'bpr_r': 0.003, 'bpr_start': 0.034, 'bpr_brk': 0.031, 'bpr_segpos': 0.023}
+c_sph_0.8_0.2_b8_e3          rate=  4.59 b/res rmsd f/r=0.396/0.396  r3d1 0.894/0.629/0.207  r3d0 0.876/0.585/0.170
+sph:0.6:0.2:b8:e3 bpr 5.124 rmsd 0.304 maxdev 1.19 {'bpr_sym': 5.021, 'bpr_r': 0.01, 'bpr_start': 0.036, 'bpr_brk': 0.035, 'bpr_segpos': 0.023}
+c_sph_0.6_0.2_b8_e3          rate=  5.12 b/res rmsd f/r=0.304/0.304  r3d1 0.898/0.630/0.214  r3d0 0.879/0.587/0.177
+c_sph_0.3_0.2_b8_e3_aa0      rate=  6.72 b/res rmsd f/r=0.161/0.161  r3d1 0.892/0.631/0.214  r3d0 0.870/0.580/0.176
+orig_aa0                     rate= 96.00 b/res rmsd f/r=0.000/0.000  r3d1 0.892/0.633/0.214  r3d0 0.870/0.581/0.177

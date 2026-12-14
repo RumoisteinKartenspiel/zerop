@@ -1,0 +1,4 @@
+ecvq pass 0: train ideal 7.296 bits/res
+ecvq pass 1: train ideal 7.079 bits/res
+ecvq pass 2: train ideal 7.034 bits/res
+train: entries 5606 delta 0.300 kappa 0.200 ncell 2018 nr 15 tables 833 raw 3388276 B zstd 573016 B, 2.9 s

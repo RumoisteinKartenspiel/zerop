@@ -1,0 +1,6 @@
+sph:0.3:0.2:b8:e3 bpr 6.724 rmsd 0.161 maxdev 0.59 {'bpr_sym': 6.587, 'bpr_r': 0.028, 'bpr_start': 0.042, 'bpr_brk': 0.043, 'bpr_segpos': 0.023}
+sph:0.45:0.2:b8:e3 bpr 5.762 rmsd 0.232 maxdev 0.85 {'bpr_sym': 5.639, 'bpr_r': 0.024, 'bpr_start': 0.039, 'bpr_brk': 0.038, 'bpr_segpos': 0.023}
+sph:0.2:0.2:b8:e3 bpr 7.839 rmsd 0.113 maxdev 0.40 {'bpr_sym': 7.683, 'bpr_r': 0.039, 'bpr_start': 0.046, 'bpr_brk': 0.049, 'bpr_segpos': 0.023}
+sph:0.8:0.2:b8:e3 bpr 4.590 rmsd 0.396 maxdev 1.43 {'bpr_sym': 4.498, 'bpr_r': 0.003, 'bpr_start': 0.034, 'bpr_brk': 0.031, 'bpr_segpos': 0.023}
+sph:0.37:0.2:b8:e3 bpr 6.211 rmsd 0.194 maxdev 0.69 {'bpr_sym': 6.08, 'bpr_r': 0.027, 'bpr_start': 0.041, 'bpr_brk': 0.041, 'bpr_segpos': 0.023}
+sph:0.6:0.2:b8:e3 bpr 5.124 rmsd 0.304 maxdev 1.19 {'bpr_sym': 5.021, 'bpr_r': 0.01, 'bpr_start': 0.036, 'bpr_brk': 0.035, 'bpr_segpos': 0.023}

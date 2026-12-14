@@ -1,0 +1,40 @@
+{
+ "tag": "a2_stock_csls2k_g43",
+ "cmd": "$TESTBED/zerop/bin/sw_fast_0p_mmap search $TESTBED/data/prep/queries_sub.txt $TESTBED/data/prep/db/scope40 $TESTBED/exp/combo/runs/a2_stock_csls2k_g43.tsv --topk 2000 --max-out 2000 --threads 4 --cos-scale 55.0 --cos-shift -20.0 --gap-open 21.0 --gap-extend 2.1 --csls 0.0 --aa-weight 1.4 --rev --comp-bias --rescore3d --timing-json $TESTBED/exp/combo/runs/a2_stock_csls2k_g43.timing.json --cands-tsv $TESTBED/exp/combo/db/stock/cands_K2000.tsv --vec3d --tm-fast1 --gate-enable --gate-mode sqrt_minl --gate-thresh 43.3",
+ "cpu_user": 279.904585,
+ "cpu_sys": 0.458991,
+ "cpu": 280.363576,
+ "wall": 71.53926968574524,
+ "metrics": {
+  "family": {
+   "n_queries": 1574,
+   "roc1": 0.9080570761820924,
+   "roc5": 0.9261612422112755,
+   "roc5_ci95": [
+    0.9172517671104478,
+    0.9350849737512922
+   ]
+  },
+  "superfamily": {
+   "n_queries": 1535,
+   "roc1": 0.6365128122126695,
+   "roc5": 0.6813029326390291,
+   "roc5_ci95": [
+    0.6644535218341902,
+    0.6983155445758863
+   ]
+  },
+  "fold": {
+   "n_queries": 982,
+   "roc1": 0.16729088076096343,
+   "roc5": 0.23726716977669582,
+   "roc5_ci95": [
+    0.221322300873685,
+    0.25274741449314914
+   ]
+  },
+  "sens_at_fdr1": 0.1497652884058903,
+  "sens_at_fdr5": 0.42322680213491093,
+  "sens_at_fdr10": 0.4913896212462221
+ }
+}

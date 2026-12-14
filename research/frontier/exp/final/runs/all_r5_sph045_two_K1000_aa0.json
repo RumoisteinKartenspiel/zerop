@@ -1,0 +1,76 @@
+{
+ "tag": "all_r5_sph045_two_K1000_aa0",
+ "cmd": "$TESTBED/zerop/bin/sw_fast_0p_mmap search $TESTBED/data/prep/domains.txt $TESTBED/exp/final/db/sph0.45_all/db $TESTBED/exp/final/runs/all_r5_sph045_two_K1000_aa0.raw.tsv --topk 1000 --max-out 1000 --threads 4 --cos-scale 55.0 --cos-shift -20.0 --gap-open 21.0 --gap-extend 2.1 --csls 0.0 --aa-weight 1.4 --rev --comp-bias --rescore3d --timing-json $TESTBED/exp/final/runs/all_r5_sph045_two_K1000_aa0.timing.json --cands-tsv $TESTBED/exp/final/db/sph0.45_all/cands_two_M3000_K1000.tsv --vec3d --tm-fast1 --gate-enable --gate-mode sqrt_minl --gate-thresh 43.3 --aa-weight 0",
+ "cpu": 906.97587,
+ "cpu_user": 904.056955,
+ "cpu_sys": 2.918915,
+ "wall": 231.17248368263245,
+ "gate_frac_3d": 0.2836865578449737,
+ "overlap_stock_top1000": null,
+ "sub": {
+  "family": {
+   "n_queries": 8975,
+   "roc1": 0.885648251351168,
+   "roc5": 0.9023765458962987,
+   "roc5_ci95": [
+    0.8976087956287663,
+    0.9071267384519222
+   ]
+  },
+  "superfamily": {
+   "n_queries": 8636,
+   "roc1": 0.6092723291165297,
+   "roc5": 0.6529548275662092,
+   "roc5_ci95": [
+    0.6455270024708802,
+    0.6601796993548018
+   ]
+  },
+  "fold": {
+   "n_queries": 5488,
+   "roc1": 0.1604311752908058,
+   "roc5": 0.22498602592161693,
+   "roc5_ci95": [
+    0.21808666033152754,
+    0.23200699950523535
+   ]
+  },
+  "sens_at_fdr1": 0.2018664543963269,
+  "sens_at_fdr5": 0.39030622342039645,
+  "sens_at_fdr10": 0.45351675367111877
+ },
+ "B": {
+  "family": {
+   "n_queries": 4807,
+   "roc1": 0.8764071506539899,
+   "roc5": 0.8965717822674888,
+   "roc5_ci95": [
+    0.8905369603178319,
+    0.9024706836355397
+   ]
+  },
+  "superfamily": {
+   "n_queries": 4553,
+   "roc1": 0.5966322873381501,
+   "roc5": 0.6400915377656391,
+   "roc5_ci95": [
+    0.6297732549993208,
+    0.6504830997880916
+   ]
+  },
+  "fold": {
+   "n_queries": 3062,
+   "roc1": 0.18092821697594438,
+   "roc5": 0.24773261874705851,
+   "roc5_ci95": [
+    0.2375628912906151,
+    0.2569674058489098
+   ]
+  },
+  "sens_at_fdr1": 0.21993494129962834,
+  "sens_at_fdr5": 0.36197508659270866,
+  "sens_at_fdr10": 0.41583821039393537
+ },
+ "aa_weight": 0,
+ "comp_bias": true
+}

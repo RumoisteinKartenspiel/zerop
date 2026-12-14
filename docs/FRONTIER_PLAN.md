@@ -1,6 +1,7 @@
 # Frontier plan: a smaller, faster, more accurate 0p
 
 Status: 2026-12-14. Research notes and plan, not a description of shipped code.
+Reports, scripts and logs behind every number are archived in `research/frontier/` (see its README).
 Nothing below is implemented in this repository yet except the existing `zerop_compact` store.
 All numbers come from one day of experiments on SCOPe40 and were not re-tested before this note was written.
 

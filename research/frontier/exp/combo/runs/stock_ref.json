@@ -1,0 +1,40 @@
+{
+ "tag": "stock_ref",
+ "cmd": "$TESTBED/zerop/bin/sw_fast_0p_mmap search $TESTBED/data/prep/queries_sub.txt $TESTBED/data/prep/db/scope40 $TESTBED/exp/combo/runs/stock_ref.tsv --topk 1000 --max-out 1000 --threads 4 --cos-scale 55.0 --cos-shift -20.0 --gap-open 21.0 --gap-extend 2.1 --csls 0.0 --aa-weight 1.4 --rev --comp-bias --rescore3d --timing-json $TESTBED/exp/combo/runs/stock_ref.timing.json",
+ "cpu_user": 549.700332,
+ "cpu_sys": 0.8955369999999999,
+ "cpu": 550.595869,
+ "wall": 139.0676987171173,
+ "metrics": {
+  "family": {
+   "n_queries": 1574,
+   "roc1": 0.8834841484801665,
+   "roc5": 0.8989148084435813,
+   "roc5_ci95": [
+    0.8884160866622653,
+    0.9092673186772108
+   ]
+  },
+  "superfamily": {
+   "n_queries": 1535,
+   "roc1": 0.599818083561985,
+   "roc5": 0.6396168711523527,
+   "roc5_ci95": [
+    0.6226819838052384,
+    0.6570630435364538
+   ]
+  },
+  "fold": {
+   "n_queries": 982,
+   "roc1": 0.15484829544202833,
+   "roc5": 0.21540780410771282,
+   "roc5_ci95": [
+    0.200331497708177,
+    0.22963674995402952
+   ]
+  },
+  "sens_at_fdr1": 0.15087132660279082,
+  "sens_at_fdr5": 0.4115105137933252,
+  "sens_at_fdr10": 0.47581506012475083
+ }
+}

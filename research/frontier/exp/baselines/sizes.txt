@@ -1,0 +1,35 @@
+| file | bytes | B/res | B/entry |
+|---|---|---|---|
+| data/prep/db/scope40.aa | 1,949,312 | 1.000 | 173.9 |
+| data/prep/db/scope40.ca | 23,391,744 | 12.000 | 2086.5 |
+| data/prep/db/scope40.feat_u8 | 107,212,160 | 55.000 | 9563.1 |
+| data/prep/db/scope40.meta | 710,648 | 0.365 | 63.4 |
+| data/prep/db/scope40.rscale_f32 | 7,797,248 | 4.000 | 695.5 |
+| data/prep/db/scope40.tier0_fp16 | 11,480,064 | 5.889 | 1024.0 |
+| exp/baselines/d16/scope40.ca_d16 | 11,830,880 | 6.069 | 1055.3 |
+| exp/baselines/compact/scope40.sq8 | 5,740,032 | 2.945 | 512.0 |
+| exp/baselines/compact/scope40.sq8p | 4,096 | 0.002 | 0.4 |
+| exp/baselines/compact/scope40.sq8x | 0 | 0.000 | 0.0 |
+| exp/baselines/compact/scope40.zdict | 32,768 | 0.017 | 2.9 |
+| exp/baselines/compact/scope40.zf | 9,658,194 | 4.955 | 861.5 |
+| exp/baselines/compact/scope40.zmod | 37,196 | 0.019 | 3.3 |
+| exp/baselines/compact/scope40.zoff | 22,452 | 0.012 | 2.0 |
+| exp/baselines/fs/db/scope40 | 1,971,734 | 1.012 | 175.9 |
+| exp/baselines/fs/db/scope40.dbtype | 4 | 0.000 | 0.0 |
+| exp/baselines/fs/db/scope40.index | 181,534 | 0.093 | 16.2 |
+| exp/baselines/fs/db/scope40.lookup | 201,998 | 0.104 | 18.0 |
+| exp/baselines/fs/db/scope40.source | 145,718 | 0.075 | 13.0 |
+| exp/baselines/fs/db/scope40_ca | 11,813,431 | 6.060 | 1053.7 |
+| exp/baselines/fs/db/scope40_ca.dbtype | 4 | 0.000 | 0.0 |
+| exp/baselines/fs/db/scope40_ca.index | 195,706 | 0.100 | 17.5 |
+| exp/baselines/fs/db/scope40_h | 100,899 | 0.052 | 9.0 |
+| exp/baselines/fs/db/scope40_h.dbtype | 4 | 0.000 | 0.0 |
+| exp/baselines/fs/db/scope40_h.index | 144,705 | 0.074 | 12.9 |
+| exp/baselines/fs/db/scope40_ss | 1,971,734 | 1.012 | 175.9 |
+| exp/baselines/fs/db/scope40_ss.dbtype | 4 | 0.000 | 0.0 |
+| exp/baselines/fs/db/scope40_ss.index | 181,534 | 0.093 | 16.2 |
+stock total 152541176 78.2538536673452 B/res
+foldseek total 8.674 B/res, without _ca 2.514 B/res
+meta: header 64, DomRec 32/entry, hash 8*32768=23.4 B/entry, names 8.0 B/entry
+upstream plan L=174: per-res 7 B + per-entry 1100 B = 13.32 B/res; at 54M entries: 125 GB
+upstream plan L=268: per-res 7 B + per-entry 1108 B = 11.13 B/res; at 54M entries: 161 GB

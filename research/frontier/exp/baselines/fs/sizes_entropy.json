@@ -1,0 +1,91 @@
+{
+ "n_entries": 11211,
+ "n_res": 1949312,
+ "mean_L": 173.8749442511819,
+ "files": {
+  "scope40": {
+   "bytes": 1971734,
+   "B_per_res": 1.0115025198634184,
+   "B_per_entry": 175.8749442511819
+  },
+  "scope40.dbtype": {
+   "bytes": 4,
+   "B_per_res": 2.052006041105785e-06,
+   "B_per_entry": 0.0003567924360003568
+  },
+  "scope40.index": {
+   "bytes": 181534,
+   "B_per_res": 0.09312721616652439,
+   "B_per_entry": 16.192489519222192
+  },
+  "scope40.lookup": {
+   "bytes": 201998,
+   "B_per_res": 0.1036252790728216,
+   "B_per_entry": 18.017839621800018
+  },
+  "scope40.source": {
+   "bytes": 145718,
+   "B_per_res": 0.0747535540744632,
+   "B_per_entry": 12.997770047274997
+  },
+  "scope40_ca": {
+   "bytes": 11813431,
+   "B_per_res": 6.060307944546588,
+   "B_per_entry": 1053.7357060030326
+  },
+  "scope40_ca.dbtype": {
+   "bytes": 4,
+   "B_per_res": 2.052006041105785e-06,
+   "B_per_entry": 0.0003567924360003568
+  },
+  "scope40_ca.index": {
+   "bytes": 195706,
+   "B_per_res": 0.1003974735701622,
+   "B_per_entry": 17.456605119971456
+  },
+  "scope40_h": {
+   "bytes": 100899,
+   "B_per_res": 0.05176133938538315,
+   "B_per_entry": 9.0
+  },
+  "scope40_h.dbtype": {
+   "bytes": 4,
+   "B_per_res": 2.052006041105785e-06,
+   "B_per_entry": 0.0003567924360003568
+  },
+  "scope40_h.index": {
+   "bytes": 144705,
+   "B_per_res": 0.07423388354455315,
+   "B_per_entry": 12.907412362857908
+  },
+  "scope40_ss": {
+   "bytes": 1971734,
+   "B_per_res": 1.0115025198634184,
+   "B_per_entry": 175.8749442511819
+  },
+  "scope40_ss.dbtype": {
+   "bytes": 4,
+   "B_per_res": 2.052006041105785e-06,
+   "B_per_entry": 0.0003567924360003568
+  },
+  "scope40_ss.index": {
+   "bytes": 181534,
+   "B_per_res": 0.09312721616652439,
+   "B_per_entry": 16.192489519222192
+  }
+ },
+ "3Di": {
+  "order0_bits_per_res": 3.913408155636558,
+  "order1_bits_per_res": 3.355446103496088,
+  "order2_bits_per_res": 3.103485743942673,
+  "alphabet": 33,
+  "xz9e_bits_per_res": 3.361809705167772
+ },
+ "AA": {
+  "order0_bits_per_res": 4.1931554181140065,
+  "order1_bits_per_res": 4.18656142217522,
+  "order2_bits_per_res": 4.204636014729313,
+  "alphabet": 38,
+  "xz9e_bits_per_res": 4.360463589204807
+ }
+}

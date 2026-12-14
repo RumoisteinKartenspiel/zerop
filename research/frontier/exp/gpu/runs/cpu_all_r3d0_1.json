@@ -1,0 +1,92 @@
+{
+ "tag": "cpu_all_r3d0_1",
+ "engine": "cpu",
+ "queries": "all",
+ "cmd": "$TESTBED/zerop/bin/sw_fast_0p_mmap search $TESTBED/data/prep/domains.txt $TESTBED/data/prep/db/scope40 $TESTBED/exp/gpu/runs/cpu_all_r3d0_1.tsv --topk 1000 --max-out 1000 --threads 6 --cos-scale 55.0 --cos-shift -20.0 --gap-open 21.0 --gap-extend 2.1 --csls 0.0 --aa-weight 1.4 --rev --comp-bias --timing-json $TESTBED/exp/gpu/runs/cpu_all_r3d0_1.timing.json",
+ "wall_s": 179.90902280807495,
+ "smi_peak_mib": 0,
+ "stderr_tail": "",
+ "timing": {
+  "mode": "mmap_search",
+  "prec": "int8",
+  "isa": "avx2",
+  "threads": 6,
+  "n_targets": 11211,
+  "n_alignable_targets": 11211,
+  "n_queries": 11211,
+  "topk": 1000,
+  "max_out": 1000,
+  "stage1_thresh_enabled": false,
+  "stage1_thresh": 0,
+  "stage1_min_k": 0,
+  "stage1_max_k": 0,
+  "total_pairs": 11211000,
+  "mean_stage1_cands_per_query": 1000,
+  "mean_emitted_per_query": 1000,
+  "csls": 0.0,
+  "cos_scale": 55,
+  "cos_shift": -20,
+  "aa_weight": 1.39999998,
+  "stock_submat_aa": false,
+  "comp_bias_scale": 1,
+  "gap_open": 21,
+  "gap_extend": 2.0999999,
+  "rev": true,
+  "comp_bias": true,
+  "rescore3d": false,
+  "bnb_mode": "none",
+  "bnb_3d_skips": 0,
+  "mean_bnb_3d_skips_per_query": 0,
+  "gate_enabled": false,
+  "gate_mode": "sqrt_minl",
+  "gate_thresh": 0,
+  "skip_rev_early": false,
+  "total_3d_calls": 0,
+  "mean_3d_calls_per_query": 0,
+  "rev_skips": 0,
+  "mean_rev_skips_per_query": 0,
+  "fp32_fallbacks": 1573,
+  "tm_fast1": false,
+  "mmap_open_s": 0.007104161,
+  "stage1_s": 0.932941322,
+  "stage2_s": 176.24132,
+  "tsv_write_s": 2.57208179,
+  "internal_total_s": 179.753447,
+  "internal_ms_per_query": 16.0336676,
+  "stage1_ms_per_query": 0.0832166017,
+  "stage2_ms_per_query": 15.7203925
+ },
+ "metrics": {
+  "family": {
+   "n_queries": 8975,
+   "roc1": 0.8506171004339327,
+   "roc5": 0.8682667242344664,
+   "roc5_ci95": [
+    0.8629930807378459,
+    0.8731938348034998
+   ]
+  },
+  "superfamily": {
+   "n_queries": 8636,
+   "roc1": 0.5365707705101763,
+   "roc5": 0.5795980364403037,
+   "roc5_ci95": [
+    0.5723834354118372,
+    0.5868984931210841
+   ]
+  },
+  "fold": {
+   "n_queries": 5488,
+   "roc1": 0.11836929004849106,
+   "roc5": 0.16852346175865063,
+   "roc5_ci95": [
+    0.1626569904948215,
+    0.17487508179859435
+   ]
+  },
+  "sens_at_fdr1": 0.09462668713140385,
+  "sens_at_fdr5": 0.2635421293588351,
+  "sens_at_fdr10": 0.32657234709718846
+ },
+ "short": "ROC5 fam/sf/fold 0.868/0.580/0.169  sens@FDR1/5/10 0.095/0.264/0.327"
+}

@@ -1,0 +1,5 @@
+{
+ "batched_res_per_s": 4325631.489553046,
+ "per_entry_python_res_per_s": 27566.561981250816,
+ "max_abs_recon_err_A": 2.8761494519358166e-08
+}

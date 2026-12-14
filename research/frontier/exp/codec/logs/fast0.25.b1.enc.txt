@@ -1,0 +1,5 @@
+encode: entries 5605 residues 971546 beam 1 threads 1: 1.246 s = 779765 res/s total, 779765 res/s/thread
+  file 1207914 B = 1.2433 B/res (header 20, model 243486, index 23124, streams 941284 = 0.9689 B/res)
+  ideal bits/res: cell 7.4571 bond 0.0292 jump 0.0619 start 0.0409 total 7.5890; stream 7.7508 bits/res (flush+rounding 28.04 bits/entry)
+  rmsd 0.1568 p99 0.3036 max 0.4662 bond-vector err 0.1784 A; escapes 15 breaks 1621
+JSON {"entries":5605,"nres":971546,"beam":1,"threads":1,"enc_sec":1.2459,"file":1207914,"header":20,"model":243486,"index":23124,"streams":941284,"cell":7244910.4,"bond":28390.7,"jump":60097.5,"start":39701.5,"rmsd":0.15676,"p99":0.30360,"max":0.46621,"bonderr":0.17843,"delta":0.2500,"kappa":0.2000}

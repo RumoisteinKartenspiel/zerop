@@ -1,0 +1,79 @@
+{
+ "tag": "r5_sph045_two_K300",
+ "cmd": "$TESTBED/zerop/bin/sw_fast_0p_mmap search $TESTBED/data/prep/queries_sub.txt $TESTBED/exp/final/db/sph0.45/db $TESTBED/exp/final/runs/r5_sph045_two_K300.raw.tsv --topk 300 --max-out 300 --threads 4 --cos-scale 55.0 --cos-shift -20.0 --gap-open 21.0 --gap-extend 2.1 --csls 0.0 --aa-weight 1.4 --rev --comp-bias --rescore3d --timing-json $TESTBED/exp/final/runs/r5_sph045_two_K300.timing.json --cands-tsv $TESTBED/exp/final/db/sph0.45/cands_two_M3000_K300.tsv --vec3d --tm-fast1 --gate-enable --gate-mode sqrt_minl --gate-thresh 43.3",
+ "cpu": 58.90737,
+ "cpu_user": 58.81437,
+ "cpu_sys": 0.093,
+ "wall": 14.975584268569946,
+ "gate_frac_3d": 0.4003333333333333,
+ "overlap_stock_top1000": [
+  0.23897099999999985,
+  0.103
+ ],
+ "sub": {
+  "family": {
+   "n_queries": 1574,
+   "roc1": 0.8878558292390654,
+   "roc5": 0.9025148128609752,
+   "roc5_ci95": [
+    0.8924172758795103,
+    0.9126458869946513
+   ]
+  },
+  "superfamily": {
+   "n_queries": 1535,
+   "roc1": 0.5973622765839472,
+   "roc5": 0.6341692834191751,
+   "roc5_ci95": [
+    0.6161660966994139,
+    0.6507264043489318
+   ]
+  },
+  "fold": {
+   "n_queries": 982,
+   "roc1": 0.1603820527815509,
+   "roc5": 0.22323964473975005,
+   "roc5_ci95": [
+    0.20754653774541137,
+    0.23807149574486622
+   ]
+  },
+  "sens_at_fdr1": 0.15521831393479518,
+  "sens_at_fdr5": 0.4091441064883287,
+  "sens_at_fdr10": 0.46998906822712366
+ },
+ "B": {
+  "family": {
+   "n_queries": 807,
+   "roc1": 0.8785436740724292,
+   "roc5": 0.8950091041237985,
+   "roc5_ci95": [
+    0.8804585789720653,
+    0.9084674111553565
+   ]
+  },
+  "superfamily": {
+   "n_queries": 771,
+   "roc1": 0.5908852651106924,
+   "roc5": 0.627752912361708,
+   "roc5_ci95": [
+    0.6042450062657517,
+    0.6512111561194739
+   ]
+  },
+  "fold": {
+   "n_queries": 531,
+   "roc1": 0.17643096943085598,
+   "roc5": 0.24337760601528324,
+   "roc5_ci95": [
+    0.22293445119369829,
+    0.26570986035347366
+   ]
+  },
+  "sens_at_fdr1": 0.25831040055912285,
+  "sens_at_fdr5": 0.3880225396409383,
+  "sens_at_fdr10": 0.43869305027737737
+ },
+ "aa_weight": 1.39999998,
+ "comp_bias": true
+}

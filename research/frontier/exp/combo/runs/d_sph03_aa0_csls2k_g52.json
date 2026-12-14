@@ -1,0 +1,40 @@
+{
+ "tag": "d_sph03_aa0_csls2k_g52",
+ "cmd": "$TESTBED/zerop/bin/sw_fast_0p_mmap search $TESTBED/data/prep/queries_sub.txt $TESTBED/exp/combo/db/sph0.3/db $TESTBED/exp/combo/runs/d_sph03_aa0_csls2k_g52.tsv --topk 2000 --max-out 2000 --threads 4 --cos-scale 55.0 --cos-shift -20.0 --gap-open 21.0 --gap-extend 2.1 --csls 0.0 --aa-weight 1.4 --rev --comp-bias --rescore3d --timing-json $TESTBED/exp/combo/runs/d_sph03_aa0_csls2k_g52.timing.json --cands-tsv $TESTBED/exp/combo/db/sph0.3/cands_K2000.tsv --vec3d --tm-fast1 --gate-enable --gate-mode sqrt_minl --gate-thresh 52 --aa-weight 0",
+ "cpu_user": 268.331021,
+ "cpu_sys": 0.362958,
+ "cpu": 268.693979,
+ "wall": 69.68642282485962,
+ "metrics": {
+  "family": {
+   "n_queries": 1574,
+   "roc1": 0.8982805473579876,
+   "roc5": 0.9126732608108201,
+   "roc5_ci95": [
+    0.9025976852621672,
+    0.9226728674490884
+   ]
+  },
+  "superfamily": {
+   "n_queries": 1535,
+   "roc1": 0.6187115821048272,
+   "roc5": 0.6620746575957529,
+   "roc5_ci95": [
+    0.6447002772926446,
+    0.6782219882349615
+   ]
+  },
+  "fold": {
+   "n_queries": 982,
+   "roc1": 0.16031978654825524,
+   "roc5": 0.223145321503417,
+   "roc5_ci95": [
+    0.20700828285230613,
+    0.2384636051344125
+   ]
+  },
+  "sens_at_fdr1": 0.1401581891839753,
+  "sens_at_fdr5": 0.40473281460999294,
+  "sens_at_fdr10": 0.4746704392000514
+ }
+}

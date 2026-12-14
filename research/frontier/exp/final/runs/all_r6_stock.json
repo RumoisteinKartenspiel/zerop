@@ -1,0 +1,76 @@
+{
+ "tag": "all_r6_stock",
+ "cmd": "$TESTBED/zerop/bin/sw_fast_0p_mmap search $TESTBED/data/prep/domains.txt $TESTBED/data/prep/db/scope40 $TESTBED/exp/final/runs/all_r6_stock.raw.tsv --topk 1000 --max-out 1000 --threads 4 --cos-scale 55.0 --cos-shift -20.0 --gap-open 21.0 --gap-extend 2.1 --csls 0.0 --aa-weight 1.4 --rev --comp-bias --rescore3d --timing-json $TESTBED/exp/final/runs/all_r6_stock.timing.json",
+ "cpu": 2000.1194600000001,
+ "cpu_user": 1997.338563,
+ "cpu_sys": 2.780897,
+ "wall": 504.3863515853882,
+ "gate_frac_3d": 0.9911709927749531,
+ "overlap_stock_top1000": null,
+ "sub": {
+  "family": {
+   "n_queries": 8975,
+   "roc1": 0.8721662229366982,
+   "roc5": 0.887242114572198,
+   "roc5_ci95": [
+    0.8823924120811277,
+    0.8918518282316905
+   ]
+  },
+  "superfamily": {
+   "n_queries": 8636,
+   "roc1": 0.5841522990367809,
+   "roc5": 0.6217665825728202,
+   "roc5_ci95": [
+    0.6146019779355083,
+    0.6287637473408448
+   ]
+  },
+  "fold": {
+   "n_queries": 5488,
+   "roc1": 0.14701975433003847,
+   "roc5": 0.2038314749076388,
+   "roc5_ci95": [
+    0.19774326031311668,
+    0.21042757439852788
+   ]
+  },
+  "sens_at_fdr1": 0.22059696635192605,
+  "sens_at_fdr5": 0.3943324698856115,
+  "sens_at_fdr10": 0.4515003320388947
+ },
+ "B": {
+  "family": {
+   "n_queries": 4807,
+   "roc1": 0.8646112186922884,
+   "roc5": 0.8819915334801821,
+   "roc5_ci95": [
+    0.8758451828054857,
+    0.8879837742670071
+   ]
+  },
+  "superfamily": {
+   "n_queries": 4553,
+   "roc1": 0.5750299194350539,
+   "roc5": 0.612388078018272,
+   "roc5_ci95": [
+    0.6023243171521865,
+    0.6225007069310552
+   ]
+  },
+  "fold": {
+   "n_queries": 3062,
+   "roc1": 0.1607083092185562,
+   "roc5": 0.21723427269631512,
+   "roc5_ci95": [
+    0.2082198611252408,
+    0.22599149919052924
+   ]
+  },
+  "sens_at_fdr1": 0.23316096759008803,
+  "sens_at_fdr5": 0.3642830545270598,
+  "sens_at_fdr10": 0.4135021393492725
+ },
+ "aa_weight": 1.39999998,
+ "comp_bias": true
+}
