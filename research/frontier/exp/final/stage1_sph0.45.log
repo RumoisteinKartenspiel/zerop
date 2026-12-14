@@ -1,0 +1,13 @@
+itq 511 done 5s
+itq 256 done 8s
+kmeans done 16s, mean cos db 0.856 query 0.856
+fusion r_t done 32s
+table-e2e itq256_csls_K1000 sub ROC5 fam/sf/fold 0.913/0.656/0.229  sens@FDR1/5/10 0.150/0.417/0.481
+table-e2e itq256_csls_K1000 B ROC5 fam/sf/fold 0.911/0.652/0.249  sens@FDR1/5/10 0.257/0.392/0.441
+table-e2e itq511_csls_K1000 sub ROC5 fam/sf/fold 0.916/0.659/0.231  sens@FDR1/5/10 0.150/0.417/0.483
+table-e2e itq511_csls_K1000 B ROC5 fam/sf/fold 0.912/0.658/0.249  sens@FDR1/5/10 0.258/0.392/0.443
+table-e2e two_M3000_K300 sub ROC5 fam/sf/fold 0.906/0.638/0.226  sens@FDR1/5/10 0.149/0.409/0.469
+table-e2e two_M3000_K300 B ROC5 fam/sf/fold 0.900/0.633/0.243  sens@FDR1/5/10 0.258/0.389/0.440
+table-e2e two_M3000_K1000 sub ROC5 fam/sf/fold 0.927/0.681/0.239  sens@FDR1/5/10 0.150/0.424/0.491
+table-e2e two_M3000_K1000 B ROC5 fam/sf/fold 0.924/0.675/0.260  sens@FDR1/5/10 0.260/0.399/0.451
+all done 46s

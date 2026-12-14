@@ -1,0 +1,2 @@
+vq_4096.all.unit             asym_r1  ROC5 fam/sf/fold 0.895/0.630/0.214  sens@FDR1/5/10 0.173/0.397/0.457  188s
+rvq_2x256.all.unit           asym_r1  ROC5 fam/sf/fold 0.895/0.630/0.209  sens@FDR1/5/10 0.188/0.397/0.459  163s

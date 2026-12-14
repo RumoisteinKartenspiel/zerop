@@ -1,0 +1,11 @@
+no prefilter (all 11210): ROC5 fam/sf/fold 0.932/0.703/0.244  sens@FDR1/5/10 0.150/0.424/0.495
+stock top 2000 ROC5 fam/sf/fold 0.920/0.672/0.231  sens@FDR1/5/10 0.150/0.420/0.488
+stock top 3000 ROC5 fam/sf/fold 0.926/0.686/0.239  sens@FDR1/5/10 0.150/0.422/0.492
+stock top 5000 ROC5 fam/sf/fold 0.931/0.698/0.243  sens@FDR1/5/10 0.150/0.424/0.495
+stock top 1000 ROC5 fam/sf/fold 0.899/0.640/0.215  sens@FDR1/5/10 0.151/0.412/0.476
+stock top 700 ROC5 fam/sf/fold 0.889/0.617/0.205  sens@FDR1/5/10 0.151/0.404/0.464
+stock top 500 ROC5 fam/sf/fold 0.874/0.594/0.198  sens@FDR1/5/10 0.157/0.396/0.452
+stock top 300 ROC5 fam/sf/fold 0.852/0.557/0.181  sens@FDR1/5/10 0.156/0.377/0.427
+stock top 200 ROC5 fam/sf/fold 0.829/0.524/0.165  sens@FDR1/5/10 0.159/0.359/0.403
+stock top 100 ROC5 fam/sf/fold 0.789/0.455/0.132  sens@FDR1/5/10 0.162/0.319/0.351
+stock top 50 ROC5 fam/sf/fold 0.737/0.386/0.101  sens@FDR1/5/10 0.161/0.269/0.288

@@ -1,0 +1,14 @@
+wrote compact/tables/tier0_proj.f32 and compact/tables/null_moments.f64
+build: models + dictionary (32768 B) + SQ8 ranges from 2803 sample frames (7.6s)
+build: 11211/11211 entries, 14s
+build: 11211 entries 1949312 residues bad=0 | frames 4.955 B/res (pre-zstd 5.017) + offsets 0.012 + dict/models 0.0359 + sq8 2.945 + sq8x 0.000 = 7.949 B/res | 15s (129573 res/s)
+wall 15.36 s
+total 15140
+-rw-rw-r-- 1 user group 5740032 Dec 14 15:01 scope40.sq8
+-rw-rw-r-- 1 user group    4096 Dec 14 15:01 scope40.sq8p
+-rw-rw-r-- 1 user group       0 Dec 14 15:01 scope40.sq8x
+-rw-rw-r-- 1 user group   32768 Dec 14 15:01 scope40.zdict
+-rw-rw-r-- 1 user group 9658194 Dec 14 15:01 scope40.zf
+-rw-rw-r-- 1 user group   37196 Dec 14 15:01 scope40.zmod
+-rw-rw-r-- 1 user group   22452 Dec 14 15:01 scope40.zoff
+drwxrwsr-x 1 user group      60 Dec 14 15:01 tables

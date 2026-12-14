@@ -1,0 +1,23 @@
+N=1000000 threads=1
+fp16 x512 (stock)              1024.0 B/entry     64.41 ms/query/1M   15.90 GB/s  -> 54M:    3.48 s/query
+int8 x512 (SQ8/PCA-SQ8)         512.0 B/entry    112.21 ms/query/1M    4.56 GB/s  -> 54M:    6.06 s/query
+int8 x256 (SQ8/PCA-SQ8)         256.0 B/entry     24.15 ms/query/1M   10.60 GB/s  -> 54M:    1.30 s/query
+int8 x128 (SQ8/PCA-SQ8)         128.0 B/entry     11.72 ms/query/1M   10.92 GB/s  -> 54M:    0.63 s/query
+int8 x64 (SQ8/PCA-SQ8)           64.0 B/entry      6.25 ms/query/1M   10.23 GB/s  -> 54M:    0.34 s/query
+PQ128x8 ADC (float LUT)         128.0 B/entry     87.43 ms/query/1M    1.46 GB/s  -> 54M:    4.72 s/query
+PQ64x8 ADC (float LUT)           64.0 B/entry     37.43 ms/query/1M    1.71 GB/s  -> 54M:    2.02 s/query
+PQ32x8 ADC (float LUT)           32.0 B/entry     17.19 ms/query/1M    1.86 GB/s  -> 54M:    0.93 s/query
+PQ16x8 ADC (float LUT)           16.0 B/entry      8.61 ms/query/1M    1.86 GB/s  -> 54M:    0.47 s/query
+PQ8x8 ADC (float LUT)             8.0 B/entry      4.79 ms/query/1M    1.67 GB/s  -> 54M:    0.26 s/query
+PQ128x4 fast-scan (pshufb)       64.0 B/entry      4.33 ms/query/1M   14.79 GB/s  -> 54M:    0.23 s/query
+PQ64x4 fast-scan (pshufb)        32.0 B/entry      2.11 ms/query/1M   15.15 GB/s  -> 54M:    0.11 s/query
+PQ32x4 fast-scan (pshufb)        16.0 B/entry      1.09 ms/query/1M   14.69 GB/s  -> 54M:    0.06 s/query
+PQ16x4 fast-scan (pshufb)         8.0 B/entry      0.51 ms/query/1M   15.56 GB/s  -> 54M:    0.03 s/query
+Hamming 512 bits (popcnt)        64.0 B/entry      5.39 ms/query/1M   11.87 GB/s  -> 54M:    0.29 s/query
+asym bits 512 (byte LUT)         64.0 B/entry     35.86 ms/query/1M    1.78 GB/s  -> 54M:    1.94 s/query
+Hamming 256 bits (popcnt)        32.0 B/entry      3.19 ms/query/1M   10.04 GB/s  -> 54M:    0.17 s/query
+asym bits 256 (byte LUT)         32.0 B/entry     17.95 ms/query/1M    1.78 GB/s  -> 54M:    0.97 s/query
+Hamming 128 bits (popcnt)        16.0 B/entry      1.89 ms/query/1M    8.46 GB/s  -> 54M:    0.10 s/query
+asym bits 128 (byte LUT)         16.0 B/entry      8.67 ms/query/1M    1.84 GB/s  -> 54M:    0.47 s/query
+codes unigram LUT/residue       267.5 B/entry    113.19 ms/query/1M    2.36 GB/s  -> 54M:    6.11 s/query
+codes bigram LUT/residue        267.5 B/entry    191.92 ms/query/1M    1.39 GB/s  -> 54M:   10.36 s/query

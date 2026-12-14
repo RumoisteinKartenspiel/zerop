@@ -1,0 +1,1 @@
+$TESTBED/zerop/bin/sw_fast_0p_mmap search $TESTBED/data/prep/domains.txt $TESTBED/data/prep/db/scope40 $TESTBED/exp/final/runs/all_r6_stock.raw.tsv --topk 1000 --max-out 1000 --threads 4 --cos-scale 55.0 --cos-shift -20.0 --gap-open 21.0 --gap-extend 2.1 --csls 0.0 --aa-weight 1.4 --rev --comp-bias --rescore3d --timing-json $TESTBED/exp/final/runs/all_r6_stock.timing.json

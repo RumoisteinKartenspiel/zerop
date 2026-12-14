@@ -1,0 +1,38 @@
+prof_r3d1_t4: wall 154.4s cpu 560.2s stage1 0.22 stage2 153.14 load 38.4  ROC5 fam/sf/fold 0.899/0.640/0.215  sens@FDR1/5/10 0.151/0.412/0.476
+s_r3d1: wall 328.9s cpu 476.3s stage1 0.29 stage2 327.04 load 152.3  ROC5 fam/sf/fold 0.899/0.640/0.215  sens@FDR1/5/10 0.151/0.412/0.476
+s_r3d0: wall 85.2s cpu 183.3s stage1 2.95 stage2 80.09 load 95.7  ROC5 fam/sf/fold 0.881/0.596/0.180  sens@FDR1/5/10 0.086/0.263/0.336
+s_r3d1_k300: wall 78.3s cpu 202.4s stage1 0.87 stage2 77.14 load 78.1  ROC5 fam/sf/fold 0.852/0.557/0.181  sens@FDR1/5/10 0.156/0.377/0.427
+s_r3d1_k100: wall 28.0s cpu 75.9s stage1 0.75 stage2 26.78 load 71.7  ROC5 fam/sf/fold 0.789/0.455/0.132  sens@FDR1/5/10 0.162/0.319/0.351
+s_r3d0_k300: wall 24.6s cpu 63.0s stage1 1.04 stage2 23.41 load 60.0  ROC5 fam/sf/fold 0.842/0.534/0.158  sens@FDR1/5/10 0.086/0.250/0.316
+s_r3d0_k100: wall 10.7s cpu 24.0s stage1 0.88 stage2 9.74 load 56.7  ROC5 fam/sf/fold 0.784/0.444/0.121  sens@FDR1/5/10 0.085/0.225/0.283
+s_r3d1_tmfast1: wall 180.3s cpu 463.1s stage1 0.96 stage2 178.53 load 37.5  ROC5 fam/sf/fold 0.899/0.640/0.215  sens@FDR1/5/10 0.151/0.412/0.476
+s_r3d1_vec3d: wall 274.4s cpu 534.8s stage1 1.69 stage2 271.56 load 45.5  ROC5 fam/sf/fold 0.899/0.640/0.215  sens@FDR1/5/10 0.151/0.412/0.476
+s_r3d1_vec3d_tmfast1: wall 260.1s cpu 427.5s stage1 2.03 stage2 257.01 load 42.7  ROC5 fam/sf/fold 0.899/0.640/0.215  sens@FDR1/5/10 0.151/0.412/0.476
+s_r3d1_gate_sqrt_minl_17.6: wall 303.3s cpu 491.5s stage1 1.41 stage2 300.37 load 46.3  ROC5 fam/sf/fold 0.899/0.640/0.216  sens@FDR1/5/10 0.151/0.412/0.476
+s_r3d1_gate_sqrt_minl_28.9: wall 317.4s cpu 405.5s stage1 3.13 stage2 311.74 load 47.4  ROC5 fam/sf/fold 0.899/0.640/0.216  sens@FDR1/5/10 0.151/0.412/0.476
+s_r3d1_gate_sqrt_minl_43.3: wall 163.8s cpu 320.2s stage1 2.39 stage2 160.34 load 39.8  ROC5 fam/sf/fold 0.898/0.637/0.214  sens@FDR1/5/10 0.151/0.412/0.476
+s_r3d1_gate_sqrt_minl_61.8: wall 99.3s cpu 252.7s stage1 1.00 stage2 96.93 load 35.4  ROC5 fam/sf/fold 0.892/0.622/0.203  sens@FDR1/5/10 0.151/0.412/0.476
+s_r3d1_gate_raw_335: wall 134.1s cpu 391.6s stage1 0.29 stage2 133.03 load 31.1  ROC5 fam/sf/fold 0.897/0.638/0.215  sens@FDR1/5/10 0.151/0.412/0.476
+s_r3d1_gate_sqrt_lq_26.9: wall 153.4s cpu 407.9s stage1 0.72 stage2 151.93 load 34.6  ROC5 fam/sf/fold 0.899/0.639/0.216  sens@FDR1/5/10 0.151/0.412/0.476
+s_r3d1_gate_ka_log_304: wall 147.6s cpu 399.7s stage1 2.20 stage2 144.67 load 28.0  ROC5 fam/sf/fold 0.897/0.638/0.215  sens@FDR1/5/10 0.151/0.412/0.476
+s_r3d1_gate_sqrt_minl_17.6_skiprev: wall 166.0s cpu 473.4s stage1 0.28 stage2 164.92 load 32.4  ROC5 fam/sf/fold 0.899/0.640/0.216  sens@FDR1/5/10 0.151/0.412/0.476
+s_r3d1_gate_sqrt_minl_28.9_skiprev: wall 216.5s cpu 403.3s stage1 2.62 stage2 213.11 load 39.6  ROC5 fam/sf/fold 0.899/0.640/0.216  sens@FDR1/5/10 0.151/0.412/0.476
+s_r3d1_gate_sqrt_minl_43.3_skiprev: wall 130.7s cpu 291.1s stage1 0.29 stage2 129.74 load 37.1  ROC5 fam/sf/fold 0.898/0.637/0.214  sens@FDR1/5/10 0.151/0.412/0.476
+s_r3d1_isa_avx2: wall 300.1s cpu 546.5s stage1 2.38 stage2 296.69 load 39.5  ROC5 fam/sf/fold 0.899/0.640/0.215  sens@FDR1/5/10 0.151/0.412/0.476
+Traceback (most recent call last):
+  File "$TESTBED/exp/speed/runA.py", line 49, in <module>
+    run(tag, b, int(th), int(r3), sys.argv[5:], keep_tsv=os.environ.get("KEEP") == "1")
+  File "$TESTBED/exp/speed/runA.py", line 32, in run
+    raise RuntimeError(" ".join(cmd) + "\n" + r.stderr[-2000:])
+RuntimeError: nice -n 19 $TESTBED/zerop/bin/sw_fast_0p_mmap search $TESTBED/data/prep/queries_sub.txt $TESTBED/data/prep/db/scope40 $TESTBED/exp/speed/runs/s_r3d1_isa_vnni.tsv --topk 1000 --max-out 1000 --threads 3 --cos-scale 55.0 --cos-shift -20.0 --gap-open 21.0 --gap-extend 2.1 --csls 0.0 --aa-weight 1.4 --rev --comp-bias --rescore3d --isa vnni256 --timing-json $TESTBED/exp/speed/runs/s_r3d1_isa_vnni.timing.json
+ERROR: --isa vnni256 requested, but this binary/CPU lacks AVX-512F+VL+VNNI support
+
+vnni256 failed
+prof_r3d0_t1: wall 208.7s cpu 161.1s stage1 1.28 stage2 206.94 load 31.7  ROC5 fam/sf/fold 0.881/0.596/0.180  sens@FDR1/5/10 0.086/0.263/0.336
+Traceback (most recent call last):
+  File "$TESTBED/exp/speed/runA.py", line 49, in <module>
+    run(tag, b, int(th), int(r3), sys.argv[5:], keep_tsv=os.environ.get("KEEP") == "1")
+  File "$TESTBED/exp/speed/runA.py", line 32, in run
+    raise RuntimeError(" ".join(cmd) + "\n" + r.stderr[-2000:])
+RuntimeError: nice -n 19 $TESTBED/exp/speed/engine/sw_prof search $TESTBED/data/prep/queries_sub.txt $TESTBED/data/prep/db/scope40 $TESTBED/exp/speed/runs/prof_r3d1_t1.tsv --topk 1000 --max-out 1000 --threads 1 --cos-scale 55.0 --cos-shift -20.0 --gap-open 21.0 --gap-extend 2.1 --csls 0.0 --aa-weight 1.4 --rev --comp-bias --rescore3d --timing-json $TESTBED/exp/speed/runs/prof_r3d1_t1.timing.json
+

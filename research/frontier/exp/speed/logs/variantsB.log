@@ -1,0 +1,8 @@
+score code16: 2000 queries, wall 164.9s, int16 saturation fallbacks 114
+score code16: 2000 queries, wall 142.5s, int16 saturation fallbacks 20
+score code8: 2000 queries, wall 124.6s, 8-bit fallback fwd 0.234 rev 0.018, int16 saturation fallbacks 0
+score code8: 2000 queries, wall 185.7s, 8-bit fallback fwd 0.725 rev 0.334, int16 saturation fallbacks 0
+score code8: 2000 queries, wall 247.3s, 8-bit fallback fwd 0.766 rev 0.531, int16 saturation fallbacks 0
+score code16j: 2000 queries, wall 107.4s, int16 saturation fallbacks 1
+score code16j: 2000 queries, wall 73.4s, int16 saturation fallbacks 0
+score code16j: 2000 queries, wall 76.5s, int16 saturation fallbacks 0

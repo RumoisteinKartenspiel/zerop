@@ -1,0 +1,4 @@
+kmeans K=255 sample=300000 56s
+fit-half: mean cos(t,unit centroid) 0.8568  dot RMSE mean-centroid 0.0977 bias +0.0002 | unit-centroid 0.1072 bias +0.0179  (sd of true dot 0.2591)
+held-out: mean cos(t,unit centroid) 0.8554  dot RMSE mean-centroid 0.0982 bias +0.0002 | unit-centroid 0.1078 bias +0.0178  (sd of true dot 0.2589)
+code usage: min/max cluster size 2677 31694

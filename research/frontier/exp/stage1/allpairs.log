@@ -1,0 +1,3 @@
+all-pairs engine run 1282s
+table e2e stock top1000: ROC5 fam/sf/fold 0.899/0.640/0.215  sens@FDR1/5/10 0.151/0.412/0.476
+engine run          : ROC5 fam/sf/fold 0.899/0.640/0.215  sens@FDR1/5/10 0.151/0.412/0.476

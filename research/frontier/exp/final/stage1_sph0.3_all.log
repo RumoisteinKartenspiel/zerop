@@ -1,0 +1,5 @@
+itq 511 done 11s
+itq 256 done 19s
+kmeans done 27s, mean cos db 0.856 query 0.856
+fusion r_t done 55s
+all done 67s

@@ -1,0 +1,18 @@
+[ 50%] Building CUDA object CMakeFiles/sw_fast_0p_gpu.dir/cpp/sw_fast_0p_gpu.cu.o
+[100%] Linking CUDA executable $TESTBED/exp/gpu/bin/sw_fast_0p_gpu
+[100%] Built target sw_fast_0p_gpu
+[ 50%] Building CXX object CMakeFiles/zerop_compact.dir/cpp/zerop_compact.cpp.o
+[ 75%] Building CUDA object CMakeFiles/zerop_compact.dir/cpp/zerop_compact_gpu.cu.o
+[ 75%] Building CXX object CMakeFiles/zerop_compact.dir/cpp/zerop_compact_dbw.cpp.o
+ptxas warning : Stack size for entry function '_ZN53_GLOBAL__N__720b4917_20_zerop_compact_gpu_cu_2250093c7k_finalEPfPKii' cannot be statically determined
+ptxas warning : Stack size for entry function '_ZN53_GLOBAL__N__720b4917_20_zerop_compact_gpu_cu_2250093c10k_rows_l2nEPfiifS0_i' cannot be statically determined
+ptxas warning : Stack size for entry function '_ZN53_GLOBAL__N__720b4917_20_zerop_compact_gpu_cu_2250093c6k_poolEPKlPKiS3_PKfS5_PfS6_S6_S6_S6_S6_Pi' cannot be statically determined
+[100%] Linking CXX executable $TESTBED/exp/gpu/bin/zerop_compact
+[100%] Built target zerop_compact
+[ 50%] Building CXX object CMakeFiles/sw_fast_0p_mmap.dir/cpp/sw_fast_0p_mmap.cpp.o
+[100%] Linking CXX executable $TESTBED/exp/gpu/bin/sw_fast_0p_mmap
+[100%] Built target sw_fast_0p_mmap
+
+real	0m26.683s
+user	0m28.057s
+sys	0m2.172s

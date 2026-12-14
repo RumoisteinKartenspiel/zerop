@@ -1,0 +1,3 @@
+rmsd/maxdev (0.16112543529619242, 0.5852579205753128)
+featurize wall s 16.862207651138306
+db done $TESTBED/exp/final/db/sph0.3/db 13211

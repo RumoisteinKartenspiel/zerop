@@ -1,0 +1,4 @@
+rmsd 0.16112543529619242 maxdev 0.5852579205753128
+featurize sec 19.770893573760986
+zero-norm entries 1
+done sph0.3 $TESTBED/exp/combo/db/sph0.3/db

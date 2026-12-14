@@ -1,0 +1,62 @@
+createdb ../../data/scop/pdbx fs/db/scope40 --threads 4 --gpu 0 
+
+MMseqs Version:         	463739e0014a1549a527de589102cde98f802f37
+Use GPU                 	0
+Path to ProstT5         	
+Chain name mode         	0
+Model name mode         	0
+Write mapping file      	0
+Write Foldcomp          	0
+Mask b-factor threshold 	0
+Coord store mode        	2
+Save residue indices    	false
+Write lookup file       	1
+Input format            	0
+Input compression format	0
+File Inclusion Regex    	.*
+File Exclusion Regex    	^$
+Threads                 	4
+Verbosity               	3
+
+Output file: fs/db/scope40
+[=================================================================] 11.21K 24s 210ms
+Time for merging to scope40_ss: 0h 0m 0s 149ms
+Time for merging to scope40_h: 0h 0m 0s 996ms
+Time for merging to scope40_ca: 0h 0m 0s 479ms
+Time for merging to scope40: 0h 0m 0s 238ms
+Ignore 0 out of 11211.
+Too short: 0, incorrect: 0, not proteins: 0.
+Time for processing: 0h 0m 27s 863ms
+createdb fs/qpdb fs/db/qsub --threads 4 --gpu 0 
+
+MMseqs Version:         	463739e0014a1549a527de589102cde98f802f37
+Use GPU                 	0
+Path to ProstT5         	
+Chain name mode         	0
+Model name mode         	0
+Write mapping file      	0
+Write Foldcomp          	0
+Mask b-factor threshold 	0
+Coord store mode        	2
+Save residue indices    	false
+Write lookup file       	1
+Input format            	0
+Input compression format	0
+File Inclusion Regex    	.*
+File Exclusion Regex    	^$
+Threads                 	4
+Verbosity               	3
+
+Output file: fs/db/qsub
+[=================================================================] 2.00K 4s 443ms
+Time for merging to qsub_ss: 0h 0m 0s 50ms
+Time for merging to qsub_h: 0h 0m 0s 254ms
+Time for merging to qsub_ca: 0h 0m 0s 60ms
+Time for merging to qsub: 0h 0m 0s 16ms
+Ignore 0 out of 2000.
+Too short: 0, incorrect: 0, not proteins: 0.
+Time for processing: 0h 0m 5s 195ms
+
+real	0m33.139s
+user	0m10.880s
+sys	0m1.549s

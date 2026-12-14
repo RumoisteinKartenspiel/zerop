@@ -1,0 +1,8 @@
+b_sph03_csls1k_g43 cpu 183.5 wall 46.9 ROC5 fam/sf/fold 0.912/0.658/0.224  sens@FDR1/5/10 0.146/0.417/0.480
+c_sph03_aa0_csls1k_g43 cpu 196.4 wall 49.9 ROC5 fam/sf/fold 0.905/0.649/0.221  sens@FDR1/5/10 0.139/0.399/0.466
+d_sph03_csls2k_g43 cpu 323.0 wall 82.4 ROC5 fam/sf/fold 0.925/0.681/0.233  sens@FDR1/5/10 0.146/0.421/0.490
+d_sph03_aa0_csls2k_g43 cpu 347.0 wall 89.0 ROC5 fam/sf/fold 0.917/0.671/0.230  sens@FDR1/5/10 0.140/0.405/0.475
+d_sph03_csls2k_g52 cpu 275.2 wall 70.3 ROC5 fam/sf/fold 0.922/0.672/0.225  sens@FDR1/5/10 0.146/0.421/0.490
+d_sph03_aa0_csls2k_g52 cpu 268.7 wall 69.7 ROC5 fam/sf/fold 0.913/0.662/0.223  sens@FDR1/5/10 0.140/0.405/0.475
+e_sph045_aa0_csls1k_g43 cpu 164.2 wall 42.2 ROC5 fam/sf/fold 0.902/0.644/0.223  sens@FDR1/5/10 0.149/0.398/0.466
+a2_stock_csls2k_g43 cpu 280.4 wall 71.5 ROC5 fam/sf/fold 0.926/0.681/0.237  sens@FDR1/5/10 0.150/0.423/0.491

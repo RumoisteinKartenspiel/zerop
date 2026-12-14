@@ -1,0 +1,4 @@
+joint kmeans w=0.5 28s
+mean max p(aa|code) 0.773 ; aa entropy given code 1.02 bits (marginal 4.17)
+fit-half: dot RMSE 0.1217
+held-out: dot RMSE 0.1220

@@ -1,0 +1,9 @@
+all_r6_stock cpu 2000.1 wall 504.4 gate3d 0.991 overlap None | sub ROC5 fam/sf/fold 0.887/0.622/0.204  sens@FDR1/5/10 0.221/0.394/0.452 | B ROC5 fam/sf/fold 0.882/0.612/0.217  sens@FDR1/5/10 0.233/0.364/0.414
+all_r3b_sph03_two_K1000 cpu 850.3 wall 216.8 gate3d 0.249 overlap None | sub ROC5 fam/sf/fold 0.912/0.664/0.227  sens@FDR1/5/10 0.222/0.405/0.467 | B ROC5 fam/sf/fold 0.907/0.649/0.248  sens@FDR1/5/10 0.238/0.376/0.430
+Traceback (most recent call last):
+  File "$TESTBED/exp/final/run.py", line 25, in <module>
+    assert os.WEXITSTATUS(st) == 0, err[-2000:]
+AssertionError: ERROR: cannot open $TESTBED/exp/final/db/sph0.45_all/db.meta
+
+ALLDONE
+all_r5_sph045_two_K1000_aa0 cpu 907.0 wall 231.2 gate3d 0.284 overlap None | sub ROC5 fam/sf/fold 0.902/0.653/0.225  sens@FDR1/5/10 0.202/0.390/0.454 | B ROC5 fam/sf/fold 0.897/0.640/0.248  sens@FDR1/5/10 0.220/0.362/0.416
