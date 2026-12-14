@@ -21,7 +21,7 @@ bool zc_write_stock_db(const std::string& out, const std::vector<std::string>& n
     const int D = 55, D0 = 512; const uint32_t n = (uint32_t)names.size();
     int code[256]; for (int i = 0; i < 256; i++) code[i] = 20; const char* B = "ARNDCQEGHILKMFPSTWYV"; for (int i = 0; i < 20; i++) code[(unsigned char)B[i]] = i;
     uint32_t cap = 1; while (cap < n * 2) cap <<= 1;
-    std::vector<DomRec> dr(n); std::memset(dr.data(), 0, dr.size() * sizeof(DomRec)); std::vector<HashSlot> ht(cap, HashSlot{0u, 0xFFFFFFFFu}); std::string blob;
+    std::vector<DomRec> dr(n); if (n) std::memset(dr.data(), 0, dr.size() * sizeof(DomRec)); std::vector<HashSlot> ht(cap, HashSlot{0u, 0xFFFFFFFFu}); std::string blob;
     std::ofstream ot(out + ".tier0_fp16", std::ios::binary), of(out + ".feat_u8", std::ios::binary), orr(out + ".rscale_f32", std::ios::binary), oa(out + ".aa", std::ios::binary), oc(out + ".ca", std::ios::binary);
     std::vector<uint16_t> th(D0); std::vector<float> row(D); std::vector<uint8_t> fu; std::vector<float> rs, cx; std::vector<uint8_t> aa;
     uint64_t off = 0, tot = 0; uint32_t maxL = 1;

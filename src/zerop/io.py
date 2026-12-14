@@ -55,6 +55,19 @@ def write_coords_bin(path, entries):
             f.write(b"A" * L)
 
 
+def write_seg_bin(path, entries):
+    """Segment ids (int32 per residue, entries concatenated in order) for ``zerop_compact --seg``.
+
+    ``coords.bin`` has no chain information; this file carries the segment breaks of the parser.
+    """
+    with open(path, "wb") as f:
+        for e in entries:
+            seg = np.ascontiguousarray(e.seg, dtype="<i4")
+            if len(seg) != len(e.ca):
+                raise ValueError(f"{e.name}: seg length {len(seg)} != {len(e.ca)}")
+            f.write(seg.tobytes())
+
+
 def read_coords_bin(path):
     """List of (name, L, ca (L,3) float32, seq)."""
     out = []

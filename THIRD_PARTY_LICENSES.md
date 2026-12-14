@@ -73,6 +73,61 @@ below.
   > OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
   > DEALINGS IN THE SOFTWARE.
 
+## 1c. Compact gallery store (`zerop_compact`)
+
+`zerop_compact` is an optional tool (`cpp/zerop_compact.cpp`, `cpp/zerop_compact_dbw.cpp`,
+`cpp/zerop_compact_gpu.cu`). It is built only when zstd and a BLAS are found.
+
+**Own code (MIT):** the featurizer and the pooling in these files are ports of this repository's
+`src/zerop/features.py` and `src/zerop/pool.py`.
+
+**Adapted from ryg_rans (CC0 1.0, public domain):**
+
+- `rans_put` / `rans_adv` in `cpp/zerop_compact.cpp` follow the byte-wise rANS coder of ryg_rans
+  by Fabian "ryg" Giesen (https://github.com/rygorous/ryg_rans). ryg_rans is dedicated to the
+  public domain under CC0 1.0:
+
+  > To the extent possible under law, Fabian Giesen has waived all copyright and related or
+  > neighboring rights to ryg_rans.
+
+**Adapted from NumPy (BSD-3-Clause):**
+
+- `pw_sum` in `cpp/zerop_compact.cpp` and `pw_sumsq` in `cpp/zerop_compact_gpu.cu` are ports of
+  NumPy's `pairwise_sum` (`numpy/core/src/umath/loops_utils.h.src`). They keep NumPy's float32
+  summation order, so the recomputed descriptors match `features.py`. NumPy notice:
+
+  > Copyright (c) 2005-2025, NumPy Developers. All rights reserved.
+  >
+  > Redistribution and use in source and binary forms, with or without modification, are
+  > permitted provided that the following conditions are met:
+  >
+  > * Redistributions of source code must retain the above copyright notice, this list of
+  >   conditions and the following disclaimer.
+  > * Redistributions in binary form must reproduce the above copyright notice, this list of
+  >   conditions and the following disclaimer in the documentation and/or other materials
+  >   provided with the distribution.
+  > * Neither the name of the NumPy Developers nor the names of any contributors may be used to
+  >   endorse or promote products derived from this software without specific prior written
+  >   permission.
+  >
+  > THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS
+  > OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+  > MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+  > COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+  > EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE
+  > GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED
+  > AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+  > NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED
+  > OF THE POSSIBILITY OF SUCH DAMAGE.
+
+**Linked, not bundled:** `zerop_compact` links against the libraries below. None of their source
+is in this repository. Anyone who redistributes a `zerop_compact` binary must include their
+notices.
+
+- Zstandard (`libzstd`), BSD-3-Clause, Copyright (c) Meta Platforms, Inc. and affiliates.
+- A CBLAS implementation, for example OpenBLAS (BSD-3-Clause).
+- CUDA builds only: cuBLAS and the CUDA runtime, under the NVIDIA CUDA Toolkit EULA.
+
 ## 2. Substitution Matrix (`cpp/blosum62.inc`)
 
 Contains the standard BLOSUM62 amino-acid substitution matrix (Henikoff & Henikoff, *PNAS* 1992).

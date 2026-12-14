@@ -161,11 +161,22 @@ An 0PDBv4 database needs about 76 bytes per residue, mostly the `int8` descripto
 AlphaFold-DB-scale galleries `zerop_compact` stores only what cannot be recomputed:
 - lossless C-alpha coordinates on the 0.001 A grid;
 - amino acids and names;
-- 8-bit Stage-1 vectors.
+- each entry's segment-break positions;
+- 8-bit Stage-1 vectors (vectors outside the sampled 8-bit range are also kept as float32 in
+  `OUT.sq8x`).
 
 On a random 20,000-entry AFDB50 sample this came to 6.9 B/residue, against 76.1 for 0PDBv4 and
-about 8.6 for the Foldseek AFDB50 database. It is built when zstd and a BLAS are found
-(`-DZEROP_BLAS_LIBRARIES=/path/to/libopenblas.so.0` points CMake at a specific one).
+about 8.6 for the Foldseek AFDB50 database. These numbers, and the benchmark below, were measured
+before segment breaks, `OUT.sq8x` and the input checks were added (2 more bytes per entry and 4
+per frame before compression, and one more shortlist rank) and have not been re-measured. It is
+built when zstd and a BLAS are found (`-DZEROP_BLAS_LIBRARIES=/path/to/libopenblas.so.0` points
+CMake at a specific one).
+
+Segments. The descriptors depend on where a chain is broken. `coords.bin` carries no chain
+information, so `build` and `feat-set` take `--seg FILE`: an int32 segment id per residue, entries
+concatenated in `coords.bin` order. `zerop.io.write_seg_bin(path, entries)` writes it. Without
+`--seg`, and for Foldseek DB sources, breaks come only from the CA-CA distance rule (see Parsing
+rules), which misses a chain change that sits at bond distance.
 
 A search works in four steps:
 1. Shortlist candidates from the 8-bit vectors.
@@ -180,14 +191,23 @@ With `-DZEROP_WITH_CUDA=ON`, `--gpu` runs the 8-bit scan and the descriptor/vect
 (same shortlists; descriptors identical to the CPU path except rare last-bit `exp` rounding differences).
 
 With `stage1 --exact` the shortlist provably contains the Stage-1 top-k, so scores are identical
-to a search of the full 0PDBv4 database. On the sample, 12 queries at top-k 1000 gave identical
-scores for all 12,000 hits.
+to a search of the full 0PDBv4 database. The cut is placed at rank n+1, because the stock search
+drops the query's own entry before it takes the top-n. Vectors in `OUT.sq8x` are scored exactly,
+so the bound holds for every entry. `--exact` never truncates the shortlist and cannot be combined
+with `--cap`. On the sample, 12 queries at top-k 1000 gave identical scores for all 12,000 hits.
+
+All store files, shortlists, tables and source databases are bounds-checked, and every zstd frame
+carries a content checksum. Non-finite or out-of-range coordinates and entries over 65,535
+residues are refused in a `coords.bin`, and stored as empty entries with a warning from a Foldseek
+DB. Stores written before this change (magic `ZC0P0003`) must be rebuilt.
 
 ```bash
 python scripts/export_compact_tables.py tables/          # projections + polymer-null moments
 export ZC_NULL_TABLE=tables/null_moments.f64
-zerop_compact build AFDB50 tables/tier0_proj.f32 store/afdb50       # Foldseek DB or a zerop coords.bin
-zerop_compact feat-set queries.coords.bin tables/tier0_proj.f32 q   # query vectors -> q.tier0.bin
+zerop_compact build AFDB50 tables/tier0_proj.f32 store/afdb50       # Foldseek DB (breaks from distance only)
+# from a coords.bin: zerop.io.write_seg_bin("set.seg.bin", entries), then
+# zerop_compact build set.coords.bin tables/tier0_proj.f32 store/set --seg set.seg.bin
+zerop_compact feat-set queries.coords.bin tables/tier0_proj.f32 q --seg queries.seg.bin   # -> q.tier0.bin
 zerop_compact stage1 store/afdb50 q.tier0.bin ids.txt --n 1000 --exact
 zerop_compact expand store/afdb50 tables/tier0_proj.f32 ids.txt db/mini
 sw_fast_0p_mmap search db/queries db/mini --topk 1000 ...           # or zerop.search.search

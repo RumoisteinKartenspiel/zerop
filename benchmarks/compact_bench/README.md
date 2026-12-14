@@ -32,6 +32,10 @@ Hits are ranked by bit score.
 
 ## Results
 
+These results (and `results_scope40.json`) were produced before `zerop_compact` stored segment
+breaks and `.sq8x` float vectors and placed the `--exact` cut at rank n+1. They have not been
+re-run.
+
 | Mode | DB size (B/res) | Search, 11,211 queries | ms/query | ROC5 Family | ROC5 Superfamily | ROC5 Fold | Sens. @ FDR 1 / 5 / 10% |
 |---|---|---|---|---|---|---|---|
 | A zerop 0PDBv4, CPU | 78.25 | 138.4 s | 12.3 | 0.887 [0.882, 0.892] | 0.622 [0.615, 0.629] | 0.204 [0.198, 0.210] | 0.221 / 0.394 / 0.452 |
@@ -102,4 +106,9 @@ ZEROP_BIN=bin FOLDSEEK=foldseek ZC_TABLES=tables OMP_NUM_THREADS=16 \
   python benchmarks/compact_bench/run_bench.py prep scope40/pdb work /dev/shm/zcbench
 ```
 
-`results_scope40.json` holds the full numbers of the run above.
+`prepare_scope40.py` also writes the segment ids to `prep/set.seg.bin`, and `run_bench.py` passes
+them to `zerop_compact build` with `--seg`. The compact DB size counts `.zf`, `.zoff`, `.zdict`,
+`.zmod`, `.sq8`, `.sq8p` and `.sq8x`.
+
+`results_scope40.json` holds the full numbers of the run above. It was produced before these
+changes and has not been re-run.

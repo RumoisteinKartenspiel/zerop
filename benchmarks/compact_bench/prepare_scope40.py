@@ -4,12 +4,12 @@ usage: prepare_scope40.py PDB_DIR LOOKUP_TSV OUT_DIR
 
 Keeps domains with N, CA and C atoms and at least 5 residues (all 11,211 of Foldseek's tarball pass;
 the paper's 11,202 list is in its Zenodo deposit), writes OUT_DIR/domains.txt, OUT_DIR/lookup.tsv, featurizes with the zerop
-Python reference (OUT_DIR/set.*), and builds the stock 0PDBv4 DB OUT_DIR/db/scope40.
+Python reference (OUT_DIR/set.*, with the segment ids in set.seg.bin), and builds the stock 0PDBv4 DB OUT_DIR/db/scope40.
 """
 import sys
 from pathlib import Path
 
-from zerop.io import write_set
+from zerop.io import write_seg_bin, write_set
 from zerop.search import createdb_from_prefix, featurize_files
 
 
@@ -34,6 +34,7 @@ def main():
     (out / "domains.txt").write_text("".join(e.name + "\n" for e in ents))
     (out / "lookup.tsv").write_text("".join(f"{e.name}\t{lab[e.name]}\n" for e in ents))
     write_set(out / "set", ents, require_tier0=True)
+    write_seg_bin(out / "set.seg.bin", ents)   # segment breaks for zerop_compact build --seg
     (out / "db").mkdir(exist_ok=True)
     createdb_from_prefix(out / "set", out / "db" / "scope40")
     print("residues", sum(len(e.seq) for e in ents))

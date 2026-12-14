@@ -132,9 +132,9 @@ def main():
 
     # ---- builds (timed) and on-disk sizes
     stock_files = [str(db) + e for e in (".meta", ".feat_u8", ".rscale_f32", ".aa", ".ca", ".tier0_fp16")]
-    t_cbuild = run([zc, "build", prep / "set.coords.bin", proj, store], log, env)
-    t_cbuild_gpu = run([zc, "build", prep / "set.coords.bin", proj, work / "compact" / "scope40_gpubuild", "--gpu"], log, env)
-    comp_files = [str(store) + e for e in (".zf", ".zoff", ".zdict", ".zmod", ".sq8", ".sq8p")]
+    t_cbuild = run([zc, "build", prep / "set.coords.bin", proj, store, "--seg", prep / "set.seg.bin"], log, env)
+    t_cbuild_gpu = run([zc, "build", prep / "set.coords.bin", proj, work / "compact" / "scope40_gpubuild", "--seg", prep / "set.seg.bin", "--gpu"], log, env)
+    comp_files = [str(store) + e for e in (".zf", ".zoff", ".zdict", ".zmod", ".sq8", ".sq8p", ".sq8x")]
     fsdir = work / "foldseek"; fsdir.mkdir(exist_ok=True)
     t_fbuild = run([fs, "createdb", pdb_dir, fsdir / "db", "--threads", threads], log)
     fs_files = [str(p) for p in fsdir.iterdir() if p.name.startswith("db")]
