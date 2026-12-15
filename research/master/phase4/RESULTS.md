@@ -14,7 +14,19 @@ Base: engine v3, Stage 1 = t0 + 0.5 z3 − 0.5 r_t, gate 35, tm-fast1.
 | log s + 0.7 · cos(z3) | 0.930/0.710/0.306 | 0.920/0.683/0.227 |
 → the 3Di-vector cosine adds fold-level signal that SW, lDDT and TM do not carry (+0.009 fold on TEST, other
 levels unchanged). In the engine as `--final-z3 C` (score · exp(C · dot), C = b / w = 1.0); runs queued
-(p4_finalz3). Logistic fusion over all features (phase4/fuse.py) queued on the CPU queue.
+(p4_finalz3).
+
+Logistic fusion (`phase4/fuse.py`, fitted on DEV pairs: same superfamily vs different fold; features log s, lDDT,
+TM, cos t0, cos z3, log lengths) on the K2000 list without CSLS (measured 19:05): DEV 0.926/0.691/0.301 vs base
+0.927/0.704/0.298 (superfamily −0.013); TEST 0.917/0.676/0.234 vs 0.916/0.676/0.214. A pair classifier optimises
+pooled separation, not per-query ranking: it raises pooled sensitivity at FDR on DEV (family 0.17 → 0.24) but
+loses superfamily ROC5 on DEV, so by the DEV rule it is **not adopted**; the one-parameter log s + 0.5 cos(z3)
+is. (The TEST fold gain of the fused score is noted but cannot be used: it was not visible on DEV.)
+
+Length normalisation of the final score, s / min(L)^p (`phase4/norm_sweep.py`, K1000 sx+CSLS): DEV ROC5 falls
+monotonically with p (p = 0: 0.925/0.696/0.296; 0.25: 0.924/0.690/0.294; 0.5: 0.922/0.678/0.286), while pooled
+sensitivity at FDR rises (family 0.17 → 0.29). Ranking keeps the raw score; the normalised score is used only for
+calibration (phase 6).
 
 ## Larger pools with stricter gates
 Queued (p4_pool_gate): K 3000/5000 × T 35–60. So far K = 3000 adds nothing over 2000 at T = 35
