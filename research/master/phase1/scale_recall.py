@@ -70,6 +70,15 @@ def build(method, sel):
         w = float(base[3:].split("-")[0]); za = z3f(z3a[sel]) if len(sel) else np.zeros((0, 256), np.float32)
         S = np.hstack([t0s, np.sqrt(w) * z3s]); A = np.hstack([ta, np.sqrt(w) * za]) if len(sel) else np.zeros((0, 768), np.float32)
         Q = S[qidx]; X = np.vstack([S, A]); bpe = 512 * 2 + 256
+        if "-mlp" in base:
+            # learned non-linear map trained on AFDB-only TM labels (train_mlp.py); applied to every entry
+            mname = base.split("-mlp")[1].split("-")[0] or "afdb"
+            mp = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), f"mlp_{mname}.npz"))
+            def _f(Z):
+                Z = Z - mp["mu"]; h = Z @ mp["A"].T + np.maximum(Z @ mp["W1"].T + mp["b1"], 0) @ mp["W2"].T; return V.l2(h.astype(np.float32))
+            Xn = np.empty((len(X), mp["A"].shape[0]), np.float32)
+            for i in range(0, len(X), 200000): Xn[i:i + 200000] = _f(X[i:i + 200000])
+            X = Xn; Q = _f(Q); S = _f(S); bpe = 2 * Xn.shape[1]
         if "-wccn" in base:
             # supervised linear metric fitted on DEV domains: (Sw + lam*max_eig I)^(-1/2) (x - mu), Sw = within-superfamily
             # covariance (lam chosen by 2-fold CV over DEV folds, wccn_cv.py: 0.1)

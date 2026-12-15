@@ -1,0 +1,72 @@
+"""Phase 1 direction (4): two truths side by side at 0.5 M for the 300 phase-1c TEST queries.
+(a) SCOPe labels: exclusive superfamily positives (as everywhere). (b) Structure truth: every target (SCOPe or AFDB)
+whose exhaustive 0p alignment has TM >= 0.5 (shorter chain): AFDB from the exhaustive run of p1g (top 3000 per query
+by score rescored; beyond that assumed below 0.5), SCOPe from the exhaustive SCOPe run (top 1000 per query).
+For each method's ranked list: recall of (a) and (b) in the top 100 / 1000.
+usage: truth_eval.py OUT.json"""
+import sys, os, json, glob, numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import vecs as V
+out = sys.argv[1]; W = "/home/noahh/frontier_testbed/zerop_master"; D = "/home/noahh/frontier_testbed/data/afdb50_sample"
+names = V.scope_names(); keys = np.load(D + "/vec/afdb.z3i8.keys.npy")
+qsel = np.load(W + "/phase1/contam/dump.t0@500000.npz")["qsel"]; qn = [names[q] for q in qsel]; qs = set(qn)
+truth = {q: set() for q in qn}; score_s, score_a = {}, {}
+for l in open("/dev/shm/zerop_master/runs/up_gpu_all_dense_r3d1_aa1.4.tsv"):
+    p = l.split("\t")
+    if p[0] in qs and p[1] != p[0]:
+        score_s[(p[0], p[1])] = float(p[2])
+        if float(p[4]) >= 0.5: truth[p[0]].add(p[1])
+for l in open("/dev/shm/zerop_master/p8s_500000/dense_truth.tsv"):
+    p = l.split("\t")
+    if float(p[4]) >= 0.5: truth[p[0]].add(p[1])
+for l in glob.glob("/dev/shm/zerop_master/p1c/dump.*@500000_hits.tsv"):
+    for x in open(l):
+        p = x.split("\t"); score_a[(p[0], p[1])] = float(p[2])
+lab = dict(l.split() for l in open("/home/noahh/frontier_testbed/data/prep/lookup.tsv"))
+uni = set(open(W + "/phase0/split/scope11202_all.txt").read().split())
+sfpos = {q: {t for t in uni if t != q and lab[t].split(".")[:3] == lab[q].split(".")[:3] and lab[t] != lab[q]} for q in qn}
+k2n = {}
+need = set()
+for f in glob.glob(W + "/phase1/contam/dump.*@500000.npz") + glob.glob(W + "/phase1/multivec_*_tops.npz"):
+    z = np.load(f)
+    for k in z.files:
+        if k != "qsel": need |= set(int(keys[r]) for r in np.unique(z[k][z[k] >= 0]))
+for l in open(D + "/fsdb/afdb50.lookup"):
+    k, n, _ = l.split("\t")
+    if int(k) in need: k2n[int(k)] = n
+tn = lambda r: names[-1 - r] if r < 0 else k2n[int(keys[r])]
+lists = {}
+for f in sorted(glob.glob(W + "/phase1/contam/dump.*@500000.npz")):
+    tag = os.path.basename(f)[5:-12]
+    if tag in ("t0", "sum0.5+csls"): continue
+    z = np.load(f); lists[f"{tag} Stage 1"] = {qn[i]: [tn(r) for r in z["top"][i, :1000]] for i in range(len(qn))}
+for tag in ("t0", "sum0.5+csls"):
+    z = np.load(W + f"/phase1/contam/dump.{tag}@500000.npz")
+    lists[f"{tag} Stage 1"] = {qn[i]: [tn(r) for r in z["top"][i, :1000]] for i in range(len(qn))}
+    fin = {}
+    for i in range(len(qn)):
+        c = [tn(r) for r in z["top"][i, :1000]]
+        sc = [score_s.get((qn[i], t), -1e9) if not t.startswith("AF-") else score_a.get((qn[i], t), -1e9) for t in c]
+        fin[qn[i]] = [c[j] for j in np.argsort(-np.array(sc), kind="stable")]
+    lists[f"{tag} K1000 + alignment"] = fin
+for f in sorted(glob.glob(W + "/phase1/multivec_*_tops.npz")):
+    z = np.load(f)
+    for k in ("global_top", "multi_top"): lists[f"{os.path.basename(f)[:-9]} {k}"] = {qn[i]: [tn(r) for r in z[k][i, :1000]] for i in range(len(qn))}
+for f in sorted(glob.glob("/dev/shm/zerop_master/fs_scale/fs_*_500000.tsv")):
+    H = {}
+    for l in open(f):
+        p = l.split("\t"); H.setdefault(p[0].replace(".pdb", ""), []).append((float(p[2]), p[1].replace(".pdb", "")))
+    lists[os.path.basename(f)[:-4]] = {q: [t for _, t in sorted(H.get(q, []), reverse=True) if t != q] for q in qn}
+for f in sorted(glob.glob("/dev/shm/zerop_master/p1f/*_K*_scope.r3d.tsv")):
+    tag = os.path.basename(f).replace("_scope.r3d.tsv", ""); H = {}
+    for g_ in (f, f.replace("_scope.", "_afdb.")):
+        for l in open(g_):
+            p = l.split("\t"); H.setdefault(p[0], []).append((float(p[2]), p[1]))
+    lists[f"middle SW {tag}"] = {q: [t for _, t in sorted(H.get(q, []), reverse=True) if t != q] for q in qn}
+res = {"n_queries": len(qn), "mean_truth_size": float(np.mean([len(truth[q]) for q in qn])), "mean_truth_afdb": float(np.mean([sum(t.startswith("AF-") for t in truth[q]) for q in qn])), "methods": {}}
+for m, L in lists.items():
+    r = {}
+    for nm, T in (("scope_sf_labels", sfpos), ("structure_tm0.5", truth)):
+        for b in (100, 1000):
+            v = [len(set(L[q][:b]) & T[q]) / len(T[q]) for q in qn if T[q]]; r[f"{nm}@{b}"] = float(np.mean(v))
+    res["methods"][m] = r; print(m, {k: round(v, 3) for k, v in r.items()}, flush=True)
+json.dump(res, open(out, "w"), indent=1)
