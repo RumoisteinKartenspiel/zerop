@@ -79,3 +79,16 @@ def test_fsdb_lengths():
     if not os.path.exists(db + "_h"): pytest.skip("SCOPe Foldseek DB not on the RAM disk")
     L = fe.fsdb_lengths(db)
     assert len(L) == 11211 and L["d12asa_"] == 327
+
+
+def test_wccn_apply_dot_product(tmp_path):
+    rng = np.random.default_rng(2); n = 50
+    m = tmp_path / "w.npz"; M = rng.normal(size=(768, 768)).astype(np.float32); mu = rng.normal(size=768).astype(np.float32) * 0.01
+    np.savez(m, mu=mu, M=M)
+    t0 = rng.normal(size=(n, 512)).astype(np.float16); z = rng.normal(size=(n, 256)).astype(np.float16)
+    pre = str(tmp_path / "db"); t0.tofile(pre + ".tier0_fp16"); z.tofile(tmp_path / "z.f16")
+    u = fe.wccn_apply(pre, str(tmp_path / "z.f16"), n, 0.5, model=str(m))
+    a = np.fromfile(pre + ".tier0_fp16", np.float16).reshape(n, 512).astype(np.float32)
+    b = np.fromfile(tmp_path / "z.f16", np.float16).reshape(n, 256).astype(np.float32)
+    eng = a @ a.T + b @ b.T                      # what the engine computes
+    assert np.abs(eng - u @ u.T).max() < 5e-3 and np.allclose(np.diag(u @ u.T), 1, atol=1e-5)

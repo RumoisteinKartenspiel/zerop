@@ -24,6 +24,7 @@ BIN = dict(fe=os.environ.get("ZEROP_FE_GPU", W + "/bin_fe/zerop_fe_gpu_v4"),
 TAB = "/home/noahh/frontier_testbed/exp/gpu/compact/tables"
 PROJ = os.environ.get("ZEROP_PROJ", TAB + "/tier0_proj.f32")
 NULL = os.environ.get("ZC_NULL_TABLE", TAB + "/null_moments.f64")
+WCCN = os.environ.get("ZEROP_WCCN", W + "/phase1/wccn_dev_l0.1.npz")
 CALIB = os.environ.get("ZEROP_CALIB", W + "/phase6/calib2_k1000_sxcs_model.npz")
 Z3M = os.environ.get("ZEROP_Z3_MODEL", W + "/phase1/z3model_dev.bin")
 MODES = {"fast": 500, "default": 1000, "sensitive": 2000}
@@ -59,16 +60,36 @@ def rt_term(t0, z3w, k, block=4096):
     return rt
 
 
+def wccn_apply(prefix, z3file, n, w, model=WCCN):
+    """--metric wccn: replace tier0 by u[:512] and the 3Di block by u[512:], u = L2(M ([t0, sqrt(w) z3] - mu)),
+    so that the engine's t0.t0 + x.x equals u.u (supervised metric fitted on SCOPe40 DEV; phase 1 follow-up).
+    z3file holds w*z3 (target block) or z3 (query block); scale is detected from its norm."""
+    m = np.load(model)
+    t0 = np.fromfile(prefix + ".tier0_fp16", np.float16).reshape(n, 512).astype(np.float32)
+    t0 /= np.maximum(np.linalg.norm(t0, axis=1, keepdims=True), 1e-9)
+    z = np.fromfile(z3file, np.float16).reshape(n, -1).astype(np.float32)
+    z /= np.maximum(np.linalg.norm(z, axis=1, keepdims=True), 1e-9)
+    u = (np.hstack([t0, np.sqrt(w) * z]) - m["mu"]) @ m["M"]
+    u /= np.maximum(np.linalg.norm(u, axis=1, keepdims=True), 1e-9)
+    os.replace(prefix + ".tier0_fp16", prefix + ".tier0_orig_fp16")
+    u[:, :512].astype(np.float16).tofile(prefix + ".tier0_fp16"); u[:, 512:].astype(np.float16).tofile(z3file)
+    return u
+
+
 def build(a):
     os.makedirs(a.outdir, exist_ok=True); t = time.time()
     n = make_db(a.fsdb, a.outdir, a.threads)
     sh([BIN["z3"], Z3M, a.fsdb + "_ss", a.outdir + "/z3t.f16", "--w", str(a.w)], a.threads)
-    t0 = np.fromfile(a.outdir + "/db.tier0_fp16", np.float16).reshape(n, 512).astype(np.float32)
-    t0 /= np.maximum(np.linalg.norm(t0, axis=1, keepdims=True), 1e-9)
-    z = np.fromfile(a.outdir + "/z3t.f16", np.float16).reshape(n, -1).astype(np.float32)
-    # s1 = t0.t0 + w z3.z3 = [t0, sqrt(w) z3] . [t0, sqrt(w) z3]; the stored target block is w z3
-    rt_term(t0, z / np.sqrt(a.w), a.csls_k).tofile(a.outdir + "/rt.f32")
-    json.dump(dict(fsdb=a.fsdb, n=n, w=a.w, csls_k=a.csls_k, z3_model=Z3M, proj=PROJ, secs=round(time.time() - t, 1)),
+    if a.metric == "wccn":
+        u = wccn_apply(a.outdir + "/db", a.outdir + "/z3t.f16", n, a.w)
+        rt_term(u[:, :512], u[:, 512:], a.csls_k).tofile(a.outdir + "/rt.f32")
+    else:
+        t0 = np.fromfile(a.outdir + "/db.tier0_fp16", np.float16).reshape(n, 512).astype(np.float32)
+        t0 /= np.maximum(np.linalg.norm(t0, axis=1, keepdims=True), 1e-9)
+        z = np.fromfile(a.outdir + "/z3t.f16", np.float16).reshape(n, -1).astype(np.float32)
+        # s1 = t0.t0 + w z3.z3 = [t0, sqrt(w) z3] . [t0, sqrt(w) z3]; the stored target block is w z3
+        rt_term(t0, z / np.sqrt(a.w), a.csls_k).tofile(a.outdir + "/rt.f32")
+    json.dump(dict(fsdb=a.fsdb, n=n, w=a.w, csls_k=a.csls_k, metric=a.metric, z3_model=Z3M, proj=PROJ, secs=round(time.time() - t, 1)),
               open(a.outdir + "/build.json", "w"), indent=1)
     print(f"zerop_fe build: {n} entries in {time.time() - t:.1f} s -> {a.outdir}")
 
@@ -105,8 +126,9 @@ def search(a):
     meta = json.load(open(a.outdir + "/build.json"))
     with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as tmp:
         t = time.time()
-        make_db(a.query_fsdb, tmp, a.threads)
+        nq = make_db(a.query_fsdb, tmp, a.threads)
         sh([BIN["z3"], Z3M, a.query_fsdb + "_ss", tmp + "/z3q.f16"], a.threads)
+        if meta.get("metric") == "wccn": wccn_apply(tmp + "/db", tmp + "/z3q.f16", nq, meta["w"])
         tq = time.time() - t
         K = MODES[a.mode]
         cmd = [BIN["fe"], "search", tmp + "/db", a.outdir + "/db", a.hits, "--topk", str(K), "--max-out", str(min(K, 1000))] + FLAGS + \
@@ -123,6 +145,7 @@ if __name__ == "__main__":
     s = p.add_subparsers(dest="cmd", required=True)
     b = s.add_parser("build"); b.add_argument("fsdb"); b.add_argument("outdir"); b.add_argument("--w", type=float, default=0.5)
     b.add_argument("--csls-k", type=int, default=50); b.add_argument("--threads", type=int, default=16)
+    b.add_argument("--metric", choices=["sum", "wccn"], default="sum", help="Stage-1 space: summed vector or DEV-fitted WCCN metric")
     q = s.add_parser("search"); q.add_argument("query_fsdb"); q.add_argument("outdir"); q.add_argument("hits")
     q.add_argument("--mode", choices=list(MODES), default="default"); q.add_argument("--threads", type=int, default=16)
     q.add_argument("--timing-json", default="")
