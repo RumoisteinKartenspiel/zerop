@@ -50,5 +50,15 @@ K = 1000: 5.0 ms/q, H/T 0.708/0.147 (+0.055 / +0.026 vs 0p default, CIs exclude 
 | ours K3000 sx+CSLS | 9.1 | 0.920/0.682/0.214 | — |
 
 At the cost of stock 0p (9.8 ms), ours reaches the exhaustive 0p accuracy on TEST (K2000-3000); fold ROC5 saturates
-at about K1000. CSLS a = 0.5 and k = 50 were chosen on all queries before the split existed; DEV-only re-selection is open
-(preliminary until frozen).
+at about K1000. CSLS a = 0.5 and k = 50 were first chosen on all queries. DEV-only check (K1000, measured 19:05):
+
+| CSLS a (k) | DEV ROC5 | TEST ROC5 |
+|---|---|---|
+| 0 | 0.917/0.677/0.292 | 0.906/0.659/0.210 |
+| 0.25 (50) | 0.923/0.688/0.294 | 0.912/0.669/0.213 |
+| 0.5 (50) | 0.925/0.696/0.296 | 0.914/0.673/0.216 |
+| 1.0 (50) | 0.927/0.700/0.292 | 0.911/0.668/0.213 |
+| 0.5 (200) | 0.925/0.696/0.296 | 0.914/0.674/0.217 |
+
+On DEV, a = 0.5 and 1.0 tie (mean of the three levels 0.639 vs 0.640; 1.0 better on family/superfamily, 0.5 on fold);
+we keep 0.5 (frozen), k = 50 (k = 200 identical). TEST was not used for the choice.
