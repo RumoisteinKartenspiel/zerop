@@ -127,6 +127,27 @@ show(f"With Stage 1 = 0p vector + 0.5 x DEV-fitted 3Di vector, shortlist 500, ga
      f"{val(u, setting='up_gpu_all_k1000_r3d1_aa1.4_1', metric='ROC5_family'):.3f}/{val(u, setting='up_gpu_all_k1000_r3d1_aa1.4_1', metric='ROC5_superfamily'):.3f}/{val(u, setting='up_gpu_all_k1000_r3d1_aa1.4_1', metric='ROC5_fold'):.3f} for 0p's default; "
      f"shortlist 2000 reaches {val(e, setting='fe3_all_k2000_sx0.5_g35_tmf', metric='ROC5_family'):.3f}/{val(e, setting='fe3_all_k2000_sx0.5_g35_tmf', metric='ROC5_superfamily'):.3f}/{val(e, setting='fe3_all_k2000_sx0.5_g35_tmf', metric='ROC5_fold'):.3f} "
      f"at {val(e, setting='fe3_all_k2000_sx0.5_g35_tmf', metric='ms_per_query'):.1f} ms (0p exhaustive: {val(u, setting='up_gpu_all_dense_r3d1_aa1.4', metric='ROC5_superfamily'):.3f} superfamily at {val(u, setting='up_gpu_all_dense_r3d1_aa1.4', metric='ms_per_query'):.0f} ms).")"""),
+    md("### Table 1b. SCOPe40 TEST folds (7,814 queries never used for fitting)\n\n*Status: preliminary (Stage-1 and gate "
+       "settings were chosen on all queries before the split evaluation existed; to be re-frozen on DEV). 95 % CIs: "
+       "10,000-replicate fold-cluster bootstrap; Δ = paired difference.*"),
+    code("""h = rd('tab4_scope_test_headline.csv')
+lv = ['family','superfamily','fold']
+tab = []
+for t in h.setting.unique():
+    q = h[h.setting==t]; row = {'run': t}
+    for l in lv:
+        r = q[q.metric==f'ROC5_excl_{l}'].iloc[0]; row[l] = f"{r.value:.3f} [{r.ci_lo:.3f}, {r.ci_hi:.3f}]"
+        dd = q[q.metric==f'diff_vs_up_gpu_all_dense_r3d1_aa1.4_{l}']
+        row['Δ vs 0p exhaustive, '+l] = f"{dd.value.iloc[0]:+.3f} [{dd.ci_lo.iloc[0]:+.3f}, {dd.ci_hi.iloc[0]:+.3f}]" if len(dd) else ''
+    tab.append(row)
+display(pd.DataFrame(tab))
+g = lambda t, m: h[(h.setting==t)&(h.metric==m)].iloc[0]
+a = 'fe3_all_k1000_sx0.5_cs0.5k50_g35_tmf'; b = 'fe3_all_k2000_sx0.5_cs0.5k50_g35_tmf'; ref = 'up_gpu_all_k1000_r3d1_aa1.4_1'
+show(f"On the TEST folds, the frontier engine with a shortlist of 1,000 improves on 0p's default (also 1,000) by "
+     f"{g(a,'diff_vs_'+ref+'_family').value:+.3f} / {g(a,'diff_vs_'+ref+'_superfamily').value:+.3f} / {g(a,'diff_vs_'+ref+'_fold').value:+.3f} "
+     f"(family / superfamily / fold; all CIs exclude 0) in less than half the time; with 2,000 it matches 0p's exhaustive search "
+     f"on family and superfamily (Δ {g(b,'diff_vs_up_gpu_all_dense_r3d1_aa1.4_family').value:+.3f}, {g(b,'diff_vs_up_gpu_all_dense_r3d1_aa1.4_superfamily').value:+.3f}) "
+     f"and exceeds it on fold ({g(b,'diff_vs_up_gpu_all_dense_r3d1_aa1.4_fold').value:+.3f} [{g(b,'diff_vs_up_gpu_all_dense_r3d1_aa1.4_fold').ci_lo:+.3f}, {g(b,'diff_vs_up_gpu_all_dense_r3d1_aa1.4_fold').ci_hi:+.3f}]).")"""),
     md("### Table 2. Held-out benchmark: CATH S40 (nothing tuned on CATH)\n\n*Status: preliminary (settings chosen on "
        "SCOPe40 before CATH was run; our 1,000-query panel; 95 % CIs from a 10,000-replicate topology bootstrap).*"),
     code("""co = rd('tab3_cath_ours.csv'); cb = rd('tab0_cath_baselines.csv')
