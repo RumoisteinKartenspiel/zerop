@@ -37,6 +37,19 @@ TABLE_EXTRAP
 
 TABLE_1C
 
+## Fallbacks
+
+- **Two-level index** (plan's fallback): coarse 64 B ITQ-512 sign codes (or 128 B PCA int8) + r_t over all entries,
+  top 0.1 % (≥ 5,000) reranked with the full summed vector. Its recall is bounded by the full vector's, so it
+  solves the bytes/entry condition, not the recall drop. Measured: TABLE_2LVL
+- **Several vectors per protein** (per segment / 100-residue window, max-sim): aimed at multi-domain *targets*.
+  In this benchmark the queries and the labelled positives are single SCOPe domains, so windows cannot raise
+  the score of a labelled positive; they can only add high-scoring windows of AFDB proteins. Those windows are
+  mostly real domain homologs (a SCOPe domain's relatives inside multi-domain AFDB proteins), i.e. exactly the
+  "contamination" of 1c, which counts as a miss here. Multi-vector therefore cannot help the gate metric by
+  construction, while it can help the real use case (finding domain homologs inside long AFDB entries). It is
+  deferred until an AFDB-homolog recall metric exists (1c labels), not tested here.
+
 ## Gate decision
 
 GATE

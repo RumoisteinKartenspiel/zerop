@@ -28,9 +28,17 @@ and about 0.1 ms for the 3Di vector). CPU: 16 threads. ROC5 exclusive, family / 
 | 0p exhaustive | 140 | 0.731 / 0.149 | vs K2000: H +0.007 [−0.002, +0.016], T −0.001 |
 | Foldseek exhaustive 3Di+AA | — | 0.680 / 0.111 | H −0.028 [−0.049, −0.011], T −0.036 |
 
-## Size (bytes per residue at L = 268)
-0p compact store (upstream format): see phase 5; our codec: 1.788 B/res including amino acids, names, 128 B index.
-Foldseek DB (3Di + AA + Cα + headers): to be tabulated from file sizes.
+## Size (SCOPe40, 11,211 entries, 1,949,312 residues; file sizes measured 19:55)
+
+| database | bytes | B/res (mean L 174) |
+|---|---|---|
+| Foldseek DB (aa + 3Di + Cα + headers + indices, no prefilter index) | 16,561,277 | 8.50 |
+| 0p search DB, expanded (features u8, Cα, aa, vectors) | 152,541,176 | 78.3 |
+| zerop_compact store (upstream compact format + vectors) | 15,500,712 | 7.95 |
+| our codec (phase 5; incl. aa, names, 128 B index) | — | 1.79 at L = 268 (TEST-fold measurement) |
+
+The expanded search DB is what both 0p and our engine read at search time; the compact formats are storage /
+distribution formats that are expanded once (phase 5 section 10).
 
 Open: Foldseek timings on a quiet machine with load log; ours on CPU 16; HOMSTRAD/MALIDUP/MALISAM alignment
 quality of ours (the engine's alignment is 0p's, so identical by construction for rescored pairs; to be stated
