@@ -271,6 +271,13 @@ positives (these are often true structural homologs, see direction 4). Rank fusi
 but was not chosen on DEV, so the chosen number stays 0.484. Estimated 54 M cost (not measured end to end): Stage-1 scan ~2 ms
 (phase 3) + middle SW 25.6 ms + 3D of 1000 ungated AFDB-sized entries 15.5 ms (both measured on GPU 6 alone, phase 8) ≈ 44 ms/query on one A40.
 
+**WCCN Stage 1 + middle stage at 5 M** (measured 22:23, `jobs/p1w_wccn_5M.sh`, TEST, superfamily @100 / 300 / 1000):
+WCCN plain (vector top 1000 -> 3D) 0.180 / 0.312 / 0.464; WCCN + middle 0.161 / 0.269 / 0.473 (ours + middle 0.484,
+ours plain 0.433). The two gains do not add up: WCCN already moves many positives into the vector top 1000, and the
+SW middle score then reshuffles them below AFDB entries. At 5 M the best label-based pipeline at 1000 is ours + middle
+(0.484), the best at 100/300 is ours plain (0.199 / 0.330). The learned MLP maps from 40k AFDB queries (v4/v5, chosen on
+DEV) reach 0.430 / 0.418 superfamily recall@1000 at 5 M (vector only), below WCCN (0.445).
+
 ### Direction 4: two truths side by side (0.5 M, 300 TEST queries)
 
 Structure truth = TM ≥ 0.5 (shorter chain) by 0p alignment, union of: exhaustive 0p over SCOPe40; exhaustive 0p over the
