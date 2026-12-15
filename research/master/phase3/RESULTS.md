@@ -37,3 +37,18 @@ K = 1000: 5.0 ms/q, H/T 0.708/0.147 (+0.055 / +0.026 vs 0p default, CIs exclude 
 - Scan time at 5 M entries / 54 M extrapolation (job p3_s1_scan_timing queued); sign-code variant in the engine
   (phase 1 decides whether codes are needed: ≤128 B/entry).
 - Index build tool with shipped tables (z3 model `phase1/z3model_dev.npz` / `.bin`; r_t computed per database).
+
+## TEST folds (7,814 queries; measured, `bin/zfast.py` = `zeval.py` values; CIs for K500-2000 in phase 2 / paper Table 1b)
+
+| run | ms/query (all queries, vectors precomputed) | TEST ROC5 | DEV ROC5 |
+|---|---|---|---|
+| 0p stock K1000 | 9.8 | 0.883/0.618/0.180 | 0.899/0.632/0.261 |
+| 0p exhaustive | 62 | 0.919/0.681/0.209 | 0.932/0.712/0.297 |
+| ours K500 sx+CSLS | 2.7 | 0.904/0.652/0.212 | 0.919/0.672/0.287 |
+| ours K1000 sx+CSLS | 4.1 | 0.914/0.673/0.216 | — |
+| ours K2000 sx+CSLS | 6.8 | 0.919/0.681/0.215 | 0.930/0.712/0.298 |
+| ours K3000 sx+CSLS | 9.1 | 0.920/0.682/0.214 | — |
+
+At the cost of stock 0p (9.8 ms), ours reaches the exhaustive 0p accuracy on TEST (K2000-3000); fold ROC5 saturates
+at about K1000. CSLS a = 0.5 and k = 50 were chosen on all queries before the split existed (DEV-only re-selection:
+a = 0.5 is also best on DEV; preliminary until frozen).
