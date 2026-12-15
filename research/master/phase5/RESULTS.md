@@ -280,7 +280,7 @@ per batch. For search, the 512-D vector is not needed (it is in the index). Plan
 Gate reading: the 15 % search-time gate is evaluated for the default configuration (precomputed DB in RAM) and
 separately for "straight from the store", where it is reported as an extra per-query cost, not hidden.
 
-### 10.1 Where the decode + featurize time goes (measured 19:50, SCOPe40 store d0.37_b8, 1.95 M residues, A40)
+### 10.1 Where the decode + featurize time goes (measured 2026-12-15, SCOPe40 store d0.37_b8, 1.95 M residues, A40)
 Best of 3 (`ZC_GPU_TIMING`): decode kernel 0.058 s (34 M res/s); featurize path 0.41-0.45 s =
 upload 0.03 + **descriptors (k_prep + k_feat) 0.061 s** + **pooling 0.230 s** + SGEMM 0.015-0.020 + download/free
 0.07-0.12 s. The descriptors that Stage 2 needs are 15 % of the path (32 M res/s); pooling for the 512-D vector

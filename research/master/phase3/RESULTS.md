@@ -50,7 +50,7 @@ K = 1000: 5.0 ms/q, H/T 0.708/0.147 (+0.055 / +0.026 vs 0p default, CIs exclude 
 | ours K3000 sx+CSLS | 9.1 | 0.920/0.682/0.214 | — |
 
 At the cost of stock 0p (9.8 ms), ours reaches the exhaustive 0p accuracy on TEST (K2000-3000); fold ROC5 saturates
-at about K1000. CSLS a = 0.5 and k = 50 were first chosen on all queries. DEV-only check (K1000, measured 19:05):
+at about K1000. CSLS a = 0.5 and k = 50 were first chosen on all queries. DEV-only check (K1000, measured 2026-12-15):
 
 | CSLS a (k) | DEV ROC5 | TEST ROC5 |
 |---|---|---|

@@ -1,4 +1,4 @@
-# Phase 8: head-to-head (status: DRAFT 19:40; GPU timing repeats and CPU-16 runs of ours queued)
+# Phase 8: head-to-head (status: DRAFT 2026-12-15; GPU timing repeats and CPU-16 runs of ours queued)
 
 Same machine (gpu-m1: A40 GPU 6, EPYC 7643), same day (2026-12-15). GPU times: engine wall time for all queries with
 query vectors precomputed (0p and ours alike; query-side vectors cost 0.23 ms/query on 16 threads for t0 + features
@@ -28,7 +28,7 @@ and about 0.1 ms for the 3Di vector). CPU: 16 threads. ROC5 exclusive, family / 
 | 0p exhaustive | 140 | 0.731 / 0.149 | vs K2000: H +0.007 [−0.002, +0.016], T −0.001 |
 | Foldseek exhaustive 3Di+AA | — | 0.680 / 0.111 | H −0.028 [−0.049, −0.011], T −0.036 |
 
-## Size (SCOPe40, 11,211 entries, 1,949,312 residues; file sizes measured 19:55)
+## Size (SCOPe40, 11,211 entries, 1,949,312 residues; file sizes measured 2026-12-15)
 
 | database | bytes | B/res (mean L 174) |
 |---|---|---|

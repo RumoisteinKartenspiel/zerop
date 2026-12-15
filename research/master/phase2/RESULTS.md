@@ -55,7 +55,7 @@ harness metric (exclusive ROC5 family/superfamily/fold), run records in `zerop_m
 
 Timing: query vectors precomputed (in the DB) for every run, 0p and ours alike; query-side cost measured separately: features + t0 2.97 ms/query single-thread (0.23 ms wall on 16 threads), 3Di vector 0.27 ms/query single-thread (Python) / ~1 ms (C++ zerop_z3, unvectorised).
 
-## Gate threshold on DEV only (stock Stage 1, K1000, tm-fast1; measured 19:30)
+## Gate threshold on DEV only (stock Stage 1, K1000, tm-fast1; measured 2026-12-15)
 
 | T | wall s (all) | stage 3 s | DEV ROC5 | TEST ROC5 |
 |---|---|---|---|---|

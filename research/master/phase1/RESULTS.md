@@ -1,4 +1,4 @@
-# Phase 1: does the shortlist survive scale? (status: gate FAILED, decided 20:15; 7.5 M / clusters / big budgets / two-level numbers being added)
+# Phase 1: does the shortlist survive scale? (status: gate FAILED, decided 2026-12-15; 7.5 M / clusters / big budgets / two-level numbers being added)
 
 All numbers measured on SCOPe40 TEST-fold queries (7,814), recall of exclusive SCOPe positives (family / superfamily
 excl. family / fold excl. superfamily) within the top B of the Stage-1 ranking. Distractors: nested random subsets
@@ -137,7 +137,7 @@ pending
   construction, while it can help the real use case (finding domain homologs inside long AFDB entries). It is
   deferred until an AFDB-homolog recall metric exists (1c labels), not tested here.
 
-## Gate decision (20:15)
+## Gate decision ( 2026-12-15)
 
 Gate: one design at ≤ 128 B/entry whose recall at 5 M distractors (budget 1000) is at least stock 0p's recall on
 plain SCOPe40 (TEST: 0.924/0.773/0.583). **Failed by every design, also at budget 5000 and with full-precision

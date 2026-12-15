@@ -83,7 +83,7 @@ than ROC5, so there is no directly comparable published number; sensitivities ar
 
 Timing: query vectors precomputed (in the DB) for every run, 0p and ours alike; query-side cost measured separately: features + t0 2.97 ms/query single-thread (0.23 ms wall on 16 threads), 3Di vector 0.27 ms/query single-thread (Python) / ~1 ms (C++ zerop_z3, unvectorised).
 
-### Foldseek on TEST folds with CIs, paired vs 0p default (measured 20:20, `bin/headline.py`)
+### Foldseek on TEST folds with CIs, paired vs 0p default (measured 2026-12-15, `bin/headline.py`)
 
 | run (excl) | TEST ROC5 fam | sf | fold | Δ vs up_gpu_all_k1000_r3d1_aa1.4_1 (fam / sf / fold) |
 |---|---|---|---|---|

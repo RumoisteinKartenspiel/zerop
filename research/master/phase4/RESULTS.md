@@ -17,7 +17,7 @@ levels unchanged). In the engine as `--final-z3 C` (score · exp(C · dot), C = 
 (p4_finalz3).
 
 Logistic fusion (`phase4/fuse.py`, fitted on DEV pairs: same superfamily vs different fold; features log s, lDDT,
-TM, cos t0, cos z3, log lengths) on the K2000 list without CSLS (measured 19:05): DEV 0.926/0.691/0.301 vs base
+TM, cos t0, cos z3, log lengths) on the K2000 list without CSLS (measured 2026-12-15): DEV 0.926/0.691/0.301 vs base
 0.927/0.704/0.298 (superfamily −0.013); TEST 0.917/0.676/0.234 vs 0.916/0.676/0.214. A pair classifier optimises
 pooled separation, not per-query ranking: it raises pooled sensitivity at FDR on DEV (family 0.17 → 0.24) but
 loses superfamily ROC5 on DEV, so by the DEV rule it is **not adopted**; the one-parameter log s + 0.5 cos(z3)
@@ -32,7 +32,7 @@ calibration (phase 6).
 Queued (p4_pool_gate): K 3000/5000 × T 35–60. So far K = 3000 adds nothing over 2000 at T = 35
 (TEST 0.920/0.682/0.214).
 
-## Gate check (offline emulation of `--final-z3`, all 11,202 queries; measured 19:10)
+## Gate check (offline emulation of `--final-z3`, all 11,202 queries; measured 2026-12-15)
 
 | K (ms/query of the engine without final-z3) | base ROC5 all | log s + 0.5 cos(z3) all |
 |---|---|---|
@@ -45,7 +45,7 @@ DEV; the plan's "held out by superfamily half" is replaced by the stricter fold-
 0.920/0.683/0.225). The engine runs (p4_finalz3, binary v5) must reproduce this within 0.002 before the gate counts
 as met (final-z3 adds one 256-D dot product per rescored pair, negligible time).
 
-## Held-out CATH check of log s + 0.5 cos(z3) (b from SCOPe DEV; measured 20:10, topology-cluster bootstrap)
+## Held-out CATH check of log s + 0.5 cos(z3) (b from SCOPe DEV; measured 2026-12-15, topology-cluster bootstrap)
 
 | K | CATH H / T ROC5 with final-z3 | Δ vs same list without it (H; T) | Δ vs 0p exhaustive (H; T) |
 |---|---|---|---|
