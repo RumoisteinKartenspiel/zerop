@@ -301,6 +301,31 @@ Foldseek's longer lists find more structural neighbours, and at equal precision@
 default (0.686 vs 0.683). The earlier "Foldseek exhaustive precision 0.063" was an artefact of the naming bug.
 The structure truth is still built with 0p's TM and is being deepened (p1g4).
 
+**Is the structure truth biased toward long lists? (coordinator 22:40, item 1; measured 22:40, provisional until the
+50k-deep dense run lands).** How the truth pool is built: for each of the 300 queries, (i) the exhaustive 0p run over all
+0.5 M AFDB entries (int8 SW on every entry, the SW top 10,000 rescored in 3D) plus the exhaustive SCOPe run, (ii) every
+(query, target) pair that any evaluated pipeline returned and that was 0p-aligned (our lists, Foldseek lists with
+corrected names). Truth = TM >= 0.5 (shorter chain). The pipelines add only 44.8 of 1,727.7 truth targets per query
+(2.6 %): the pool is essentially the dense run and does not favour whoever returns longer lists. Recall against the
+dense-only truth and precision with a fixed denominator (hits in the top k / k, so short lists are not rewarded):
+
+| Pipeline | list length | union truth R@1000 | P@100 | P@300 | P@1000 | dense-only R@1000 | P@1000 | SCOPe sf R@1000 |
+|---|---|---|---|---|---|---|---|---|
+| 0p t0 plain | 1000 | 0.076 | 0.478 | 0.272 | 0.102 | 0.079 | 0.102 | 0.492 |
+| ours plain | 1000 | 0.102 | 0.578 | 0.335 | 0.132 | 0.107 | 0.132 | 0.648 |
+| ours + middle (10k) | 1000 | 0.168 | 0.686 | 0.464 | 0.219 | 0.176 | 0.219 | 0.737 |
+| ours + middle (50k) | 1000 | 0.215 | 0.744 | 0.536 | 0.266 | 0.226 | 0.266 | 0.719 |
+| Foldseek -s 4 | 333 | 0.109 | 0.484 | 0.301 | 0.129 | 0.111 | 0.126 | 0.226 |
+| Foldseek default | 466 | 0.165 | 0.650 | 0.432 | 0.201 | 0.170 | 0.197 | 0.336 |
+| Foldseek max-seqs 10000 | 1942 | 0.246 | 0.698 | 0.506 | 0.295 | 0.251 | 0.288 | 0.495 |
+| Foldseek exhaustive | 999 | 0.323 | 0.744 | 0.572 | 0.373 | 0.314 | 0.347 | 0.624 |
+
+The gap is real: at equal list length (P@1000) and against the method-independent dense truth, Foldseek exhaustive leads
+(0.347 vs 0.266), and Foldseek with max-seqs 10000 leads our 10k middle stage (0.288 vs 0.219). If anything the dense
+truth favours SW-ranked lists like ours (it is the SW top 10,000). At P@100 our 50k middle stage ties Foldseek
+exhaustive (0.744). Our lists win on SCOPe labels at every size. Candidate generation is the limit; union candidates
+and Foldseek-GPU candidates with our scoring are running (p1u_union05, p8_fsgpu, p1u_union5M).
+
 ### Direction 4: two truths side by side (0.5 M, 300 TEST queries)
 
 Structure truth = TM ≥ 0.5 (shorter chain) by 0p alignment, union of: exhaustive 0p over SCOPe40; exhaustive 0p over the
