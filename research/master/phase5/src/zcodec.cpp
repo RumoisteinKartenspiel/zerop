@@ -396,6 +396,7 @@ static Store read_store(const string& pre) {
 bool zc_gpu_decode(const ModelView& md, const uint8_t* zcd, size_t zcd_bytes, const uint64_t* off, const uint32_t* L, size_t n, bool aa,
                    int32_t* xyz_out, char* seq_out, double* sec_kernel, int reps);
 bool zc_gpu_decode_feat(const ModelView& md, const uint8_t* zcd, size_t zcd_bytes, const uint64_t* off, const uint32_t* L, size_t n, int reps, double* sec_total, double* sec_decode);
+bool zc_gpu_shortlist_bench(const ModelView& md, const uint8_t* zcd, size_t zb, const uint64_t* off, const uint32_t* L, size_t n, int nq, int K, bool check);
 #endif
 
 // ----------------------------------------------------------------------------- commands
@@ -477,6 +478,12 @@ static int cmd_decode(int argc, char** argv) {
     fprintf(stderr, "decode %s: %zu entries %zu residues best %.3fs = %.0f res/s%s\n", gpu ? "GPU" : (std::to_string(th) + " threads").c_str(), n, nres, best, nres / best,
             gpu ? (" (kernel " + std::to_string(kern) + " s = " + std::to_string((long long)(nres / kern)) + " res/s)").c_str() : "");
     printf("{\"mode\": \"%s\", \"entries\": %zu, \"residues\": %zu, \"best_sec\": %.4f, \"res_per_s\": %.0f, \"kernel_sec\": %.4f}\n", gpu ? "gpu" : "cpu", n, nres, best, nres / best, kern);
+    if (gpu && has_flag(argc, argv, "--shortlist")) {   // --shortlist K [--nq N] [--check]
+#ifdef ZC_CUDA
+        int K = std::stoi(arg_after(argc, argv, "--shortlist", "1000")), nq = std::stoi(arg_after(argc, argv, "--nq", "200"));
+        if (!zc_gpu_shortlist_bench(view_of(md), zcd.p, zcd.n, st.off.data(), st.L.data(), n, nq, K, has_flag(argc, argv, "--check"))) die("shortlist bench failed");
+#endif
+    }
     if (gpu && has_flag(argc, argv, "--feat")) {
 #ifdef ZC_CUDA
         double tt = 0, td = 0; if (!zc_gpu_decode_feat(view_of(md), zcd.p, zcd.n, st.off.data(), st.L.data(), n, reps, &tt, &td)) die("gpu decode+feat failed");

@@ -389,3 +389,16 @@ void zc_gpu_sq8_scores(const uint8_t* codes, size_t m, const float* qs, size_t g
     if (cublasSgemm(h, CUBLAS_OP_T, CUBLAS_OP_N, (int)m, (int)g, T0, &one, d_f, T0, d_q, T0, &zero, d_s, (int)m) != CUBLAS_STATUS_SUCCESS) { fprintf(stderr, "zerop_compact: cublasSgemm failed\n"); exit(1); }
     CK(cudaMemcpy(out, d_s, m * g * 4, cudaMemcpyDeviceToHost));
 }
+
+// ---------------------------------------------------------------- phase 5 (lead): descriptor-only path on device data
+// Only the 55-D per-residue descriptors that Stage 2 needs (k_prep + k_feat); no pooling, no 512-D vector (the index
+// holds it), no host round trip. All pointers are device pointers; zc_gpu_init must have been called.
+size_t zc_gpu_res_bytes() { return sizeof(Res); }
+void zc_gpu_desc_dev(int R, const int* d_ent, const int64_t* d_off, const int* d_L, const float* d_ca, const int* d_seg, const double* d_null20,
+                     float* d_feat, void* d_res, cudaStream_t st) {
+    if (!R) return;
+    const int TB = 128, nblk = (R + TB - 1) / TB;
+    k_prep<<<nblk, TB, 0, st>>>(R, d_ent, d_off, d_L, d_ca, d_seg, (Res*)d_res);
+    k_feat<<<nblk, TB, 0, st>>>(R, d_ent, d_off, d_L, d_seg, (const Res*)d_res, d_null20, G.lg1p, d_feat);
+    CK(cudaGetLastError());
+}

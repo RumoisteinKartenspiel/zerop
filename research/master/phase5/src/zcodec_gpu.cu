@@ -108,3 +108,83 @@ bool zc_gpu_decode_feat(const ModelView& md, const uint8_t* zcd, size_t zb, cons
     cudaFree(d_ca); free_store(s); free_model(m);
     return true;
 }
+
+// ---------------------------------------------------------------- phase 5 (lead): shortlist decode + descriptors
+// Simulates search straight from the store: per query, K random entries are decoded on the GPU and turned into the
+// 55-D descriptors of Stage 2, all on the device (store resident in GPU memory). Reports ms per query split into
+// decode and descriptors; with check, compares the descriptors of query 0 bitwise with the full featurize path.
+size_t zc_gpu_res_bytes();
+void zc_gpu_desc_dev(int R, const int* d_ent, const int64_t* d_off, const int* d_L, const float* d_ca, const int* d_seg, const double* d_null20,
+                     float* d_feat, void* d_res, cudaStream_t st);
+__global__ void k_decode_sub(ModelView m, const uint8_t* zcd, const uint64_t* off, const uint32_t* L, const uint32_t* ids, const int64_t* loff, int n,
+                             int32_t* xyz, uint8_t* isb, int16_t* cell, int* nbad) {
+    int t = blockIdx.x * blockDim.x + threadIdx.x; if (t >= n) return;
+    uint32_t e = ids[t]; int64_t r0 = loff[t];
+    if (!decode_entry_v(m, zcd + off[e], off[e + 1] - off[e], (int)L[e], xyz + 3 * r0, nullptr, isb + r0, cell + r0, false)) atomicAdd(nbad, 1);
+}
+__global__ void k_entry_meta(int n, const int64_t* loff, const uint8_t* isb, const double* nulltab, int* ent, int* seg, int* Ls, double* null20) {
+    int k = blockIdx.x * blockDim.x + threadIdx.x; if (k >= n) return;
+    int64_t a = loff[k], b = loff[k + 1]; int L = (int)(b - a); Ls[k] = L; int sg = 0;
+    for (int64_t g = a; g < b; ++g) { if (isb[g]) ++sg; seg[g] = sg; ent[g] = k; }
+    for (int c = 0; c < 10; ++c) { null20[k * 20 + c] = nulltab[((size_t)L * 10 + c) * 2]; null20[k * 20 + 10 + c] = nulltab[((size_t)L * 10 + c) * 2 + 1]; }
+}
+bool zc_gpu_shortlist_bench(const ModelView& md, const uint8_t* zcd, size_t zb, const uint64_t* off, const uint32_t* L, size_t n, int nq, int K, bool check) {
+    const char* np = getenv("ZC_NULL_TABLE"); const char* pp = getenv("ZC_PROJ"); if (!np || !pp) { fprintf(stderr, "set ZC_NULL_TABLE and ZC_PROJ\n"); return false; }
+    { std::ifstream f(np, std::ios::binary); int32_t lm; f.read((char*)&lm, 4); g_null.resize((size_t)(lm + 1) * 20); f.read((char*)g_null.data(), g_null.size() * 8); g_lmax = lm; }
+    std::vector<float> P48, Pq, Pl, Pf;
+    { std::ifstream f(pp, std::ios::binary); auto rd = [&](std::vector<float>& v) { int32_t s[2]; f.read((char*)s, 8); v.resize((size_t)s[0] * s[1]); f.read((char*)v.data(), v.size() * 4); };
+      rd(P48); rd(Pq); rd(Pl); rd(Pf); }
+    zc_gpu_init(P48.data(), Pq.data(), Pl.data(), Pf.data());
+    for (size_t i = 0; i < n; ++i) if ((int)L[i] > g_lmax) { fprintf(stderr, "L beyond null table\n"); return false; }
+    K = (int)std::min<size_t>(K, n);
+    DevModel m = upload_model(md); DevStore s = upload_store(zcd, zb, off, L, n);
+    std::vector<uint32_t> Ls(L, L + n); std::sort(Ls.begin(), Ls.end(), std::greater<uint32_t>());
+    int64_t Rmax = 0; for (int k = 0; k < K; ++k) Rmax += Ls[k];
+    double* d_tab; CKZ(cudaMalloc(&d_tab, g_null.size() * 8)); CKZ(cudaMemcpy(d_tab, g_null.data(), g_null.size() * 8, cudaMemcpyHostToDevice));
+    uint32_t* d_ids; int64_t* d_loff; int32_t* d_xyz; uint8_t* d_isb; int16_t* d_cell; float *d_ca, *d_feat; int *d_ent, *d_seg, *d_L; double* d_n20; void* d_res;
+    CKZ(cudaMalloc(&d_ids, K * 4)); CKZ(cudaMalloc(&d_loff, (K + 1) * 8)); CKZ(cudaMalloc(&d_xyz, 3 * Rmax * 4 + 4)); CKZ(cudaMalloc(&d_isb, Rmax + 1));
+    CKZ(cudaMalloc(&d_cell, 2 * Rmax + 2)); CKZ(cudaMalloc(&d_ca, 3 * Rmax * 4 + 4)); CKZ(cudaMalloc(&d_feat, Rmax * 55 * 4 + 4)); CKZ(cudaMalloc(&d_ent, Rmax * 4 + 4));
+    CKZ(cudaMalloc(&d_seg, Rmax * 4 + 4)); CKZ(cudaMalloc(&d_L, K * 4)); CKZ(cudaMalloc(&d_n20, (size_t)K * 160)); CKZ(cudaMalloc(&d_res, Rmax * zc_gpu_res_bytes() + 8));
+    cudaEvent_t e0, e1, e2; cudaEventCreate(&e0); cudaEventCreate(&e1); cudaEventCreate(&e2);
+    std::vector<uint32_t> perm(n); std::iota(perm.begin(), perm.end(), 0); uint64_t rng = 0x9E3779B97F4A7C15ull;
+    auto nxt = [&] { rng ^= rng << 13; rng ^= rng >> 7; rng ^= rng << 17; return rng; };
+    double sd = 0, sf = 0, sres = 0; int bad_total = 0; std::vector<uint32_t> ids0; std::vector<int64_t> loff0; std::vector<float> feat0;
+    for (int q = -1; q < nq; ++q) {   // q = -1: warm-up, not timed
+        for (int k = 0; k < K; ++k) { size_t j = k + nxt() % (n - k); std::swap(perm[k], perm[j]); }
+        std::vector<uint32_t> ids(perm.begin(), perm.begin() + K); std::sort(ids.begin(), ids.end(), [&](uint32_t a, uint32_t b) { return L[a] > L[b]; });
+        std::vector<int64_t> loff(K + 1, 0); for (int k = 0; k < K; ++k) loff[k + 1] = loff[k] + L[ids[k]]; const int64_t R = loff[K];
+        cudaEventRecord(e0);
+        CKZ(cudaMemcpy(d_ids, ids.data(), K * 4, cudaMemcpyHostToDevice)); CKZ(cudaMemcpy(d_loff, loff.data(), (K + 1) * 8, cudaMemcpyHostToDevice));
+        CKZ(cudaMemset(s.nbad, 0, 4));
+        k_decode_sub<<<(K + 63) / 64, 64>>>(m.v, s.zcd, s.off, s.L, d_ids, d_loff, K, d_xyz, d_isb, d_cell, s.nbad);
+        k_to_float<<<(unsigned)((3 * R + 255) / 256), 256>>>(d_xyz, 3 * R, d_ca);
+        cudaEventRecord(e1);
+        k_entry_meta<<<(K + 127) / 128, 128>>>(K, d_loff, d_isb, d_tab, d_ent, d_seg, d_L, d_n20);
+        zc_gpu_desc_dev((int)R, d_ent, d_loff, d_L, d_ca, d_seg, d_n20, d_feat, d_res, 0);
+        cudaEventRecord(e2); CKZ(cudaEventSynchronize(e2)); CKZ(cudaGetLastError());
+        int bad; CKZ(cudaMemcpy(&bad, s.nbad, 4, cudaMemcpyDeviceToHost)); bad_total += bad;
+        float a, b; cudaEventElapsedTime(&a, e0, e1); cudaEventElapsedTime(&b, e1, e2);
+        if (q >= 0) { sd += a; sf += b; sres += R; }
+        if (q == 0 && check) { ids0 = ids; loff0 = loff; feat0.resize(R * 55); CKZ(cudaMemcpy(feat0.data(), d_feat, R * 55 * 4, cudaMemcpyDeviceToHost)); }
+    }
+    long long mism = -1;
+    if (check) {   // full path: decode all, host round trip, zc_gpu_featurize_pool (as zc_gpu_decode_feat)
+        run_decode(m, s, false); float* d_cf; CKZ(cudaMalloc(&d_cf, 3 * s.R * 4 + 4));
+        k_to_float<<<(unsigned)((3 * s.R + 255) / 256), 256>>>(s.xyz, 3 * s.R, d_cf); CKZ(cudaDeviceSynchronize());
+        std::vector<int64_t> roff(n + 1, 0); for (size_t i = 0; i < n; ++i) roff[i + 1] = roff[i] + L[i];
+        std::vector<float> ca(3 * s.R); std::vector<uint8_t> isb(s.R); std::vector<int> seg(s.R); std::vector<double> nul(20 * n);
+        CKZ(cudaMemcpy(ca.data(), d_cf, 3 * s.R * 4, cudaMemcpyDeviceToHost)); CKZ(cudaMemcpy(isb.data(), s.isb, s.R, cudaMemcpyDeviceToHost));
+        for (size_t i = 0; i < n; ++i) { int sg = 0; for (int64_t g = roff[i]; g < roff[i + 1]; ++g) { if (isb[g]) ++sg; seg[g] = sg; } null20_of((int)L[i], &nul[20 * i]); }
+        std::vector<float> feat(s.R * 55), vec(n * 512);
+        zc_gpu_featurize_pool((int)n, roff.data(), ca.data(), seg.data(), nul.data(), feat.data(), vec.data());
+        mism = 0;
+        for (int k = 0; k < K; ++k) mism += memcmp(&feat0[loff0[k] * 55], &feat[roff[ids0[k]] * 55], (size_t)L[ids0[k]] * 55 * 4) != 0;
+        cudaFree(d_cf);
+    }
+    printf("{\"mode\": \"gpu_shortlist_desc\", \"entries\": %zu, \"K\": %d, \"queries\": %d, \"res_per_query\": %.0f, \"decode_ms\": %.3f, \"desc_ms\": %.3f, "
+           "\"total_ms\": %.3f, \"desc_res_per_s\": %.0f, \"total_res_per_s\": %.0f, \"bad\": %d, \"check_entries_differing\": %lld}\n",
+           n, K, nq, sres / nq, sd / nq, sf / nq, (sd + sf) / nq, sres / (sf / 1000), sres / ((sd + sf) / 1000), bad_total, mism);
+    for (void* p : {(void*)d_tab, (void*)d_ids, (void*)d_loff, (void*)d_xyz, (void*)d_isb, (void*)d_cell, (void*)d_ca, (void*)d_feat, (void*)d_ent, (void*)d_seg, (void*)d_L, (void*)d_n20, d_res}) cudaFree(p);
+    free_store(s); free_model(m);
+    return bad_total == 0;
+}
