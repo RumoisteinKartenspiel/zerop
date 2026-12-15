@@ -157,3 +157,19 @@ Recall equals the lane run (superfamily 0.418 / 0.597 / 0.737). Corrected estima
 
 Recall equals the lane run (superfamily @1000: plain 0.433, middle 0.484). Per-query stage costs do not depend on N
 (they depend on K1 and entry length); only the scan grows with N.
+
+## Foldseek at 5 M and Foldseek-GPU (measured 22:20-23:25; SCOPe superfamily recall@1000, TEST queries, wall s for 300 queries)
+
+| Setting | 0.5 M | 5 M | 7.5 M |
+|---|---|---|---|
+| CPU -s 4 | 0.226 (4.8 s) | 0.123 (23.0 s) | 0.114 (27.1 s) |
+| CPU default | 0.336 (11.2 s) | 0.166 (80.4 s) | 0.143 (109 s) |
+| CPU max-seqs 10000 | 0.494 (24.2 s) | 0.230 (104 s) | 0.184 (132 s) |
+| CPU max-seqs 100000 | 0.572 (96.2 s) | 0.251 (222 s) | 0.201 (288 s) |
+| CPU exhaustive | 0.624 (820 s) | 0.270 (1,970 s) | 0.214 (2,721 s) |
+| GPU default (foldseek-gpu da3e122) | 0.323 (6.9 s) | 0.155 (22.2 s) | |
+| GPU max-seqs 10000 | 0.473 (24.5 s) | 0.224 (50.4 s) | |
+
+CPU runs: 16 threads at machine load 35-110 (shared, not quiet; quiet repeats queued). GPU runs: GPU 6 with 16 CPU threads, at
+machine load 72-90; wall times include DB loading. Ours at 5 M (same queries): plain 0.433, middle stage 0.484 (sum),
+WCCN + RRF-normalised middle 0.491, label-free wtm 0.492; 0p plain 0.321, 0p + middle 0.406.

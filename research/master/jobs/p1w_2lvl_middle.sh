@@ -17,6 +17,6 @@ t = np.load(\"contam/dump50k.$m@$n.npz\")[\"top\"][:, :10000]; u = np.unique(t[t
 }
 m="2lvl:sum0.5-wccn0.1-itq512a+csls>sum0.5-wccn0.1+csls@0.004"
 for n in 5000000 all; do sfx=$( [ $n = all ] && echo 75M || echo 5M )
-  [ -s "contam/dump50k.$m@$n.npz" ] || $P scale_recall.py contam/dump50k_runs_2lvl.json --csls-ref 20000 --csls-k 5 --budgets 1000,5000,10000 --sizes $n --methods "$m" --dump-top contam/dump50k --dump-n 300 || exit 1
+  [ -s "contam/dump50k.$m@$n.npz" ] || $P scale_recall.py contam/dump50k_runs_2lvl_dump.json --csls-ref 20000 --csls-k 5 --budgets 1000,5000,10000 --sizes $n --methods "$m" --dump-top contam/dump50k --dump-n 300 || exit 1
   mid_big "$m" $n $sfx /dev/shm/zerop_master/p1w2l || exit 1
 done

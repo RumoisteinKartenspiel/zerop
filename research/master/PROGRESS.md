@@ -570,3 +570,15 @@ From here on times come from `date`.
   p8_fsgpu failed (my cleanup deleted the DB the padded DB links to); fixed, requeued. 5 M dense structure truth queued
   as 9 independent 0.5 M chunks (phase1/truth5M_chunk.py, jobs p1t5_chunk1-9 on x0-x3; expansion on disk, deleted).
 - 22:49 union 0.5 M: vec5k+fs-ms10k5k + middle P@100 0.765 (Foldseek exh 0.739), P@1000 0.292 (exh 0.360); Foldseek-GPU 0.5 M default 23 ms/q, ms10k 82 ms/q (wall incl. DB load).
+- 23:39 GPU 6 lane paused (STOP, another user on GPUs 4-7). GPU work moved to x0-x3.
+  zerop-lane failures explained: p8_fsgpu #1 deleted the DB its padded DB links to (fixed); p8_fsgpu #2 actually
+  finished (all outputs written) but its last line '[ $n = 500000 ] && ...' returned 1 for n = 5 M; p1u_union5M #1 ran
+  before Foldseek-GPU lists existed (by design); p8_fsgpuz_union5M died in the candidate expansion at 23:11 (GPU 6
+  memory taken by the other user, most likely); requeued on x0. p1w_2lvl_middle failed: scale_recall had no dump for
+  two-level runs; added, requeued on x3. Earlier p3_s1_scan_timing failures were fixed then (p3_scan54M ok).
+  Results: Foldseek 5 M curve + Foldseek-GPU 0.5/5 M (phase 8 RESULTS); wtm on structure truth ~ DEV-WCCN (keep WCCN
+  default); 5 M union fsg10k-only 0.258, vec5k+fsg5k 0.437 (SCOPe sf, swn/rrfn).
+  5 M truth chunks done: 3,5,6,7,9; running 1,4,8; pending 2. Killed my waiting p8_cpu16_quiet (it blocked zerop_cpu
+  all night); requeued behind p1t5_eval (waits for the 9 chunks, then truth5M_eval + truth_eval).
+  New: p1u_big (x2: k-mer prefilter 20k + vector unions, budgets 10k/20k, 0.5 M and 5 M), p8_xlane_timing (x1; borrowed
+  A40, GPU UUID recorded), p8_fs_5Mlists2 (cpu2).

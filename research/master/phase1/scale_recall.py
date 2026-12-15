@@ -214,6 +214,10 @@ for size in a.sizes.split(","):
         if m.startswith("2lvl:"):   # 2lvl:COARSE>FINE@FRAC, e.g. 2lvl:sum0.5-itq512a+csls>sum0.5+csls@0.001
             spec, frac = m[5:].split("@"); coarse, fine = spec.split(">")
             top, bpe, M = two_level(sel, coarse, fine, float(frac)); r = recall(top)
+            if a.dump_top:   # same query subset and id convention as the single-level dump below
+                qs = np.sort(np.random.default_rng(3).choice(len(qidx), min(a.dump_n, len(qidx)), replace=False))
+                rows = top[qs]; glob_ids = np.where(rows < NS, -1 - rows, sel[np.maximum(rows - NS, 0)])
+                np.savez(a.dump_top + f".{m}@{size}.npz", qsel=qidx[qs], top=glob_ids)
             results["runs"][tag] = {"method": m, "size": size, "n_db": int(NS + len(sel)), "bytes_per_entry": bpe, "rerank_M": int(M),
                                     "recall": r, "secs": round(time.time() - t, 1)}
             print(tag, "N", NS + len(sel), "M", M, {lv: ["%.3f" % x for x in v] for lv, v in r.items()}, "%.0fs" % (time.time() - t), flush=True)

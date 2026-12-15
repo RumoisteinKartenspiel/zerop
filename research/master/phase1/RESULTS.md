@@ -383,3 +383,9 @@ Union of our vectors with Foldseek's prefilter candidates, scored by our middle 
 the list (P@100 0.765 vs 0.739 for Foldseek exhaustive) and ties Foldseek max-seqs 10000 at P@1000 while keeping SCOPe
 recall (0.716 vs 0.495). Foldseek exhaustive still leads deep in the list (P@1000 0.360). The ungapped-diagonal source
 adds little over WCCN vectors. Candidate generation remains the bottleneck at depth.
+
+### Label-free metric on structure truth, 0.5 M (measured 23:40)
+Dense-only 50k truth, middle stage over the vector top 10k: wtm swn R@1000 0.081, P@100 0.722, P@1000 0.242 (SCOPe sf
+0.744); DEV-WCCN swn 0.082 / 0.722 / 0.246 (0.744). The label-free fit, trained for exactly this target, does not beat
+the DEV-fitted one on structure truth; both beat the summed vector (0.072 / 0.686 / 0.219). Decision: keep DEV-WCCN as
+the default and ship wtm (`--metric wccn-tm`) as the label-free option whose all-query SCOPe numbers are fully held out.
