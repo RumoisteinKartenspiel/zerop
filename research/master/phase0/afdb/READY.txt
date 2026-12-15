@@ -1,0 +1,12 @@
+AFDB50 (v6) sample, built by the zerop lead, 2026-12-15 (stream finished 14:51 UTC, post-processing 15:14 UTC).
+Source: https://foldseek.steineggerlab.workers.dev/afdb50.tar.gz (Foldseek afdb50 DB, 66,725,340 entries), streamed, never stored whole.
+Selection: entry key kept if splitmix64(key) < 0.06 * 2^64 (deterministic 6 % hash sample), plus every entry whose UniProt accession
+is an AFDB Clusters representative (v3 2-rep list and v6 2-rep list, clusters/reps_v3v6.acc). Total 7,503,768 entries.
+fsdb/afdb50{,_ca,_h,_ss}(.index,.dbtype), afdb50.lookup, afdb50_mapping, afdb50_taxonomy: Foldseek DB of the kept entries
+  (byte-identical to `foldseek createsubdb` on the same keys; indices sorted by key).
+clusters/: v3 and v6 cluster-representative tables and accession lists.
+vec/afdb.t0f16: zerop 512-D Stage-1 vectors (fp16, row i = i-th key in index order), from Foldseek C-alpha via zerop_compact --vec-out.
+vec/afdb.z3i8.npy (+ .keys.npy): 256-D int8 3Di vectors (model fitted on SCOPe40 DEV folds; zerop_master/phase1/z3model_dev.npz).
+vec/clusters_v3.idx.npy: rows of AFDB Clusters v3 representatives present in the sample (1,595,979 of 2,302,908).
+zc/afdb.*: zerop_compact lossless store of all entries.
+Note: v3 representatives absent from afdb50 v6 are not in the sample, so "AFDB Clusters" here = 1.60 M v3 reps, not the paper's 2.0 M list.
