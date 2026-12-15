@@ -1,0 +1,37 @@
+# Phase 8: head-to-head (status: DRAFT 19:40; GPU timing repeats and CPU-16 runs of ours queued)
+
+Same machine (gpu-m1: A40 GPU 6, EPYC 7643), same day (2026-12-15). GPU times: engine wall time for all queries with
+query vectors precomputed (0p and ours alike; query-side vectors cost 0.23 ms/query on 16 threads for t0 + features
+and about 0.1 ms for the 3Di vector). CPU: 16 threads. ROC5 exclusive, family / superfamily / fold.
+
+## SCOPe40, TEST folds (7,814 queries; 95 % CIs in paper Table 1b)
+
+| tool / setting | hardware | ms/query (all 11,202) | TEST ROC5 |
+|---|---|---|---|
+| ours fast (K500) | GPU | 2.7 | 0.904/0.652/0.212 |
+| ours default (K1000) | GPU | 4.1 | 0.914/0.673/0.216 |
+| ours sensitive (K2000) | GPU | 6.8 | 0.919/0.681/0.215 |
+| 0p default (K1000) | GPU | 9.8 | 0.883/0.618/0.180 |
+| 0p default (K1000) | CPU 16 | 15.1 | same |
+| 0p exhaustive +seq | GPU | 62 | 0.919/0.681/0.209 |
+| Foldseek default 3Di+AA | CPU 16 | 6.8 (76 s) | 0.859/0.566/0.124 |
+| Foldseek exhaustive 3Di+AA | CPU 16 | 51 (570 s) | 0.897/0.602/0.136 |
+| ours (K1000) on CPU 16 | CPU 16 | pending (p8_cpu16_ours) | pending |
+
+## CATH S40 (q1000; S35 / H / T)
+
+| tool / setting | ms/query | ROC5 H / T | Δ vs ours K1000 |
+|---|---|---|---|
+| ours K1000 | 5.0 | 0.708 / 0.147 | — |
+| ours K2000 | 7.4 | 0.724 / 0.150 | — |
+| 0p default K1000 | 9.4 | 0.652 / 0.121 | H −0.055 [−0.066, −0.045], T −0.026 |
+| 0p exhaustive | 140 | 0.731 / 0.149 | vs K2000: H +0.007 [−0.002, +0.016], T −0.001 |
+| Foldseek exhaustive 3Di+AA | — | 0.680 / 0.111 | H −0.028 [−0.049, −0.011], T −0.036 |
+
+## Size (bytes per residue at L = 268)
+0p compact store (upstream format): see phase 5; our codec: 1.788 B/res including amino acids, names, 128 B index.
+Foldseek DB (3Di + AA + Cα + headers): to be tabulated from file sizes.
+
+Open: Foldseek timings on a quiet machine with load log; ours on CPU 16; HOMSTRAD/MALIDUP/MALISAM alignment
+quality of ours (the engine's alignment is 0p's, so identical by construction for rescored pairs; to be stated
+with the helper's numbers); AFDB-scale timing (Stage-1 scan at 54 M from p3_s1_scan_timing).
