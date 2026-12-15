@@ -1,3 +1,10 @@
+## 23:40 state (GPU 6 lane paused by STOP: another user on GPUs 4-7; do not remove STOP)
+x0: p1t5_chunk8 -> p1u_fsg_union5M_b -> p8_xlane_fsgpu | x1: chunk1 -> chunk2 -> p8_xlane_timing |
+x2: p1u_big (k-mer 20k unions, 0.5 M then 5 M; watch work-dir disk, 5 M expansions ~45 GB each) | x3: chunk4 -> p1w_2lvl_middle_b |
+cpu: p1t5_eval (waits for 9 chunks; writes truth/two_truths_5M.json) -> p8_zz_cpu16_quiet | cpu2: p8_fs_5Mlists -> p8_fs_5Mlists2.
+Then: curve figure on both truths (0.5 M / 5 M), union-budget table, where each method wins -> phase 8 RESULTS + STORY.
+Borrowed lanes end 06:00 UTC; unfinished jobs move to the zerop lane (paused).
+
 ## 22:50 plan: structure-truth gap at scale (coordinator 22:40), the main open problem
 Running/queued: x2 p1u_union05 (union candidates + middle at 0.5 M) -> p1t5_chunk9 -> p1w_wccn_05_curve;
 GPU 6 p8_fsgpu (Foldseek-GPU 0.5 M done: default 23 ms/q incl. DB load, sf@1000 0.323; 5 M next) -> p8_fsgpuz_union5M
