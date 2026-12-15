@@ -278,6 +278,29 @@ SW middle score then reshuffles them below AFDB entries. At 5 M the best label-b
 (0.484), the best at 100/300 is ours plain (0.199 / 0.330). The learned MLP maps from 40k AFDB queries (v4/v5, chosen on
 DEV) reach 0.430 / 0.418 superfamily recall@1000 at 5 M (vector only), below WCCN (0.445).
 
+**Two truths after fixing Foldseek's AFDB names (measured 2026-12-15 22:33, `phase1/truth/two_truths.json`; 300 TEST
+queries, 0.5 M).** Foldseek's 0.5 M lists had wrong AFDB target names (header DB not subset, see phase 8); after the fix
+(`phase8/fs_fix_names.py`) Foldseek TM and 0p TM on the same pairs correlate at 0.69 (exhaustive) / 0.85 (default),
+against 0.03 / 0.01 before. Structure truth = union of TM >= 0.5 (0p) over the dense 10k run and every aligned list
+(1,728 per query on average; the 50k-deep dense run is still running). Structure-truth recall in the final top 100 / 1000
+and precision@100:
+
+| Pipeline | recall@100 | recall@1000 | precision@100 | time / query |
+|---|---|---|---|---|
+| 0p t0, plain K1000 | 0.051 | 0.076 | 0.478 | ~18 ms (GPU) |
+| ours, plain K1000 | 0.065 | 0.102 | 0.578 | ~17 ms (GPU) |
+| ours, middle K1 10k (swn) | 0.084 | 0.168 | 0.686 | ~41 ms (GPU) |
+| ours, middle K1 50k (swn) | 0.096 | 0.215 | 0.744 | ~150 ms (GPU, est.) |
+| Foldseek -s 4 | 0.059 | 0.109 | 0.547 | 16 ms (16 CPU threads) |
+| Foldseek default | 0.084 | 0.165 | 0.683 | 37 ms |
+| Foldseek --max-seqs 10000 | 0.094 | 0.246 | 0.716 | 81 ms |
+| Foldseek exhaustive | 0.101 | 0.323 | 0.744 | 2,733 ms |
+
+On SCOPe labels our pipelines lead (superfamily @1000 0.737 vs 0.624 for Foldseek exhaustive); on structure truth
+Foldseek's longer lists find more structural neighbours, and at equal precision@100 our middle stage matches Foldseek
+default (0.686 vs 0.683). The earlier "Foldseek exhaustive precision 0.063" was an artefact of the naming bug.
+The structure truth is still built with 0p's TM and is being deepened (p1g4).
+
 ### Direction 4: two truths side by side (0.5 M, 300 TEST queries)
 
 Structure truth = TM ≥ 0.5 (shorter chain) by 0p alignment, union of: exhaustive 0p over SCOPe40; exhaustive 0p over the

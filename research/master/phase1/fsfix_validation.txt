@@ -1,0 +1,4 @@
+fs_exh_500000 fixed pairs 286172 corr(Foldseek TM, 0p TM) 0.692 share 0p TM>=0.5 among Foldseek TM>=0.5 0.636
+fs_exh_500000 original pairs 19069 corr(Foldseek TM, 0p TM) 0.031 share 0p TM>=0.5 among Foldseek TM>=0.5 0.16
+fs_default_500000 fixed pairs 133187 corr(Foldseek TM, 0p TM) 0.847 share 0p TM>=0.5 among Foldseek TM>=0.5 0.786
+fs_default_500000 original pairs 8826 corr(Foldseek TM, 0p TM) 0.009 share 0p TM>=0.5 among Foldseek TM>=0.5 0.144
