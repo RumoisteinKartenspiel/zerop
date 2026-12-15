@@ -204,17 +204,80 @@ the final list @100 / @300 / @1000; 16 threads on the shared machine, load 40-48
 | Foldseek exhaustive, 0.5 M | 0.627 / 0.779 / 0.889 | 0.274 / 0.446 / 0.624 | 0.013 / 0.049 / 0.140 | 2.7 s |
 | 0p (t0 K1000 + 0p), 0.5 M | 0.678 / 0.728 / 0.740 | 0.378 / 0.463 / 0.492 | 0.056 / 0.127 / 0.194 | |
 | ours (K1000 + 0p), 0.5 M | 0.750 / 0.820 / 0.856 | 0.447 / 0.580 / 0.648 | 0.077 / 0.182 / 0.314 | |
+| Foldseek default, 5 M | 0.249 / 0.382 / 0.451 | 0.058 / 0.116 / 0.166 | 0.000 / 0.001 / 0.003 | 268 ms |
 | Foldseek default, 7.5 M | 0.205 / 0.326 / 0.408 | 0.056 / 0.088 / 0.143 | 0.000 / 0.001 / 0.002 | 364 ms |
+| Foldseek exhaustive (-e 10), 7.5 M | 0.237 / 0.394 / 0.572 | 0.070 / 0.104 / 0.214 | 0.000 / 0.001 / 0.007 | 9.1 s |
 | 0p (t0 K1000 + 0p), 7.5 M | 0.431 / 0.543 / 0.587 | 0.165 / 0.227 / 0.287 | 0.006 / 0.022 / 0.046 | |
 | ours (K1000 + 0p), 7.5 M | 0.447 / 0.615 / 0.702 | 0.174 / 0.287 / 0.393 | 0.011 / 0.025 / 0.073 | |
 
-Engine times at 0.5 M and Foldseek with larger budgets at 7.5 M (--max-seqs 1000, exhaustive) are queued
-(p8_scale_engine, p8_fs_scale_big). With SCOPe labels every AFDB homolog counts as a miss; the structure-truth
+Foldseek's default prefilter already keeps 1000 targets per query (--max-seqs 1000 gave the identical result at 7.5 M).
+The 0.5 M exhaustive run used -e inf; at 7.5 M -e 10 (with -e inf the output would not fit the RAM disk). With SCOPe labels every AFDB homolog counts as a miss; the structure-truth
 column (TM ≥ 0.5 by exhaustive 0p alignment over the 0.5 M subset) is added below when p1g finishes.
 
 Direction 2 (learned Stage-1 map, AFDB-only TM labels; `phase1/traindata.py`, `phase1/train_mlp.py`): v1 (PCA
 start) and v2 (residual, identity start) both fit the AFDB pairs (held-out contrastive loss 2.2 vs 5.5 for the
 summed vector) but lose SCOPe-label recall (plain SCOPe TEST @1000, superfamily: v1 0.547, v2 0.590 vs 0.886;
 0.5 M: v1 0.482, v2 0.418 vs 0.641; v1 at 5 M: 0.333 vs 0.415, fold +0.043). v3 (epoch chosen on DEV labels)
-queued. <!--DIR2-->
+queued. Fusion instead of replacement (score = cos_sum + beta cos_v3, beta chosen on DEV at 0.5 M: 1.0 of {0.25, 0.5, 1.0}):
+TEST superfamily recall@1000 plain SCOPe 0.886 vs 0.884, 0.5 M 0.650 vs 0.641, 5 M 0.421 vs 0.415: a small, consistent gain
+with no loss on plain SCOPe. <!--DIR2-->
+
+### Direction 1: a middle stage (vector top K1 -> cheap score over all K1 -> top 1000 -> existing stages)
+
+Measured, 300 TEST queries, SCOPe40 + 0.5 M AFDB; final recall @100 / @300 / @1000 (SCOPe labels):
+
+| Pipeline | family | superfamily | fold | middle-stage cost / query |
+|---|---|---|---|---|
+| ours, plain K1000 | 0.750 / 0.820 / 0.856 | 0.447 / 0.580 / 0.648 | 0.077 / 0.182 / 0.314 | — |
+| ours, K1 10k, int8 SW middle | 0.739 / 0.845 / 0.908 | 0.413 / 0.589 / 0.715 | 0.051 / 0.156 / 0.335 | 25 ms (42 GCUPS) |
+| ours, K1 50k, int8 SW middle | 0.721 / 0.843 / 0.908 | 0.369 / 0.560 / 0.692 | 0.035 / 0.114 / 0.266 | 128 ms |
+| 0p t0, plain K1000 | 0.678 / 0.728 / 0.740 | 0.378 / 0.463 / 0.492 | 0.056 / 0.127 / 0.194 | — |
+| 0p t0, K1 10k, SW middle | 0.732 / 0.815 / 0.859 | 0.418 / 0.566 / 0.664 | 0.053 / 0.151 / 0.287 | 30 ms |
+| ours, K1 10k, ungapped diagonal (no 3D) | 0.613 / 0.723 / 0.828 | 0.263 / 0.381 / 0.547 | 0.012 / 0.046 / 0.150 | 2.1 ms (230 G cells/s) |
+| ours, K1 50k, ungapped diagonal (no 3D) | 0.553 / 0.677 / 0.776 | 0.214 / 0.322 / 0.443 | 0.007 / 0.021 / 0.081 | 8.1 ms (294 G cells/s) |
+
+The middle stage's cost per query depends on K1, not on N. Ungapped best-diagonal scoring (`phase1/ungapped.py`,
+3Di matrix x2 + BLOSUM62, one warp per pair) is fast but ranks worse than the vector itself. Middle-score variants
+(length-normalised SW, rank fusion with the vector) were fixed in advance and chosen on 300 DEV queries by superfamily
+recall@1000 of the final list (`phase1/middle2.py`). DEV, ours: K1 10k vector order 0.593, raw SW 0.751, **SW/sqrt(min L)
+0.761**, rank fusion 0.745, fusion with normalised SW 0.755; K1 50k 0.750 / 0.763 / 0.748 / 0.757. Chosen: SW/sqrt(min L)
+with K1 = 10k (ties 50k at a fifth of the cost). TEST:
+
+| Pipeline (TEST, 0.5 M) | family | superfamily | fold |
+|---|---|---|---|
+| ours, plain K1000 | 0.750 / 0.820 / 0.856 | 0.447 / 0.580 / 0.648 | 0.077 / 0.182 / 0.314 |
+| ours, K1 10k, SW/sqrt(min L) middle (chosen on DEV) | 0.741 / 0.849 / 0.914 | 0.418 / 0.597 / **0.737** | 0.052 / 0.160 / 0.375 |
+| 0p t0, K1 10k, same middle | 0.732 / 0.813 / 0.858 | 0.418 / 0.574 / 0.676 | 0.055 / 0.159 / 0.310 |
+| Foldseek exhaustive (2.7 s/query, 16 CPU threads) | 0.627 / 0.779 / 0.889 | 0.274 / 0.446 / 0.624 | 0.013 / 0.049 / 0.140 |
+
+The middle stage adds +0.089 superfamily and +0.061 fold recall at 1000 for ~25 ms/query of SW on one A40; it loses 0.03
+at top 100 on SCOPe labels (AFDB entries with better structural scores move above SCOPe positives).
+
+### Direction 4: two truths side by side (0.5 M, 300 TEST queries)
+
+Structure truth = TM ≥ 0.5 (shorter chain) by 0p alignment, union of: exhaustive 0p over SCOPe40; exhaustive 0p over the
+0.5 M subset (all 150 M pairs SW-scored, the SW top 3000 per query 3D-rescored; 876 s on one A40); every pair aligned by an
+evaluated pipeline. Mean 947 true targets per query (873 AFDB). Caveat: in 294 of 300 queries TM ≥ 0.5 targets still occur at
+SW ranks 2501-3000 (mean 76), so the truth is truncated and favours SW-ranked lists; precision@100 is least affected.
+**Provisional:** Foldseek's best AFDB hits (Foldseek TM up to 0.88) are often missing from this truth (outside the SW top
+3000), so lists not ranked by 0p SW are under-credited. Being fixed: 0p alignment of Foldseek's lists into the union
+truth (p1g2) and a deeper dense truth (SW top 10,000, p1g3). The SCOPe-label columns are final.
+
+| List | SCOPe sf recall @100 / @1000 | structure recall @100 / @1000 | structure precision@100 |
+|---|---|---|---|
+| Foldseek default | 0.216 / 0.336 | 0.013 / 0.019 | 0.058 |
+| 0p t0 Stage 1 | 0.288 / 0.492 | 0.051 / 0.117 | 0.306 |
+| 0p t0 K1000 + alignment | 0.378 / 0.492 | 0.082 / 0.117 | 0.478 |
+| ours Stage 1 | 0.395 / 0.648 | 0.067 / 0.160 | 0.373 |
+| ours K1000 + alignment | 0.447 / 0.648 | 0.106 / 0.160 | 0.578 |
+| ours, SW middle K1 10k | 0.413 / 0.715 | 0.137 / 0.251 | 0.684 |
+| ours, SW middle K1 50k | 0.369 / 0.692 | 0.157 / 0.314 | 0.739 |
+| 0p t0, SW middle K1 50k | 0.390 / 0.688 | 0.147 / 0.278 | 0.706 |
+| multi-vector Stage 1 (vs global 0.395 / 0.648, 0.067 / 0.160, 0.374) | 0.376 / 0.613 | 0.064 / 0.158 | 0.365 |
+| MLP v1 / v2 Stage 1 | 0.262 / 0.443 ; 0.272 / 0.425 | 0.046 / 0.107 ; 0.052 / 0.117 | 0.284 ; 0.308 |
+
+The truths disagree where expected: the 50k middle stage looks worse than 10k on SCOPe labels and is the best list on
+structure truth (the extra entries are AFDB homologs, which SCOPe labels count as misses). Multi-vector and the learned
+MLPs (v1, v2) lose on both truths and are dropped. Foldseek exhaustive at 0.5 M is added when its hit list is regenerated.
+
 

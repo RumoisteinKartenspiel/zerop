@@ -12,7 +12,7 @@ usage: middle2.py DUMP_FILE_TAG K1 AFDB_DB_PREFIX QUERY_DB OUT_JSON   (GPU: queu
 import sys, os, json, subprocess, time, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import vecs as V
 tag, K1, ADB, QDB, out = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4], sys.argv[5]
-W = "/home/noahh/frontier_testbed/zerop_master"; D = "/home/noahh/frontier_testbed/data/afdb50_sample"; S = "/dev/shm/zerop_master/p1f2"; os.makedirs(S, exist_ok=True)
+W = "/home/noahh/frontier_testbed/zerop_master"; D = "/home/noahh/frontier_testbed/data/afdb50_sample"; S = os.environ.get("MIDDLE_DIR", "/dev/shm/zerop_master/p1f2"); os.makedirs(S, exist_ok=True)   # p1f* dirs feed the 0.5 M union truth
 ENG = W + "/bin_fe/zerop_fe_gpu_v5"; SDB = "/home/noahh/frontier_testbed/data/prep/db/scope40"
 STOCK = ["--cos-scale", "55", "--cos-shift", "-20", "--gap-open", "21", "--gap-extend", "2.1", "--csls", "0", "--aa-weight", "1.4", "--rev", "--comp-bias"]
 z = np.load(W + f"/phase1/contam/{tag}.npz"); qsel, top = z["qsel"], z["top"][:, :K1]

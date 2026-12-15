@@ -29,8 +29,17 @@ sensitivity at FDR rises (family 0.17 → 0.29). Ranking keeps the raw score; th
 calibration (phase 6).
 
 ## Larger pools with stricter gates
-Queued (p4_pool_gate): K 3000/5000 × T 35–60. So far K = 3000 adds nothing over 2000 at T = 35
-(TEST 0.920/0.682/0.214).
+p4_pool_gate (measured 2026-12-15, all queries, engine v3 without final-z3; wall s for 11,211 queries; lanes x3/GPU 6):
+
+| K \ gate T | 35 | 43.3 | 50 | 60 |
+|---|---|---|---|---|
+| 3000 | 0.923/0.691/0.239 (181 s) | 0.921/0.687/0.236 (176 s) | 0.918/0.679/0.230 (131 s) | 0.912/0.664/0.217 (108 s) |
+| 5000 | 0.922/0.690/0.238 (194 s) | 0.921/0.687/0.235 (131 s) | 0.918/0.679/0.229 (126 s) | 0.912/0.664/0.217 (122 s) |
+
+Larger pools add nothing over K = 2000 at T = 35 (0.922/0.690/0.240); stricter gates cost accuracy faster than they save
+time. Structure only (aa weight 0): K1000 0.908/0.670/0.238, K2000 0.913/0.679/0.238 (vs 0.917/0.680/0.240 and
+0.922/0.690/0.240 with aa 1.4); 0p-like K1000 with aa 0: 0.881/0.615/0.203. (Some of these wall times were taken while GPU 6
+was shared, 20:00-20:25; they are not used for any claim.)
 
 ## Gate check (offline emulation of `--final-z3`, all 11,202 queries; measured 2026-12-15)
 
@@ -44,6 +53,19 @@ Target 0.920/0.680/0.245 at the cost of stock search (9.8 ms/query): **met by K 
 DEV; the plan's "held out by superfamily half" is replaced by the stricter fold-disjoint DEV/TEST split; TEST alone:
 0.920/0.683/0.225). The engine runs (p4_finalz3, binary v5) must reproduce this within 0.002 before the gate counts
 as met (final-z3 adds one 256-D dot product per rescored pair, negligible time).
+
+**Engine confirmation (p4_finalz3, binary v5 `--final-z3 1.0`, measured 2026-12-15 20:18-20:29, GPU 6):**
+
+| K | ROC5 all queries | TEST ROC5 [95 % CI] | engine ms / query |
+|---|---|---|---|
+| 1000 | 0.917/0.680/0.247 | 0.915 [0.897, 0.932] / 0.674 [0.606, 0.741] / 0.224 [0.175, 0.283] | 4.26 |
+| 2000 | **0.923/0.691/0.248** | 0.920 [0.903, 0.937] / 0.683 [0.616, 0.749] / 0.225 [0.177, 0.282] | 6.76 |
+| 3000 | 0.924/0.693/0.249 | | 9.4 (105 s wall) |
+
+The engine reproduces the emulation within 0.001 (K2000: 0.923/0.691/0.248 vs 0.923/0.692/0.249). **Phase 4 gate met:
+K = 2000 reaches 0.920/0.680/0.245 on all queries at 6.8 ms/query, below stock search (9.8 ms/query).** The overall
+≤ 4 ms target is not met at this accuracy: K = 1000 (4.26 ms) is 0.003 short on family. Stage-2 throughput in these runs
+was 41 GCUPS, as in the unshared headline run, so the timings are not affected by the shared-GPU period.
 
 ## Held-out CATH check of log s + 0.5 cos(z3) (b from SCOPe DEV; measured 2026-12-15, topology-cluster bootstrap)
 

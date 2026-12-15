@@ -1,0 +1,11 @@
+{
+ "tag": "ours_k1000",
+ "size": 500000,
+ "rep": 1,
+ "wall_s": 5.066865921020508,
+ "n_queries": 300,
+ "ms_per_query": 16.88955307006836,
+ "rc": 0,
+ "stderr_tail": "",
+ "cmd": "/home/noahh/frontier_testbed/zerop_master/bin_fe/zerop_fe_gpu_v5 search /dev/shm/zerop_master/p1c/dump.t0@500000_q /dev/shm/zerop_master/p8s_500000/afdb /dev/shm/zerop_master/p8s_500000/ours_k1000.tsv --topk 1000 --max-out 1000 --timing-json /home/noahh/frontier_testbed/zerop_master/phase8/scale_engine/ours_k1000_500000_r1.timing.json --no-exclude-self --cos-scale 55 --cos-shift -20 --gap-open 21 --gap-extend 2.1 --csls 0 --aa-weight 1.4 --rev --comp-bias --rescore3d --tm-fast1 --gate-thresh 35 --s1-extra /dev/shm/zerop_master/p8s_500000/x.t.f16 /dev/shm/zerop_master/p8s_500000/x.q.f16 --s1-bias /dev/shm/zerop_master/p8s_500000/rt.f32 --s1-bias-w 0.5"
+}

@@ -73,12 +73,34 @@ incl. I/O) added to every row. Two repeats each; TEST ROC5 (exclusive) with fold
 
 On CPU our K500 is faster than stock 0p K500 and more accurate than stock 0p K1000 at a third of its time.
 
-## Engine at 0.5 M AFDB entries (measured 2026-12-15 ~20:08, A40 GPU 6, 300 TEST queries, K1000, 3 repeats)
+## Engine at 0.5 M AFDB entries (measured 2026-12-15 20:50, A40 GPU 6 alone (41 GCUPS), 300 TEST queries, K1000, 3 repeats)
 
-| Run | wall ms / query (r1/r2/r3, incl. DB load) | engine-internal ms / query | stage 3 total |
+| Run | wall ms / query (r1/r2/r3, incl. DB load) | engine-internal ms / query | stage 1 / stage 2 ms per query, stage 3 total |
 |---|---|---|---|
-| 0p (t0 Stage 1, stock) | 35.1 / 33.2 / 40.7 | 32.2 / 31.4 / 37.8 | 5.2 s |
-| ours (sum + CSLS, gate 35, tm-fast1) | 24.2 / 22.2 / 23.2 | 21.3 / 20.4 / 21.4 | 2.0 s |
+| 0p (t0 Stage 1, stock) | 21.0 / 21.7 / 21.8 | 18.4 / 18.2 / 18.1 | 0.52 / 3.5, 2.6 s |
+| ours (sum + CSLS, gate 35, tm-fast1) | 16.9 / 16.9 / 16.7 | 13.6 / 13.4 / 13.4 | 0.53 / 2.9, 1.0 s |
 
-Recall of the same configurations in the final list: phase 1, section 1d (ours 0.750/0.447/0.077 vs 0p
-0.678/0.378/0.056 at top 100). Records: `phase8/scale_engine/*.json`.
+Ours is 1.3x faster at 0.5 M with more positives in the final list (phase 1, 1d: superfamily top 100 0.447 vs 0.378). About
+10 ms per query of the internal time is fixed per run (moving the 0.5 M-entry DB to the device, amortised over only 300
+queries). A first measurement at 20:08 (ours 22-24 ms, 0p 33-41 ms) was taken while another job shared GPU 6 and is
+superseded (records in `phase8/scale_engine/shared_gpu6/`). Records: `phase8/scale_engine/*.json`.
+
+## The released tool (`scripts/zerop_fe.py`, final-z3 on by default), SCOPe40 all-vs-all, GPU 6 alone (20:50)
+
+| Mode | engine ms / query | ROC5 all queries | TEST ROC5 |
+|---|---|---|---|
+| fast (K500) | 2.78 | 0.909/0.659/0.240 | 0.904/0.653/0.218 |
+| default (K1000) | 4.17 | 0.918/0.681/0.247 | 0.915/0.674/0.223 |
+| sensitive (K2000) | 6.79 | 0.923/0.692/0.249 | 0.920/0.683/0.225 |
+
+Query preparation (query DB + 3Di vectors) adds ~9 s per 11,211 queries (0.8 ms/query) on the CPU.
+
+## Timing repeats, SCOPe40 all-vs-all, A40 GPU 6 alone (measured 2026-12-15 20:29-20:43; 41 GCUPS in every run)
+
+| K | engine ms / query, r1 / r2 / r3 |
+|---|---|
+| 500 | 2.72 / 2.67 / 2.68 |
+| 1000 | 4.19 / 4.15 / 4.15 |
+| 2000 | 6.77 / 6.76 / 6.76 |
+
+(engine v3 without final-z3; with final-z3, v5: K1000 4.26, K2000 6.76 ms.) Query-vector preparation is not included.

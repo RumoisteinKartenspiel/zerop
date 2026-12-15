@@ -16,11 +16,13 @@ for l in open("/dev/shm/zerop_master/runs/up_gpu_all_dense_r3d1_aa1.4.tsv"):
         score_s[(p[0], p[1])] = float(p[2])
         if float(p[4]) >= 0.5: truth[p[0]].add(p[1])
 dense_n = {}; dense_pos_tail = {}
-for l in open("/dev/shm/zerop_master/p8s_500000/dense_truth.tsv"):
+DT = "/dev/shm/zerop_master/p8s_500000/dense_truth10k.tsv"; DMAX = 10000
+if not os.path.exists(DT): DT = "/dev/shm/zerop_master/p8s_500000/dense_truth.tsv"; DMAX = 3000
+for l in open(DT):
     p = l.split("\t"); k = dense_n.get(p[0], 0); dense_n[p[0]] = k + 1
     if float(p[4]) >= 0.5:
         truth[p[0]].add(p[1])
-        if k >= 2500: dense_pos_tail[p[0]] = dense_pos_tail.get(p[0], 0) + 1   # TM >= 0.5 among SW ranks 2501-3000: truth likely truncated
+        if k >= DMAX - 500: dense_pos_tail[p[0]] = dense_pos_tail.get(p[0], 0) + 1   # TM >= 0.5 among SW ranks 2501-3000: truth likely truncated
 for l in glob.glob("/dev/shm/zerop_master/p1c/dump.*@500000_hits.tsv"):
     for x in open(l):
         p = x.split("\t"); score_a[(p[0], p[1])] = float(p[2])
@@ -88,7 +90,7 @@ for f in sorted(glob.glob("/dev/shm/zerop_master/p1f/*_K*_scope.r3d.tsv")):
             p = l.split("\t"); H.setdefault(p[0], []).append((float(p[2]), p[1]))
     lists[f"middle SW {tag}"] = {q: [t for _, t in sorted(H.get(q, []), reverse=True) if t != q] for q in qn}
 res = {"n_queries": len(qn), "mean_truth_size": float(np.mean([len(truth[q]) for q in qn])), "truth_note": "union of TM >= 0.5 pairs from: exhaustive SCOPe 0p run, exhaustive 0.5 M run (SW top 3000 rescored), and every pair aligned + rescored by any evaluated pipeline", "mean_truth_added_by_pipelines": float(np.mean([len(truth[q]) for q in qn]) - np.mean([len(dense_only[q]) for q in qn])), "mean_truth_afdb": float(np.mean([sum(t.startswith("AF-") for t in truth[q]) for q in qn])),
-       "queries_with_truth_in_sw_ranks_2501_3000": int(sum(1 for q in qn if dense_pos_tail.get(q, 0) > 0)), "mean_tm05_in_sw_ranks_2501_3000": float(np.mean([dense_pos_tail.get(q, 0) for q in qn])), "methods": {}}
+       "dense_truth_file": DT, "queries_with_truth_in_last_500_sw_ranks": int(sum(1 for q in qn if dense_pos_tail.get(q, 0) > 0)), "mean_tm05_in_last_500_sw_ranks": float(np.mean([dense_pos_tail.get(q, 0) for q in qn])), "methods": {}}
 for m, L in lists.items():
     r = {}
     for nm, T in (("scope_sf_labels", sfpos), ("structure_tm0.5", truth)):

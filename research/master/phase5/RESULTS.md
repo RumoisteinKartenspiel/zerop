@@ -289,24 +289,29 @@ descriptor-only path: decode + descriptors ≈ 1 / (1/34 + 1/32) ≈ 16 M res/s,
 (174 k residues) ≈ 11 ms per query when queries are batched so that the GPU is full (one decoder thread per entry:
 a single 1000-entry shortlist fills under 1 % of the GPU). Measured per-shortlist numbers: p5_shortlist_desc (queued).
 
-## 11. Shortlist decode + Stage-2 descriptors straight from the compact store (measured 2026-12-15 20:09, A40 GPU 6)
+## 11. Shortlist decode + Stage-2 descriptors straight from the compact store (measured 2026-12-15 20:50, A40 GPU 6 alone)
 
 `zcodec decode ... --gpu --shortlist K --nq 200` (`research/master/phase5/src`, binary `phase5/bin/zcodec_gpu_sl`): for each
 of 200 queries, K random entries are decoded on the device and their Stage-2 descriptors computed (descriptor-only
-path). Bitwise check against the full decode path on SCOPe: 0 entries differ.
+path). Bitwise check against the full decode path on SCOPe: 0 entries differ. K1000 (other K in `phase5/shortlist_*.json`):
 
-| Store | K | residues / query | decode ms | descriptors ms | total ms / query | descriptor throughput |
-|---|---|---|---|---|---|---|
-| SCOPe40 | 500 | 86,867 | 23.0 | 6.1 | 29.1 | 14.2 M res/s |
-| SCOPe40 | 1000 | 173,581 | 29.7 | 11.5 | 41.2 | 15.1 M res/s |
-| SCOPe40 | 2000 | 347,409 | 37.8 | 22.7 | 60.6 | 15.3 M res/s |
-| AFDB 150k | 500 | 131,508 | 22.3 | 12.5 | 34.8 | 10.5 M res/s |
-| AFDB 150k | 1000 | 262,390 | 22.4 | 22.2 | 44.6 | 11.8 M res/s |
-| AFDB 150k | 2000 | 524,236 | 27.3 | 49.7 | 77.0 | 10.6 M res/s |
+| Store | residues / query | decode ms | descriptors ms | total ms / query |
+|---|---|---|---|---|
+| SCOPe40 | 173,581 | 13.6 | 5.7 | 19.3 |
+| AFDB 150k | 262,390 | 10.6 | 12.3 | 23.0 |
 
-Verdict: per-query decoding of the shortlist is ~10x over the 4 ms budget (estimate in section 10 was ~11 ms; the
-measurement is 41-45 ms at K1000). Decode has a ~22 ms floor per query (launch + gather of scattered entries), and the
-descriptor kernels run at a third to half of the full-store rate (32 M res/s) on scattered small batches. The compact
-store therefore stays a storage / transfer format (1.79 B/res on disk, one-time expansion), and the search runs on
-the expanded store; batching many queries' shortlists into one decode (entries shared across queries) is the only
-route left to on-the-fly decoding and is not implemented.
+Verdict: per-query decoding of a 1000-entry shortlist costs ~20 ms, 5x the whole 4 ms budget (the section-10 estimate was
+~11 ms). A first measurement (41-45 ms) was taken while GPU 6 was shared and is superseded (`phase5/shared_gpu6/`). The compact
+store therefore stays a storage / transfer format (1.79 B/res, one-time expansion, section 12), and search runs on the
+expanded store; batching many queries' shortlists into one decode is the remaining route to on-the-fly decoding (not built).
+
+## 12. One-time expansion of the compact store into the search DB (measured 2026-12-15 20:45, 200,000 random AFDB entries, 52.3 M residues)
+
+| Mode | decode | featurise | write | wall | peak RAM |
+|---|---|---|---|---|---|
+| GPU (A40 GPU 6) + 16 threads | 2.6 s | 41.7 s | 21.3 s | 68 s | 32 GB |
+| CPU, 16 threads | 1.5 s | 52.2 s | 24.2 s | 80 s | 21 GB |
+
+Shared machine (load around 45 of 192 cores while measured; the CPU run used the project's 16-thread budget, not 32 as first
+planned). Extrapolated linearly to 54 M entries (270x): about 5 h on the GPU path, 6 h on 16 CPU threads, plus ~1.1 TB written (14.1 G residues)
+for the expanded DB at 78 B/residue. The featurise step (tier-0 pooling included) dominates; it is a one-time cost.

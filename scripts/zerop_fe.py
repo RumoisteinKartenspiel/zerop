@@ -151,8 +151,8 @@ if __name__ == "__main__":
     q = s.add_parser("search"); q.add_argument("query_fsdb"); q.add_argument("outdir"); q.add_argument("hits")
     q.add_argument("--mode", choices=list(MODES), default="default"); q.add_argument("--threads", type=int, default=16)
     q.add_argument("--timing-json", default="")
-    q.add_argument("--final-z3", type=float, default=0.0,
-                   help="phase 4c: multiply the final score by exp(b cos(z3)) (engine v5; 1.0 = setting chosen on DEV)")
+    q.add_argument("--final-z3", type=float, default=1.0,
+                   help="phase 4c: final score x exp(b cos(z3)), engine v5; default 1.0 (chosen on DEV, confirmed in the engine); 0 = off")
     q.add_argument("--calibrate", action="store_true", help="append P(true) and estimated FDR columns")
     a = p.parse_args()
     build(a) if a.cmd == "build" else search(a)

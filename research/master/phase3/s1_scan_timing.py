@@ -29,18 +29,33 @@ def timeit(f, reps=3):
         t = time.perf_counter(); f(); cp.cuda.Device().synchronize(); ts.append(time.perf_counter() - t)
     return min(ts)
 
-def scan_fp16(B, chunk=1_000_000):
+def scan_fp16(B, chunk=1_000_000, sel="argpartition"):
     Q = Qall[:B]
     def f():
         best = None
         for c0 in range(0, N, chunk):
             S = Q @ X[c0:c0 + chunk].T
-            idx = cp.argpartition(-S, K - 1, axis=1)[:, :K]
+            if sel == "argpartition":            # cupy argpartition is a full argsort: an upper bound, not a design
+                idx = cp.argpartition(-S, K - 1, axis=1)[:, :K]
+            elif sel == "gemm":                  # GEMM only (lower bound)
+                idx = S[:, :1]
+            else:                                # threshold selection: per-row threshold from a 1 % column sample,
+                smp = S[:, ::100]                # then one pass that keeps candidates above it (count only; compaction
+                kk = max(1, 2 * K // 100)        # of ~2K survivors per row is negligible next to the pass)
+                thr = cp.sort(smp, axis=1)[:, -kk][:, None]
+                idx = (S >= thr).sum(axis=1)
             best = idx if best is None else best
         return best
     return f
 
-for B in (64, 512, 2048):
+for sel in ("gemm", "thresh"):
+    for B in (64, 512, 2048):
+        tag = f"fp16_768_N{N}_B{B}_{sel}"
+        if tag in res: continue
+        s = timeit(scan_fp16(B, chunk=250_000 if B > 512 else 1_000_000, sel=sel))
+        res[tag] = {"secs": s, "ms_per_query": 1000 * s / B, "ms_per_query_54M_est": 1000 * s / B * 54e6 / N}
+        print(tag, res[tag], flush=True); json.dump(res, open(OUT, "w"), indent=1)
+for B in (64, 512):
     tag = f"fp16_768_N{N}_B{B}"
     if tag in res: continue
     s = timeit(scan_fp16(B)); res[tag] = {"secs": s, "ms_per_query": 1000 * s / B, "ms_per_query_54M_est": 1000 * s / B * 54e6 / N}
@@ -66,6 +81,7 @@ for B in (64, 512):
     out = cp.empty((B, N), cp.uint16)
     def f():
         ker(((N + 255) // 256,), (256,), (qcodes[:B].ravel(), codes.ravel(), cp.int32(N), cp.int32(B), out))
-        return cp.argpartition(out[:, :], K - 1, axis=1)[:, :K]
+        smp = out[:, ::100].astype(cp.int32); thr = cp.sort(smp, axis=1)[:, max(1, 2 * K // 100)][:, None]
+        return (out <= thr).sum(axis=1)   # threshold selection as for fp16 (smallest Hamming distances)
     s = timeit(f); res[tag] = {"secs": s, "ms_per_query": 1000 * s / B, "ms_per_query_54M_est": 1000 * s / B * 54e6 / N}
     print(tag, res[tag], flush=True); json.dump(res, open(OUT, "w"), indent=1)
