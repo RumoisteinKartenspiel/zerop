@@ -1,4 +1,4 @@
-# Phase 0: baselines, benchmark sets, split (status: partly done, 2026-12-15 14:50)
+# Phase 0: baselines, benchmark sets, split (status: done except quiet-machine CPU timing repeats; updated 2026-12-15 19:00)
 
 All numbers here are **measured** on gpu-m1 (A40, GPU 6; CPU numbers use 16 threads) on 2026-12-15, unless marked
 otherwise. Run records (command, wall, timing JSON, peak VRAM, metrics) are in
@@ -46,10 +46,28 @@ Findings:
 3. `--tm-fast1` leaves every metric unchanged (K=300, 500) and saves 20 % of wall time → default in our engine.
 4. Rescore3d is the largest single cost: 32 s → 110 s at K=1000.
 
-## Pending (queued)
-- Exhaustive (dense) runs = paper headline reproduction; Foldseek d609cff on SCOPe40 (default / exhaustive / -e inf,
-  3Di and 3Di+AA, 16 threads); split evaluations with bootstrap CIs of every record (11,202 set, all/dev/test).
-- Paper Table 1 SCOPe rows.
+## Exhaustive 0p (paper headline reproduction) and Foldseek
+
+| setting | wall s | ms/query | ROC5 all (11,202) | ROC5 TEST |
+|---|---|---|---|---|
+| 0p GPU exhaustive, +seq (aa 1.4) | 698 | 62 | 0.923/0.690/0.235 | 0.919/0.681/0.209 |
+| 0p GPU exhaustive, structure only (aa 0) | — | — | 0.914/0.679/0.233 | 0.911/0.670/0.208 |
+| paper (published, its own query panel) | — | — | 0.912/0.688/0.235 (+seq) | — |
+
+Reproduction: superfamily and fold within 0.002 of the published values; family +0.011 (different query panel:
+the paper's q1000 lists are not public; we use all 11,202). The 0.003 gate is met for superfamily/fold only.
+
+| Foldseek d609cff mode (16 threads) | wall s (rep 1 / rep 2) | ROC5 all | ROC5 TEST | ROC5 DEV |
+|---|---|---|---|---|
+| fs_default_aa | 76 / 84 | 0.860/0.580/0.145 | 0.859/0.566/0.124 | 0.863/0.614/0.197 |
+| fs_default_3di | 94 / 108 | 0.840/0.560/0.151 | 0.839/0.544/0.131 | 0.842/0.599/0.200 |
+| fs_einf_aa | 122 | 0.861/0.580/0.145 | 0.860/0.567/0.123 | 0.863/0.614/0.197 |
+| fs_exh_aa | 570 / 714 | 0.899/0.616/0.160 | 0.897/0.602/0.136 | 0.904/0.649/0.217 |
+| fs_exh_3di | 1031 | 0.863/0.586/0.167 | 0.862/0.571/0.144 | 0.866/0.624/0.223 |
+
+Foldseek is evaluated with our evaluator on its bit score (all hits, `-a`). Repeat-2 timings ran next to other jobs
+(no load log; to be repeated on a quiet machine). Foldseek's paper reports sensitivity up to the first FP rather
+than ROC5, so there is no directly comparable published number; sensitivities are in the run records.
 
 ## TEST folds (7,814 queries), exclusive ROC5 with 95 % fold-cluster bootstrap CIs (measured 18:15, `bin/headline.py`)
 
