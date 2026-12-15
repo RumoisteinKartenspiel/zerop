@@ -148,6 +148,15 @@ show(f"On the TEST folds, the frontier engine with a shortlist of 1,000 improves
      f"(family / superfamily / fold; all CIs exclude 0) in less than half the time; with 2,000 it matches 0p's exhaustive search "
      f"on family and superfamily (Δ {g(b,'diff_vs_up_gpu_all_dense_r3d1_aa1.4_family').value:+.3f}, {g(b,'diff_vs_up_gpu_all_dense_r3d1_aa1.4_superfamily').value:+.3f}) "
      f"and exceeds it on fold ({g(b,'diff_vs_up_gpu_all_dense_r3d1_aa1.4_fold').value:+.3f} [{g(b,'diff_vs_up_gpu_all_dense_r3d1_aa1.4_fold').ci_lo:+.3f}, {g(b,'diff_vs_up_gpu_all_dense_r3d1_aa1.4_fold').ci_hi:+.3f}]).")"""),
+    md("### Table 6. Calibrated false-discovery rates\n\n*Status: preliminary (settings not yet frozen). Isotonic "
+       "P(true positive | score / sqrt(min length)) fitted on SCOPe40 DEV-fold queries only; checked on TEST folds and CATH.*"),
+    code("""c = rd('tab6_calibration.csv')
+t = c.pivot_table(index=['benchmark','setting'], columns='metric', values='value').reset_index()
+t['observed / claimed'] = t.observed / t.reported
+display(t[['benchmark','setting','reported','observed','observed / claimed','tp']].round(4))
+h = t[t.benchmark!='SCOPe40 DEV (fit)']
+show(f"On data never used for fitting, the observed FDR is {h['observed / claimed'].min():.2f} to {h['observed / claimed'].max():.2f} "
+     f"times the claimed FDR at the 1 / 5 / 10 % thresholds (gate: within a factor 1.5).")"""),
     md("### Table 2. Held-out benchmark: CATH S40 (nothing tuned on CATH)\n\n*Status: preliminary (settings chosen on "
        "SCOPe40 before CATH was run; our 1,000-query panel; 95 % CIs from a 10,000-replicate topology bootstrap).*"),
     code("""co = rd('tab3_cath_ours.csv'); cb = rd('tab0_cath_baselines.csv')
@@ -186,7 +195,15 @@ display(c[c.metric.str.contains('B_per_res|ROC5|rmsd', regex=True)].head(40))"""
        "positives (family; superfamily excluding family; fold excluding superfamily; CATH S35/H/T likewise); false "
        "positives are different folds (SCOPe) or topologies (CATH). 95 % intervals and paired differences: 10,000 "
        "replicates resampling whole folds or topologies. Alignment: exact residue-pair F1, Prec±4, TM-score over the "
-       "predicted pairs, aligned LDDT.\n\n**Hardware.** gpu-m1: NVIDIA A40 (46 GB, driver 580, CUDA 12.0 nvcc), AMD "
+       "predicted pairs, aligned LDDT.\n\n**Search engine.** Stage 1 scores every target by "
+       "cos(t0) + 0.5·cos(z3) − 0.5·r_t, where t0 is 0p's 512-D structure vector, z3 a 256-D vector of smoothed 3Di "
+       "3-mer counts (square root, centring and SVD basis fitted on DEV domains, int8), and r_t the mean of the 50 largest "
+       "similarities of the target to the other database entries (CSLS hubness correction). The top K go to 0p's int8 "
+       "Smith–Waterman; a pair is 3D-rescored only if its alignment score divided by the square root of the shorter "
+       "length is at least 35. Timed runs read precomputed query vectors (as 0p's do); query-side vector cost is "
+       "reported separately.\n\n**Calibration.** For rescored pairs, z = score/√min(Lq, Lt); P(true positive | z) by "
+       "isotonic regression on the pooled hits of DEV-fold queries (true = same superfamily, false = different fold). "
+       "The claimed FDR above a threshold is the mean of 1 − P over the hits above it.\n\n**Hardware.** gpu-m1: NVIDIA A40 (46 GB, driver 580, CUDA 12.0 nvcc), AMD "
        "EPYC 7643 host; CPU timings with 16 threads; GPU timings with the card otherwise idle, 3 repeats."),
 ]
 

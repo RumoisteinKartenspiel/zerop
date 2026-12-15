@@ -1,0 +1,37 @@
+benchmark,method,version,setting,metric,value,ci_lo,ci_hi,hardware,date,run_record
+SCOPe40 DEV (fit),ours,calib2,claimed_fdr_0.01,reported,0.00999960250438675,,,,2026-12-15,phase6/calib2_k1000_sxcs.json
+SCOPe40 DEV (fit),ours,calib2,claimed_fdr_0.01,observed,0.010196487049717177,,,,2026-12-15,phase6/calib2_k1000_sxcs.json
+SCOPe40 DEV (fit),ours,calib2,claimed_fdr_0.01,tp,26598,,,,2026-12-15,phase6/calib2_k1000_sxcs.json
+SCOPe40 DEV (fit),ours,calib2,claimed_fdr_0.01,threshold_z,74.83434516055951,,,,2026-12-15,phase6/calib2_k1000_sxcs.json
+SCOPe40 DEV (fit),ours,calib2,claimed_fdr_0.05,reported,0.04999597464933812,,,,2026-12-15,phase6/calib2_k1000_sxcs.json
+SCOPe40 DEV (fit),ours,calib2,claimed_fdr_0.05,observed,0.05019439954567297,,,,2026-12-15,phase6/calib2_k1000_sxcs.json
+SCOPe40 DEV (fit),ours,calib2,claimed_fdr_0.05,tp,43484,,,,2026-12-15,phase6/calib2_k1000_sxcs.json
+SCOPe40 DEV (fit),ours,calib2,claimed_fdr_0.05,threshold_z,50.54859224352073,,,,2026-12-15,phase6/calib2_k1000_sxcs.json
+SCOPe40 DEV (fit),ours,calib2,claimed_fdr_0.1,reported,0.09999859719857866,,,,2026-12-15,phase6/calib2_k1000_sxcs.json
+SCOPe40 DEV (fit),ours,calib2,claimed_fdr_0.1,observed,0.10039228388397034,,,,2026-12-15,phase6/calib2_k1000_sxcs.json
+SCOPe40 DEV (fit),ours,calib2,claimed_fdr_0.1,tp,49993,,,,2026-12-15,phase6/calib2_k1000_sxcs.json
+SCOPe40 DEV (fit),ours,calib2,claimed_fdr_0.1,threshold_z,43.48171323448655,,,,2026-12-15,phase6/calib2_k1000_sxcs.json
+SCOPe40 TEST,ours,calib2,claimed_fdr_0.01,reported,0.00999997336351419,,,,2026-12-15,phase6/calib2_k1000_sxcs.json
+SCOPe40 TEST,ours,calib2,claimed_fdr_0.01,observed,0.0087479671340044,,,,2026-12-15,phase6/calib2_k1000_sxcs.json
+SCOPe40 TEST,ours,calib2,claimed_fdr_0.01,tp,93256,,,,2026-12-15,phase6/calib2_k1000_sxcs.json
+SCOPe40 TEST,ours,calib2,claimed_fdr_0.01,threshold_z,73.00456849121318,,,,2026-12-15,phase6/calib2_k1000_sxcs.json
+SCOPe40 TEST,ours,calib2,claimed_fdr_0.05,reported,0.049999452483291865,,,,2026-12-15,phase6/calib2_k1000_sxcs.json
+SCOPe40 TEST,ours,calib2,claimed_fdr_0.05,observed,0.04330853499018967,,,,2026-12-15,phase6/calib2_k1000_sxcs.json
+SCOPe40 TEST,ours,calib2,claimed_fdr_0.05,tp,140427,,,,2026-12-15,phase6/calib2_k1000_sxcs.json
+SCOPe40 TEST,ours,calib2,claimed_fdr_0.05,threshold_z,49.27043869729119,,,,2026-12-15,phase6/calib2_k1000_sxcs.json
+SCOPe40 TEST,ours,calib2,claimed_fdr_0.1,reported,0.09999999494667836,,,,2026-12-15,phase6/calib2_k1000_sxcs.json
+SCOPe40 TEST,ours,calib2,claimed_fdr_0.1,observed,0.08273108954504783,,,,2026-12-15,phase6/calib2_k1000_sxcs.json
+SCOPe40 TEST,ours,calib2,claimed_fdr_0.1,tp,159924,,,,2026-12-15,phase6/calib2_k1000_sxcs.json
+SCOPe40 TEST,ours,calib2,claimed_fdr_0.1,threshold_z,42.16631311837355,,,,2026-12-15,phase6/calib2_k1000_sxcs.json
+CATH S40 q1000,ours,calib2,claimed_fdr_0.01,reported,0.00999983818068404,,,,2026-12-15,phase6/calib2_k1000_sxcs.json
+CATH S40 q1000,ours,calib2,claimed_fdr_0.01,observed,0.010050251256281407,,,,2026-12-15,phase6/calib2_k1000_sxcs.json
+CATH S40 q1000,ours,calib2,claimed_fdr_0.01,tp,18124,,,,2026-12-15,phase6/calib2_k1000_sxcs.json
+CATH S40 q1000,ours,calib2,claimed_fdr_0.01,threshold_z,76.6759624060289,,,,2026-12-15,phase6/calib2_k1000_sxcs.json
+CATH S40 q1000,ours,calib2,claimed_fdr_0.05,reported,0.04999482135411047,,,,2026-12-15,phase6/calib2_k1000_sxcs.json
+CATH S40 q1000,ours,calib2,claimed_fdr_0.05,observed,0.0421629347308242,,,,2026-12-15,phase6/calib2_k1000_sxcs.json
+CATH S40 q1000,ours,calib2,claimed_fdr_0.05,tp,32168,,,,2026-12-15,phase6/calib2_k1000_sxcs.json
+CATH S40 q1000,ours,calib2,claimed_fdr_0.05,threshold_z,51.19366218174811,,,,2026-12-15,phase6/calib2_k1000_sxcs.json
+CATH S40 q1000,ours,calib2,claimed_fdr_0.1,reported,0.09999757198714161,,,,2026-12-15,phase6/calib2_k1000_sxcs.json
+CATH S40 q1000,ours,calib2,claimed_fdr_0.1,observed,0.06930620786995352,,,,2026-12-15,phase6/calib2_k1000_sxcs.json
+CATH S40 q1000,ours,calib2,claimed_fdr_0.1,tp,38245,,,,2026-12-15,phase6/calib2_k1000_sxcs.json
+CATH S40 q1000,ours,calib2,claimed_fdr_0.1,threshold_z,43.51258888089339,,,,2026-12-15,phase6/calib2_k1000_sxcs.json
