@@ -11,7 +11,9 @@
 
 Binaries and tables (override with environment variables): ZEROP_FE_GPU, ZEROP_COMPACT, ZEROP_Z3, ZEROP_PROJ,
 ZC_NULL_TABLE, ZEROP_Z3_MODEL. The 3Di model is fitted once on SCOPe40 DEV folds and shipped.
-Output TSV: query, target, score, lDDT, TM (score = Smith-Waterman score x sqrt(lDDT x TM); negative = not rescored)."""
+Output TSV: query, target, score, lDDT, TM (score = Smith-Waterman score x sqrt(lDDT x TM); negative = not rescored),
+and with --calibrate two more columns: P(true homolog) and the estimated FDR of the hit list cut at this hit
+(isotonic model of score/sqrt(min length), fitted on SCOPe40 DEV folds; phase 6; ZEROP_CALIB overrides the model)."""
 import argparse, json, os, subprocess, sys, tempfile, time
 import numpy as np
 
@@ -22,6 +24,7 @@ BIN = dict(fe=os.environ.get("ZEROP_FE_GPU", W + "/bin_fe/zerop_fe_gpu_v4"),
 TAB = "/home/noahh/frontier_testbed/exp/gpu/compact/tables"
 PROJ = os.environ.get("ZEROP_PROJ", TAB + "/tier0_proj.f32")
 NULL = os.environ.get("ZC_NULL_TABLE", TAB + "/null_moments.f64")
+CALIB = os.environ.get("ZEROP_CALIB", W + "/phase6/calib2_k1000_sxcs_model.npz")
 Z3M = os.environ.get("ZEROP_Z3_MODEL", W + "/phase1/z3model_dev.bin")
 MODES = {"fast": 500, "default": 1000, "sensitive": 2000}
 FLAGS = ["--cos-scale", "55", "--cos-shift", "-20", "--gap-open", "21", "--gap-extend", "2.1", "--csls", "0",
@@ -70,6 +73,34 @@ def build(a):
     print(f"zerop_fe build: {n} entries in {time.time() - t:.1f} s -> {a.outdir}")
 
 
+def fsdb_lengths(fsdb):
+    """name -> length from a Foldseek DB (headers in FSDB_h, lengths from FSDB_ss.index: size - 2)"""
+    L = {int(l.split()[0]): int(l.split()[2]) - 2 for l in open(fsdb + "_ss.index")}
+    out = {}
+    for l in open(fsdb + "_h.index"):
+        k, off, sz = map(int, l.split())
+        out[k] = (off, sz)
+    with open(fsdb + "_h", "rb") as f:
+        hb = f.read()
+    return {hb[o:o + n].split(b"\0")[0].decode().split()[0]: L[k] for k, (o, n) in out.items() if k in L}
+
+
+def calibrate(hits, qlen, tlen, model=CALIB):
+    """append P(true) and estimated FDR (pooled over all hits, as in phase 6) to a hit TSV, in place"""
+    m = np.load(model); rows = [l.rstrip("\n").split("\t") for l in open(hits)]
+    s = np.array([float(r[2]) for r in rows])
+    ml = np.array([min(qlen.get(r[0], 0), tlen.get(r[1], 0)) for r in rows], float)
+    z = np.where((s > 0) & (ml > 0), s / np.sqrt(np.maximum(ml, 1)), -np.inf)
+    p = np.where(np.isfinite(z), np.interp(z, m["x"], m["y"]), 0.0)
+    o = np.argsort(-z, kind="stable"); fdr = np.empty_like(p)
+    fdr[o] = np.cumsum(1 - p[o]) / np.arange(1, len(p) + 1)
+    fdr[~np.isfinite(z)] = 1.0
+    tmp = hits + ".tmp"
+    with open(tmp, "w") as f:
+        for r, pi, fi in zip(rows, p, fdr): f.write("\t".join(r) + f"\t{pi:.4f}\t{fi:.4f}\n")
+    os.replace(tmp, hits)
+
+
 def search(a):
     meta = json.load(open(a.outdir + "/build.json"))
     with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as tmp:
@@ -82,6 +113,8 @@ def search(a):
               ["--s1-extra", a.outdir + "/z3t.f16", tmp + "/z3q.f16", "--s1-bias", a.outdir + "/rt.f32", "--s1-bias-w", "0.5"]
         if a.timing_json: cmd += ["--timing-json", a.timing_json]
         t2 = time.time(); sh(cmd, a.threads); ts = time.time() - t2
+    if a.calibrate:
+        calibrate(a.hits, fsdb_lengths(a.query_fsdb), fsdb_lengths(meta["fsdb"]))
     print(f"zerop_fe search: query preparation {tq:.1f} s, search {ts:.1f} s ({a.mode}, K={K}) -> {a.hits}")
 
 
@@ -93,5 +126,6 @@ if __name__ == "__main__":
     q = s.add_parser("search"); q.add_argument("query_fsdb"); q.add_argument("outdir"); q.add_argument("hits")
     q.add_argument("--mode", choices=list(MODES), default="default"); q.add_argument("--threads", type=int, default=16)
     q.add_argument("--timing-json", default="")
+    q.add_argument("--calibrate", action="store_true", help="append P(true) and estimated FDR columns")
     a = p.parse_args()
     build(a) if a.cmd == "build" else search(a)

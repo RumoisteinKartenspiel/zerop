@@ -34,7 +34,7 @@ def test_search_command(tmp_path, monkeypatch, mode):
     monkeypatch.setattr(fe, "make_db", lambda *a: 3)
     monkeypatch.setattr(fe, "sh", lambda cmd, th: calls.append(cmd) or "")
     a = type("A", (), dict(outdir=str(out), query_fsdb="q", hits=str(tmp_path / "h.tsv"), mode=mode, threads=4,
-                           timing_json=""))
+                           timing_json="", calibrate=False))
     fe.search(a)
     cmd = calls[-1]; K = fe.MODES[mode]
     assert cmd[cmd.index("--topk") + 1] == str(K)
@@ -59,3 +59,23 @@ def test_end_to_end(tmp_path):
         q, t, sc = l.split("\t")[:3]
         if float(sc) > best.get(q, ("", -1e9))[1]: best[q] = (t, float(sc))
     assert len(best) >= 295 and sum(best[q][0] == q for q in best) >= 0.98 * len(best)  # self hit ranks first
+
+
+def test_calibrate_columns(tmp_path):
+    m = tmp_path / "m.npz"; np.savez(m, x=np.array([0.0, 50.0, 100.0]), y=np.array([0.0, 0.5, 1.0]))
+    h = tmp_path / "h.tsv"
+    h.write_text("q\ta\t1000\t0.9\t0.9\nq\tb\t100\t0.5\t0.5\nq\tc\t-0.5\t0\t0\n")
+    fe.calibrate(str(h), {"q": 100}, {"a": 100, "b": 400, "c": 50}, model=str(m))
+    r = [l.split("\t") for l in h.read_text().splitlines()]
+    assert all(len(x) == 7 for x in r)
+    assert float(r[0][5]) == 1.0 and float(r[0][6]) == 0.0          # z = 100 -> P = 1
+    assert abs(float(r[1][5]) - 0.1) < 1e-6                           # z = 10 -> P = 0.1
+    assert abs(float(r[1][6]) - 0.45) < 1e-6                          # mean(1 - P) of the two best
+    assert float(r[2][5]) == 0.0 and float(r[2][6]) == 1.0            # not rescored
+
+
+def test_fsdb_lengths():
+    db = "/dev/shm/zerop_master/fs_scope/db"
+    if not os.path.exists(db + "_h"): pytest.skip("SCOPe Foldseek DB not on the RAM disk")
+    L = fe.fsdb_lengths(db)
+    assert len(L) == 11211 and L["d12asa_"] == 327

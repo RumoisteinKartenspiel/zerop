@@ -253,3 +253,29 @@ Spending 0.5 B/res on finer coordinates instead buys nothing: delta 0.30 is alre
 5. Queued, not finished at the time of writing: `hc_afdb_train100k` on `zerop_cpu` (AFDB models fitted on 100k
    entries; results will appear as `afdb_points/a*_b8_t100k/` and `models/v1_d*_afdb100k.zcm`).
 6. All AFDB numbers are on a 150k subset of the 7.5 M AFDB50 sample; no AFDB accuracy (no labels).
+
+## 10. Search from the store: design (lead, 18:35; measurements queued as p5_feat_breakdown, p5_expand_speed)
+
+What each engine stage needs from a target, and what the store must deliver:
+
+| stage | needs | from the compact store |
+|---|---|---|
+| 1 shortlist | t0 (512-D fp16, or a 128 B code) + z3 (256 B) + r_t (4 B) | stored as-is in the index (part of the 1.8 B/res budget only via the 128 B index; the full fp16 vectors are a separate, optional fast tier) |
+| 2 int8 SW | 55-D descriptors per residue of every shortlisted target (K = 500-2000) | decode (265 M res/s) + descriptor kernels (k_prep + k_feat) |
+| 3 rescoring | coordinates of gated pairs only (about 25 % of the shortlist at T = 35) | decode only |
+
+The measured 4.5-4.8 M res/s "decode + featurize" path computes, per entry, also the pooled 512-D vector (k_pool + three
+FP32 SGEMMs in pedantic mode), uploads decoded coordinates from host memory again, and allocates/frees all buffers
+per batch. For search, the 512-D vector is not needed (it is in the index). Plan, in order of expected gain:
+1. **Descriptor-only path, device-resident.** decode -> k_to_float -> k_prep -> k_feat directly on the GPU (no host
+   round trip, persistent buffers, no pool/SGEMM). Expected cost per query = K x L / (descriptor throughput);
+   the breakdown job says which share of the 8.1-8.8 s for 39 M residues is descriptors.
+2. **Per-batch union.** Queries are processed in batches; featurize each distinct shortlisted target once per batch.
+   All-vs-all SCOPe: the union is the database (1.95 M residues, 0.42 s per 11 k queries = 0.04 ms/query).
+   For a few queries against 54 M entries there is no overlap and cost is K x L per query.
+3. **Hub cache.** CSLS-corrected Stage 1 lowers but does not remove hubness; entries that appear in many shortlists
+   can be kept featurized (int8 descriptors, 55 B/res, outside the 1.8 B/res store). Size of the useful cache to be
+   measured from the phase-1c shortlist dumps (SCOPe queries against 7.5 M AFDB).
+4. **Smaller K where it is free.** fast mode K = 500 halves the per-query featurization.
+Gate reading: the 15 % search-time gate is evaluated for the default configuration (precomputed DB in RAM) and
+separately for "straight from the store", where it is reported as an extra per-query cost, not hidden.
