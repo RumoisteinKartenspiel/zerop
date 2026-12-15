@@ -2390,7 +2390,7 @@ struct Options{
     float cos_scale=55.0f,cos_shift=-20.0f,aa_weight=1.4f,comp_bias_scale=1.0f;
     float gap_open=21.0f,gap_extend=2.1f,csls=0.0f;int64_t max_block_bytes=0;
     // frontier engine additions
-    bool gate=false,gate_two_pass=false;int gate_mode=2;float gate_thresh=0.0f;float len_norm=0.0f;float s1_bias_w=1.0f;int s1x_dim=256;
+    bool gate=false,gate_two_pass=false;int gate_mode=2;float gate_thresh=0.0f;float len_norm=0.0f,score_norm_minl=0.0f;float s1_bias_w=1.0f;int s1x_dim=256;
 };
 static void print_rescore3d_usage(std::ostream& os);
 static void print_usage(std::ostream& os){
@@ -2426,6 +2426,7 @@ static bool parse_options(int argc,char** argv,Options& o,int& rc){
         else if(arg=="--s1-bias"){if(a+1>=argc){rc=1;return false;}o.s1_bias=argv[++a];}
         else if(arg=="--s1-extra"){if(a+2>=argc){rc=1;return false;}o.s1x_t=argv[++a];o.s1x_q=argv[++a];}
         else if(arg=="--s1-extra-dim"){if(a+1>=argc){rc=1;return false;}o.s1x_dim=std::stoi(argv[++a]);}
+        else if(arg=="--score-norm-minl"){if(!nf(o.score_norm_minl,"--score-norm-minl"))return false;}
         else if(arg=="--s1-bias-w"){if(!nf(o.s1_bias_w,"--s1-bias-w"))return false;}
         else if(arg=="--gate-two-pass")o.gate_two_pass=true;
         else if(arg=="--gate-thresh"){if(!nf(o.gate_thresh,"--gate-thresh"))return false;o.gate=true;}
@@ -4357,6 +4358,10 @@ static int run_search(int argc,char** argv){
         auto emit_group=[&](uint32_t qid,std::vector<HitLite> hits){
             auto w0=std::chrono::steady_clock::now();
             if(opt.len_norm>0.0f){float f=1.0f/std::pow((float)qdb.doms[qid].L,opt.len_norm);for(auto& h:hits)h.score*=f;}
+            if(opt.score_norm_minl>0.0f){   // rescored pairs: score / min(Lq,Lt)^p (changes the order within a query)
+                float qL=(float)qdb.doms[qid].L;
+                for(auto& h:hits)if(h.score>0.0f&&h.tid<tdb.hdr->n_doms)h.score/=std::pow(std::min(qL,(float)tdb.doms[h.tid].L),opt.score_norm_minl);
+            }
             {std::unique_lock<std::mutex> lk(wq_mu);wq_cv.wait(lk,[&]{return wq.size()<256;});wq.emplace_back(qid,std::move(hits));}
             wq_cv.notify_all();
             auto w1=std::chrono::steady_clock::now();write_s+=std::chrono::duration<double>(w1-w0).count();
