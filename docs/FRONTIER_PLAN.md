@@ -137,7 +137,8 @@ A 68 B/entry index is about 3.7 GB; the whole database at 1.6 B/res is about 23 
 
 1. **GPU baseline.** Where does `sw_fast_0p_gpu` spend time on SCOPe40 and how does it scale with shortlist
    size? Does it support `--cands-tsv`, the gate and `--rescore3d`? What is the throughput of the
-   `zerop_compact --gpu` featuriser? (Started, no GPU run completed: the card was taken by another job.)
+   `zerop_compact --gpu` featuriser? **Done 2026-12-15 on an A40:** see `research/frontier/exp/gpu_a40/RESULTS.md`. Time is linear in
+   shortlist size, 3D rescoring is two thirds of GPU time, the GPU engine has no gate and no stock `--cands-tsv`.
 2. **AFDB-scale recall.** Sign bits + CSLS on a sample of at least a few million AFDB entries:
    recall of the full-precision top hits against pool size, and whether `r_t` from a sample holds.
 3. **Native sign-bit index + CSLS + gate + length calibration** in the GPU engine (XOR/popcount scan).
