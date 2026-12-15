@@ -9,14 +9,14 @@ P=/home/noahh/frontier_testbed/env/bin/python; A=/home/noahh/frontier_testbed/da
 W=/home/noahh/frontier_testbed/zerop_master; O=$W/phase8/fs_gpu; S=/dev/shm/zerop_master/fs_scale; mkdir -p $O
 for n in 500000 5000000; do
   X=$W/scratch/fsg_$n; mkdir -p $X; sub=$X/a; M=$X/m; MP=$X/mpad
-  if [ ! -s $MP.dbtype ]; then
+  if [ ! -s $MP.done ]; then rm -rf $X; mkdir -p $X
     $FS createsubdb $S/afdb_$n.keys $A $sub --subdb-mode 1 >> $O/prep_$n.log 2>&1 || exit 1
     for e in _ss _ca _h; do rm -f $sub$e $sub$e.index $sub$e.dbtype; $FS createsubdb $S/afdb_$n.keys $A$e $sub$e --subdb-mode 1 >> $O/prep_$n.log 2>&1 || exit 1; done
     for e in "" _ss _ca _h; do c=$(wc -l < $sub$e.index); [ $c -eq $n ] || { echo "subset $e has $c entries, expected $n"; exit 1; }; done
     for e in "" _ss _ca _h; do $FS concatdbs $Q$e $sub$e $M$e --threads 16 >> $O/prep_$n.log 2>&1 || exit 1; done
     for e in "" _ss _ca _h; do c=$(wc -l < $M$e.index); [ $c -eq $((n + 11211)) ] || { echo "concat $e has $c entries"; exit 1; }; done
     $FG makepaddedseqdb $M $MP --threads 16 >> $O/prep_$n.log 2>&1 || exit 1
-    rm -rf $sub $sub.* ${sub}_* $M $M.* ${M}_*
+    echo ok > $MP.done; rm -rf $sub $sub.* ${sub}_*   # keep $M: the padded DB links its aa/ca/h parts to it
   fi
   for cfg in default ms10k; do t=fsgpu_${cfg}_$n; [ -s $O/$t.json ] && continue
     args=""; [ $cfg = ms10k ] && args="--max-seqs 10000 -e 10"

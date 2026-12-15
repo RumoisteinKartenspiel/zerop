@@ -326,6 +326,12 @@ truth favours SW-ranked lists like ours (it is the SW top 10,000). At P@100 our 
 exhaustive (0.744). Our lists win on SCOPe labels at every size. Candidate generation is the limit; union candidates
 and Foldseek-GPU candidates with our scoring are running (p1u_union05, p8_fsgpu, p1u_union5M).
 
+With the 50k-deep dense truth (p1g4, 22:38; 5,265 truth targets per query, pipelines add 27 = 0.5 %; 296/300 queries
+still have TM >= 0.5 targets in the last 500 of the 50k ranks, so the truth is still a lower bound), recall@1000 /
+dense-only P@1000: 0p plain 0.032 / 0.102; ours plain 0.042 / 0.132; ours + middle 10k 0.071 / 0.219; ours + middle 50k
+0.090 / 0.266; Foldseek -s 4 0.045 / 0.128; default 0.070 / 0.200; max-seqs 10000 0.104 / 0.292; exhaustive 0.132 /
+0.360. Precision values do not depend on truth depth beyond the third decimal; the ranking of methods is unchanged.
+
 ### Direction 4: two truths side by side (0.5 M, 300 TEST queries)
 
 Structure truth = TM ≥ 0.5 (shorter chain) by 0p alignment, union of: exhaustive 0p over SCOPe40; exhaustive 0p over the

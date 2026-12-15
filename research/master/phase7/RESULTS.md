@@ -53,3 +53,20 @@ Engine v6, gate 35, tm-fast1, final-z3 1.0 on the original z3 vectors; 1,000 que
 On data never used for any choice, the default tool (WCCN, K1000) beats 0p's default by +0.069 homology ROC5 at 4.5 ms,
 and the sensitive mode (K2000, 6.9 ms) matches 0p's exhaustive search on homology and exceeds it on topology
 (+0.006 [+0.001, +0.012]) at 1/20 of its time.
+
+## Label-free metric in the tool (`--metric wccn-tm`; measured 22:25-22:40, GPU 6 alone; `jobs/p7_tool_wtm.sh`)
+
+The WCCN transform fitted only on 2.93 M AFDB pairs with 0p TM >= 0.5 (no SCOPe label, no SCOPe structure) makes every
+SCOPe query held out, so the all-queries numbers are clean:
+
+| Mode | ms/query | SCOPe40 all ROC5 | TEST | DEV |
+|---|---|---|---|---|
+| fast | 3.01 | 0.916/0.673/0.243 | 0.912/0.665/0.218 | 0.926/0.692/0.300 |
+| default | 4.10 | **0.922/0.687/0.247** | 0.918/0.679/0.222 | 0.930/0.708/0.306 |
+| sensitive | 6.54 | 0.924/0.693/0.248 | 0.921/0.685/0.223 | 0.932/0.714/0.308 |
+
+CATH S40 (held out), final-z3: K500 H 0.691 / T 0.139; K1000 H 0.716 / T 0.149 (+0.064 H vs 0p default; -0.015
+[-0.026, -0.001] vs 0p exhaustive); K2000 H 0.729 / T 0.152 (-0.002 [-0.009, +0.007] vs exhaustive). The label-free
+metric is within 0.001-0.004 of the DEV-fitted WCCN on SCOPe all queries and 0.003-0.005 lower on CATH homology, and
+reaches all three SCOPe40 targets (0.920/0.680/0.245) on all queries at 4.1 ms with no label anywhere in the pipeline.
+Whether it should become the default depends on the structure-truth comparison at scale (running).
