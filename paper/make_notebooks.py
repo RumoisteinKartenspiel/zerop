@@ -72,7 +72,65 @@ show(f"On the residue-alignment panels the reproduced exact F1 lies within {ali.
      f"absolute ROC5 values {(-ca.difference).min()*100:.1f} to {(-ca.difference).max()*100:.1f} pp below the published ones for "
      f"both 0p and Foldseek; the paper's panel is unpublished and not a random sample (Supplementary Note 1), so "
      f"comparisons in this paper are paired differences on our panels.")"""),
-    md("### Fig. 1. Where accuracy is lost and where time goes (planned)\n\n*Status: preliminary data in Table S1.*"),
+    md("### Fig. 1. Accuracy of 0p is limited by its shortlist, and 3D rescoring dominates its time\n\n"
+       "*Status: preliminary (all 11,211 queries, harness evaluator; split metrics with CIs in Table S4).*"),
+    code("""u = rd('tab0_upstream_scope.csv'); u = u[u.benchmark.str.startswith('SCOPe40 (all')]
+ks = {'up_gpu_all_k300_r3d1_aa1.4':300,'up_gpu_all_k500_r3d1_aa1.4':500,'up_gpu_all_k1000_r3d1_aa1.4_1':1000,
+      'up_gpu_all_k2000_r3d1_aa1.4':2000,'up_gpu_all_k5000_r3d1_aa1.4':5000,'up_gpu_all_dense_r3d1_aa1.4':11210}
+fig, ax = plt.subplots(1, 2, figsize=(7.2, 2.8))
+for lv, ls in (('family','-'),('superfamily','--'),('fold',':')):
+    ax[0].plot(list(ks.values()), [val(u, setting=t, metric='ROC5_'+lv) for t in ks], ls, marker='o', color=style.color('0p'), label=lv)
+ax[0].set_xscale('log'); ax[0].set_xlabel('Stage-1 shortlist K (11,210 = exhaustive)'); ax[0].set_ylabel('ROC5 (exclusive)'); ax[0].legend(frameon=False)
+st = ['stage1_s','stage2_s','stage3_s']; t = 'up_gpu_all_k1000_r3d1_aa1.4_1'
+v = [val(u, setting=t, metric=m) for m in st]
+ax[1].bar(['Stage 1\\ncosine','Stage 2\\nSW','Stage 3\\n3D rescoring'], v, color=style.color('0p'))
+ax[1].set_ylabel('GPU seconds, 11,211 queries'); ax[1].set_title('0p, K = 1000, A40', fontsize=9)
+style.save(fig, 'fig1_shortlist_and_time'); plt.show()
+show(f"0p's ROC5 grows monotonically with the shortlist: superfamily {val(u, setting='up_gpu_all_k1000_r3d1_aa1.4_1', metric='ROC5_superfamily'):.3f} at K = 1000 "
+     f"(the default) and {val(u, setting='up_gpu_all_dense_r3d1_aa1.4', metric='ROC5_superfamily'):.3f} exhaustive, at "
+     f"{val(u, setting='up_gpu_all_k1000_r3d1_aa1.4_1', metric='ms_per_query'):.1f} and {val(u, setting='up_gpu_all_dense_r3d1_aa1.4', metric='ms_per_query'):.0f} ms per query. "
+     f"3D rescoring takes {v[2]/sum(v)*100:.0f} % of GPU stage time at K = 1000.")"""),
+    md("### Fig. 2. Plain cosine shortlists collapse with AFDB distractors\n\n*Status: preliminary (phase 1; TEST queries; "
+       "3Di model fitted on DEV folds). Recall counts only SCOPe40 positives; AFDB entries that are true homologs count "
+       "against recall, so values at scale are lower bounds.*"),
+    code("""r = rd('tab1_stage1_recall.csv'); r1 = r[r.version=='phase1b']
+if len(r1):
+    r1 = r1.assign(size=r1.benchmark.str.extract(r'\\((.*)\\)')[0])
+    fig, ax = plt.subplots(1, 3, figsize=(7.4, 2.6), sharey=False)
+    for i, lv in enumerate(('family','superfamily','fold')):
+        for m in sorted(r1.setting.unique()):
+            q = r1[(r1.setting==m)&(r1.metric==f'recall_{lv}@1000')]
+            nd = r1[(r1.setting==m)&(r1.metric=='n_db')].set_index('size').value
+            q = q.assign(n=q['size'].map(nd)).sort_values('n')
+            ax[i].plot(q.n, q.value, marker='o', label=m, color=style.color('0p') if m=='t0' else None)
+        ax[i].set_xscale('log'); ax[i].set_title(lv, fontsize=9); ax[i].set_xlabel('database entries')
+    ax[0].set_ylabel('recall@1000'); ax[2].legend(frameon=False, fontsize=6)
+    style.save(fig, 'fig2_recall_scale'); plt.show()
+    display(r1[r1.metric.str.endswith('@1000')].pivot_table(index=['setting','size'], columns='metric', values='value', aggfunc='first').round(3))"""),
+    md("### Fig. 3. Speed against accuracy on SCOPe40\n\n*Status: preliminary (development; all 11,211 queries, "
+       "harness evaluator; Stage-1 and gate settings not yet frozen on DEV).*"),
+    code("""e = rd('tab2_engine_scope.csv'); e = e[e.benchmark.str.startswith('SCOPe40 (all')]
+fs = rd('tab0_foldseek_scope.csv')
+fig, ax = plt.subplots(figsize=(4.6, 3.2))
+for df, meth in ((u, '0p'), (e, 'ours')):
+    pv = df.pivot_table(index='setting', columns='metric', values='value', aggfunc='first')
+    pv = pv.dropna(subset=['ms_per_query','ROC5_superfamily'])
+    if meth == '0p': pv = pv[[('r3d1' in i) and ('cpu' not in i) for i in pv.index]]
+    ax.scatter(pv.ms_per_query, pv.ROC5_superfamily, color=style.color(meth), marker=style.marker(meth), label=style.label(meth), s=14)
+ax.set_xscale('log'); from matplotlib.ticker import ScalarFormatter, NullFormatter; ax.xaxis.set_major_formatter(ScalarFormatter()); ax.xaxis.set_minor_formatter(NullFormatter()); ax.set_xticks([3,5,10,20,50]); ax.set_xlabel('ms per query (A40)'); ax.set_ylabel('ROC5 superfamily'); ax.legend(frameon=False)
+style.save(fig, 'fig3_speed_accuracy'); plt.show()
+best = e.pivot_table(index='setting', columns='metric', values='value', aggfunc='first')
+show(f"With Stage 1 = 0p vector + 0.5 x DEV-fitted 3Di vector, shortlist 500, gate 35 and fast TM: "
+     f"{val(e, setting='fe3_all_k500_sx0.5_g35_tmf', metric='ms_per_query'):.2f} ms/query and ROC5 "
+     f"{val(e, setting='fe3_all_k500_sx0.5_g35_tmf', metric='ROC5_family'):.3f}/{val(e, setting='fe3_all_k500_sx0.5_g35_tmf', metric='ROC5_superfamily'):.3f}/{val(e, setting='fe3_all_k500_sx0.5_g35_tmf', metric='ROC5_fold'):.3f}, "
+     f"against {val(u, setting='up_gpu_all_k1000_r3d1_aa1.4_1', metric='ms_per_query'):.1f} ms and "
+     f"{val(u, setting='up_gpu_all_k1000_r3d1_aa1.4_1', metric='ROC5_family'):.3f}/{val(u, setting='up_gpu_all_k1000_r3d1_aa1.4_1', metric='ROC5_superfamily'):.3f}/{val(u, setting='up_gpu_all_k1000_r3d1_aa1.4_1', metric='ROC5_fold'):.3f} for 0p's default; "
+     f"shortlist 2000 reaches {val(e, setting='fe3_all_k2000_sx0.5_g35_tmf', metric='ROC5_family'):.3f}/{val(e, setting='fe3_all_k2000_sx0.5_g35_tmf', metric='ROC5_superfamily'):.3f}/{val(e, setting='fe3_all_k2000_sx0.5_g35_tmf', metric='ROC5_fold'):.3f} "
+     f"at {val(e, setting='fe3_all_k2000_sx0.5_g35_tmf', metric='ms_per_query'):.1f} ms (0p exhaustive: {val(u, setting='up_gpu_all_dense_r3d1_aa1.4', metric='ROC5_superfamily'):.3f} superfamily at {val(u, setting='up_gpu_all_dense_r3d1_aa1.4', metric='ms_per_query'):.0f} ms).")"""),
+    md("### Fig. 4 / Table 3. Database size (preliminary)\n\n*Status: preliminary (phase 5 codec; models fitted on DEV "
+       "domains and on AFDB entries disjoint from the AFDB test set).*"),
+    code("""c = rd('tab5_codec.csv')
+display(c[c.metric.str.contains('B_per_res|ROC5|rmsd', regex=True)].head(40))"""),
     md("## Discussion (limits)\n\n- The paper's query panels are unpublished; absolute levels differ on our panels.\n"
        "- Scale results come from an AFDB50 sample and the AFDB Clusters representatives."),
     md("## Methods\n\n**Benchmarks.** SCOPe40 v2.01: 11,211 domains from Foldseek's `scop40pdb.tar.gz`; we use the "

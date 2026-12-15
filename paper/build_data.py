@@ -74,7 +74,8 @@ def phase0_upstream():
         r = json.load(open(p)); t = r.get("timing", {}); tag = r["tag"]
         cpu = "cpu" in tag
         nq = t.get("n_queries", 11211)
-        base = dict(benchmark="SCOPe40 (all 11,211 queries; harness evaluator)", method="0p", version="upstream 71130bf",
+        if r.get("queries") == "sub": nq = t.get("n_queries", 2000)
+        base = dict(benchmark="SCOPe40 (2,000-query subset; harness evaluator)" if r.get("queries") == "sub" else "SCOPe40 (all 11,211 queries; harness evaluator)", method="0p", version="upstream 71130bf",
                     setting=tag, hardware="AMD EPYC 7643, 16 threads" if cpu else A40, date=r.get("date", "2026-12-15")[:10],
                     run_record=f"zerop_master/phase0/runs/{Path(p).name}")
         rows.append(dict(base, metric="wall_s", value=r["wall_s"]))
@@ -88,6 +89,55 @@ def phase0_upstream():
             if split in r:
                 rows += zeval_rows(dict(base, benchmark=f"SCOPe40 11,202, {split[6:]} queries"), r[split])
     write("tab0_upstream_scope.csv", rows)
+
+
+def engine_runs(pattern, method, version, name):
+    """run records of our engine (phases 2-4): same layout as phase0_upstream"""
+    rows = []
+    for p in sorted(glob.glob(str(WORK / pattern))):
+        if p.endswith(".timing.json"):
+            continue
+        r = json.load(open(p)); t = r.get("timing", {}); tag = r["tag"]
+        nq = t.get("n_queries", 2000 if r.get("queries") == "sub" else 11211)
+        bench = "SCOPe40 (2,000-query subset; harness evaluator)" if r.get("queries") == "sub" else "SCOPe40 (all 11,211 queries; harness evaluator)"
+        base = dict(benchmark=bench, method=method, version=version, setting=tag, hardware=A40,
+                    date=r.get("date", "2026-12-15")[:10], run_record=f"zerop_master/{Path(p).parent.parent.name}/runs/{Path(p).name}")
+        rows.append(dict(base, metric="wall_s", value=r["wall_s"]))
+        rows.append(dict(base, metric="ms_per_query", value=1000 * r["wall_s"] / nq))
+        for k in ("stage1_s", "stage2_s", "stage3_s", "gcups", "total_pairs", "pairs3d", "gate_thresh", "gate_pass_final"):
+            if k in t:
+                rows.append(dict(base, metric=k, value=t[k]))
+        if "metrics" in r:
+            rows += metric_rows(base, r["metrics"])
+        for split in ("zeval_all", "zeval_test", "zeval_dev"):
+            if split in r:
+                rows += zeval_rows(dict(base, benchmark=f"SCOPe40 11,202, {split[6:]} queries" + (" (subset)" if r.get("queries") == "sub" else "")), r[split])
+    write(name, rows)
+
+
+def recall_rows():
+    rows = []
+    f = WORK / "phase1/scope_recall.json"
+    if f.exists():
+        d = json.load(open(f))
+        for m, r in d["results"].items():
+            for lv, v in r.items():
+                for b, x in zip(d["budgets"], v):
+                    rows.append(dict(benchmark="SCOPe40 11,202, test queries; database SCOPe40 only", method="Stage 1",
+                                     version="phase1a", setting=m, metric=f"recall_{lv}@{b}", value=x, hardware="CPU",
+                                     date="2026-12-15", run_record="zerop_master/phase1/scope_recall.json"))
+    f = WORK / "phase1/scale_recall.json"
+    if f.exists():
+        d = json.load(open(f))
+        for tag, r in d["runs"].items():
+            base = dict(benchmark=f"SCOPe40 test queries; database SCOPe40 + AFDB distractors ({r['size']})", method="Stage 1",
+                        version="phase1b", setting=r["method"], hardware=A40, date="2026-12-15",
+                        run_record="zerop_master/phase1/scale_recall.json")
+            rows.append(dict(base, metric="n_db", value=r["n_db"])); rows.append(dict(base, metric="bytes_per_entry", value=r["bytes_per_entry"]))
+            for lv, v in r["recall"].items():
+                for b, x in zip(d["budgets"], v):
+                    rows.append(dict(base, metric=f"recall_{lv}@{b}", value=x))
+    write("tab1_stage1_recall.csv", rows)
 
 
 def zeval_rows(base, z):
@@ -136,4 +186,7 @@ if __name__ == "__main__":
     foldseek_scope()
     copy_csv(WORK / "h_cath/cath_baselines.csv", "tab0_cath_baselines.csv")
     copy_csv(WORK / "h_aln/aln_baselines.csv", "tab0_aln_baselines.csv")
+    engine_runs("phase2/runs/*.json", "ours", "zerop_fe_gpu (frontier-engine)", "tab2_engine_scope.csv")
+    recall_rows()
+    copy_csv(WORK / "h_codec/paper_rows.csv", "tab5_codec.csv")
     phase_rows()

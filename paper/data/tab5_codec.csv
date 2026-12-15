@@ -1,0 +1,334 @@
+benchmark,method,version,setting,metric,value,ci_lo,ci_hi,hardware,date,run_record
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.37 beam=1 kappa=0.2 point=d0.37_b1,rmsd_A,0.23736,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.37_b1/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.37 beam=1 kappa=0.2 point=d0.37_b1,maxdev_A,0.8217,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.37_b1/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.37 beam=1 kappa=0.2 point=d0.37_b1,coord_bits_per_res_ideal,6.6599,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.37_b1/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.37 beam=1 kappa=0.2 point=d0.37_b1,aa_bits_per_res_ideal,3.9918,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.37_b1/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.37 beam=1 kappa=0.2 point=d0.37_b1,payload_bits_per_res_actual,10.817,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.37_b1/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.37 beam=1 kappa=0.2 point=d0.37_b1,bytes_per_entry_fixed,11.035,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.37_b1/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.37 beam=1 kappa=0.2 point=d0.37_b1,B_per_res_L268_coords_aa_names_offsets,1.3609,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.37_b1/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.37 beam=1 kappa=0.2 point=d0.37_b1,B_per_res_L268_coords_names_offsets_no_aa,0.86194,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.37_b1/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.37 beam=1 kappa=0.2 point=d0.37_b1,B_per_res_L268_total_with_128B_index,1.8385,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.37_b1/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.37 beam=8 kappa=0.2 point=d0.37_b8,rmsd_A,0.19748,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.37_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.37 beam=8 kappa=0.2 point=d0.37_b8,maxdev_A,0.671,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.37_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.37 beam=8 kappa=0.2 point=d0.37_b8,coord_bits_per_res_ideal,6.2575,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.37_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.37 beam=8 kappa=0.2 point=d0.37_b8,aa_bits_per_res_ideal,3.9884,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.37_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.37 beam=8 kappa=0.2 point=d0.37_b8,payload_bits_per_res_actual,10.411,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.37_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.37 beam=8 kappa=0.2 point=d0.37_b8,bytes_per_entry_fixed,11.014,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.37_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.37 beam=8 kappa=0.2 point=d0.37_b8,B_per_res_L268_coords_aa_names_offsets,1.3101,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.37_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.37 beam=8 kappa=0.2 point=d0.37_b8,B_per_res_L268_coords_names_offsets_no_aa,0.81155,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.37_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.37 beam=8 kappa=0.2 point=d0.37_b8,B_per_res_L268_total_with_128B_index,1.7877,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.37_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.3 beam=8 kappa=0.2 point=d0.3_b8,rmsd_A,0.16428,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.3_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.3 beam=8 kappa=0.2 point=d0.3_b8,maxdev_A,0.5939,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.3_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.3 beam=8 kappa=0.2 point=d0.3_b8,coord_bits_per_res_ideal,6.7777,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.3_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.3 beam=8 kappa=0.2 point=d0.3_b8,aa_bits_per_res_ideal,3.9895,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.3_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.3 beam=8 kappa=0.2 point=d0.3_b8,payload_bits_per_res_actual,10.933,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.3_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.3 beam=8 kappa=0.2 point=d0.3_b8,bytes_per_entry_fixed,11.041,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.3_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.3 beam=8 kappa=0.2 point=d0.3_b8,B_per_res_L268_coords_aa_names_offsets,1.3754,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.3_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.3 beam=8 kappa=0.2 point=d0.3_b8,B_per_res_L268_coords_names_offsets_no_aa,0.87668,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.3_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.3 beam=8 kappa=0.2 point=d0.3_b8,B_per_res_L268_total_with_128B_index,1.853,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.3_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.41 beam=8 kappa=0.2 point=d0.41_b8,rmsd_A,0.21686,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.41_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.41 beam=8 kappa=0.2 point=d0.41_b8,maxdev_A,0.7741,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.41_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.41 beam=8 kappa=0.2 point=d0.41_b8,coord_bits_per_res_ideal,6.0054,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.41_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.41 beam=8 kappa=0.2 point=d0.41_b8,aa_bits_per_res_ideal,3.9903,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.41_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.41 beam=8 kappa=0.2 point=d0.41_b8,payload_bits_per_res_actual,10.161,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.41_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.41 beam=8 kappa=0.2 point=d0.41_b8,bytes_per_entry_fixed,10.874,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.41_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.41 beam=8 kappa=0.2 point=d0.41_b8,B_per_res_L268_coords_aa_names_offsets,1.2791,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.41_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.41 beam=8 kappa=0.2 point=d0.41_b8,B_per_res_L268_coords_names_offsets_no_aa,0.78028,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.41_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.41 beam=8 kappa=0.2 point=d0.41_b8,B_per_res_L268_total_with_128B_index,1.7567,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.41_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.45 beam=8 kappa=0.2 point=d0.45_b8,rmsd_A,0.23575,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.45_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.45 beam=8 kappa=0.2 point=d0.45_b8,maxdev_A,0.827,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.45_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.45 beam=8 kappa=0.2 point=d0.45_b8,coord_bits_per_res_ideal,5.8028,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.45_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.45 beam=8 kappa=0.2 point=d0.45_b8,aa_bits_per_res_ideal,3.9896,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.45_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.45 beam=8 kappa=0.2 point=d0.45_b8,payload_bits_per_res_actual,9.9577,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.45_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.45 beam=8 kappa=0.2 point=d0.45_b8,bytes_per_entry_fixed,10.861,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.45_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.45 beam=8 kappa=0.2 point=d0.45_b8,B_per_res_L268_coords_aa_names_offsets,1.2536,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.45_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.45 beam=8 kappa=0.2 point=d0.45_b8,B_per_res_L268_coords_names_offsets_no_aa,0.75489,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.45_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.45 beam=8 kappa=0.2 point=d0.45_b8,B_per_res_L268_total_with_128B_index,1.7312,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.45_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.6 beam=8 kappa=0.2 point=d0.6_b8,rmsd_A,0.30867,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.6_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.6 beam=8 kappa=0.2 point=d0.6_b8,maxdev_A,1.1513,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.6_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.6 beam=8 kappa=0.2 point=d0.6_b8,coord_bits_per_res_ideal,5.1637,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.6_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.6 beam=8 kappa=0.2 point=d0.6_b8,aa_bits_per_res_ideal,3.9926,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.6_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.6 beam=8 kappa=0.2 point=d0.6_b8,payload_bits_per_res_actual,9.3216,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.6_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.6 beam=8 kappa=0.2 point=d0.6_b8,bytes_per_entry_fixed,10.815,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.6_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.6 beam=8 kappa=0.2 point=d0.6_b8,B_per_res_L268_coords_aa_names_offsets,1.1739,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.6_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.6 beam=8 kappa=0.2 point=d0.6_b8,B_per_res_L268_coords_names_offsets_no_aa,0.67483,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.6_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.6 beam=8 kappa=0.2 point=d0.6_b8,B_per_res_L268_total_with_128B_index,1.6515,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/d0.6_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.37 beam=8 kappa=0.2 point=sa0.37_b8,rmsd_A,0.18714,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/sa0.37_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.37 beam=8 kappa=0.2 point=sa0.37_b8,maxdev_A,0.6991,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/sa0.37_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.37 beam=8 kappa=0.2 point=sa0.37_b8,coord_bits_per_res_ideal,6.457,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/sa0.37_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.37 beam=8 kappa=0.2 point=sa0.37_b8,aa_bits_per_res_ideal,4.0063,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/sa0.37_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.37 beam=8 kappa=0.2 point=sa0.37_b8,payload_bits_per_res_actual,10.629,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/sa0.37_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.37 beam=8 kappa=0.2 point=sa0.37_b8,bytes_per_entry_fixed,11.027,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/sa0.37_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.37 beam=8 kappa=0.2 point=sa0.37_b8,B_per_res_L268_coords_aa_names_offsets,1.3374,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/sa0.37_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.37 beam=8 kappa=0.2 point=sa0.37_b8,B_per_res_L268_coords_names_offsets_no_aa,0.83657,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/sa0.37_b8/
+SCOPe40_TEST,zcodec,zcodec_v1,delta=0.37 beam=8 kappa=0.2 point=sa0.37_b8,B_per_res_L268_total_with_128B_index,1.815,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/points/sa0.37_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.37 beam=1 kappa=0.2 point=a0.37_b1,rmsd_A,0.22553,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.37_b1/
+AFDB150k,zcodec,zcodec_v1,delta=0.37 beam=1 kappa=0.2 point=a0.37_b1,maxdev_A,0.7785,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.37_b1/
+AFDB150k,zcodec,zcodec_v1,delta=0.37 beam=1 kappa=0.2 point=a0.37_b1,coord_bits_per_res_ideal,6.3953,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.37_b1/
+AFDB150k,zcodec,zcodec_v1,delta=0.37 beam=1 kappa=0.2 point=a0.37_b1,aa_bits_per_res_ideal,3.9991,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.37_b1/
+AFDB150k,zcodec,zcodec_v1,delta=0.37 beam=1 kappa=0.2 point=a0.37_b1,payload_bits_per_res_actual,10.501,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.37_b1/
+AFDB150k,zcodec,zcodec_v1,delta=0.37 beam=1 kappa=0.2 point=a0.37_b1,bytes_per_entry_fixed,13.879,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.37_b1/
+AFDB150k,zcodec,zcodec_v1,delta=0.37 beam=1 kappa=0.2 point=a0.37_b1,B_per_res_L268_coords_aa_names_offsets,1.3447,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.37_b1/
+AFDB150k,zcodec,zcodec_v1,delta=0.37 beam=1 kappa=0.2 point=a0.37_b1,B_per_res_L268_coords_names_offsets_no_aa,0.84476,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.37_b1/
+AFDB150k,zcodec,zcodec_v1,delta=0.37 beam=1 kappa=0.2 point=a0.37_b1,B_per_res_L268_total_with_128B_index,1.8223,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.37_b1/
+AFDB150k,zcodec,zcodec_v1,delta=0.37 beam=8 kappa=0.2 point=a0.37_b8,rmsd_A,0.1874,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.37_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.37 beam=8 kappa=0.2 point=a0.37_b8,maxdev_A,0.7079,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.37_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.37 beam=8 kappa=0.2 point=a0.37_b8,coord_bits_per_res_ideal,6.1257,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.37_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.37 beam=8 kappa=0.2 point=a0.37_b8,aa_bits_per_res_ideal,3.9985,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.37_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.37 beam=8 kappa=0.2 point=a0.37_b8,payload_bits_per_res_actual,10.231,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.37_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.37 beam=8 kappa=0.2 point=a0.37_b8,bytes_per_entry_fixed,13.87,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.37_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.37 beam=8 kappa=0.2 point=a0.37_b8,B_per_res_L268_coords_aa_names_offsets,1.3108,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.37_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.37 beam=8 kappa=0.2 point=a0.37_b8,B_per_res_L268_coords_names_offsets_no_aa,0.81102,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.37_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.37 beam=8 kappa=0.2 point=a0.37_b8,B_per_res_L268_total_with_128B_index,1.7884,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.37_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.3 beam=8 kappa=0.2 point=a0.3_b8,rmsd_A,0.15433,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.3_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.3 beam=8 kappa=0.2 point=a0.3_b8,maxdev_A,0.5658,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.3_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.3 beam=8 kappa=0.2 point=a0.3_b8,coord_bits_per_res_ideal,6.6498,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.3_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.3 beam=8 kappa=0.2 point=a0.3_b8,aa_bits_per_res_ideal,3.9989,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.3_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.3 beam=8 kappa=0.2 point=a0.3_b8,payload_bits_per_res_actual,10.756,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.3_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.3 beam=8 kappa=0.2 point=a0.3_b8,bytes_per_entry_fixed,13.892,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.3_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.3 beam=8 kappa=0.2 point=a0.3_b8,B_per_res_L268_coords_aa_names_offsets,1.3765,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.3_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.3 beam=8 kappa=0.2 point=a0.3_b8,B_per_res_L268_coords_names_offsets_no_aa,0.8766,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.3_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.3 beam=8 kappa=0.2 point=a0.3_b8,B_per_res_L268_total_with_128B_index,1.8541,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.3_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.41 beam=8 kappa=0.2 point=a0.41_b8,rmsd_A,0.20602,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.41_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.41 beam=8 kappa=0.2 point=a0.41_b8,maxdev_A,0.8478,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.41_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.41 beam=8 kappa=0.2 point=a0.41_b8,coord_bits_per_res_ideal,5.8972,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.41_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.41 beam=8 kappa=0.2 point=a0.41_b8,aa_bits_per_res_ideal,4,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.41_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.41 beam=8 kappa=0.2 point=a0.41_b8,payload_bits_per_res_actual,10.004,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.41_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.41 beam=8 kappa=0.2 point=a0.41_b8,bytes_per_entry_fixed,13.735,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.41_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.41 beam=8 kappa=0.2 point=a0.41_b8,B_per_res_L268_coords_aa_names_offsets,1.2824,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.41_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.41 beam=8 kappa=0.2 point=a0.41_b8,B_per_res_L268_coords_names_offsets_no_aa,0.78244,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.41_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.41 beam=8 kappa=0.2 point=a0.41_b8,B_per_res_L268_total_with_128B_index,1.76,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.41_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.45 beam=8 kappa=0.2 point=a0.45_b8,rmsd_A,0.22541,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.45_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.45 beam=8 kappa=0.2 point=a0.45_b8,maxdev_A,0.8658,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.45_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.45 beam=8 kappa=0.2 point=a0.45_b8,coord_bits_per_res_ideal,5.6949,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.45_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.45 beam=8 kappa=0.2 point=a0.45_b8,aa_bits_per_res_ideal,4.0003,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.45_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.45 beam=8 kappa=0.2 point=a0.45_b8,payload_bits_per_res_actual,9.8023,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.45_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.45 beam=8 kappa=0.2 point=a0.45_b8,bytes_per_entry_fixed,13.724,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.45_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.45 beam=8 kappa=0.2 point=a0.45_b8,B_per_res_L268_coords_aa_names_offsets,1.2572,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.45_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.45 beam=8 kappa=0.2 point=a0.45_b8,B_per_res_L268_coords_names_offsets_no_aa,0.75713,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.45_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.45 beam=8 kappa=0.2 point=a0.45_b8,B_per_res_L268_total_with_128B_index,1.7348,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.45_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.6 beam=8 kappa=0.2 point=a0.6_b8,rmsd_A,0.2968,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.6_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.6 beam=8 kappa=0.2 point=a0.6_b8,maxdev_A,1.0936,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.6_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.6 beam=8 kappa=0.2 point=a0.6_b8,coord_bits_per_res_ideal,5.0653,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.6_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.6 beam=8 kappa=0.2 point=a0.6_b8,aa_bits_per_res_ideal,4.0025,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.6_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.6 beam=8 kappa=0.2 point=a0.6_b8,payload_bits_per_res_actual,9.1749,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.6_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.6 beam=8 kappa=0.2 point=a0.6_b8,bytes_per_entry_fixed,13.691,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.6_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.6 beam=8 kappa=0.2 point=a0.6_b8,B_per_res_L268_coords_aa_names_offsets,1.1787,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.6_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.6 beam=8 kappa=0.2 point=a0.6_b8,B_per_res_L268_coords_names_offsets_no_aa,0.67834,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.6_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.6 beam=8 kappa=0.2 point=a0.6_b8,B_per_res_L268_total_with_128B_index,1.6563,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/a0.6_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.37 beam=8 kappa=0.2 point=ad0.37_b8,rmsd_A,0.20916,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/ad0.37_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.37 beam=8 kappa=0.2 point=ad0.37_b8,maxdev_A,0.8091,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/ad0.37_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.37 beam=8 kappa=0.2 point=ad0.37_b8,coord_bits_per_res_ideal,6.3998,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/ad0.37_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.37 beam=8 kappa=0.2 point=ad0.37_b8,aa_bits_per_res_ideal,4.0407,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/ad0.37_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.37 beam=8 kappa=0.2 point=ad0.37_b8,payload_bits_per_res_actual,10.548,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/ad0.37_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.37 beam=8 kappa=0.2 point=ad0.37_b8,bytes_per_entry_fixed,13.878,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/ad0.37_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.37 beam=8 kappa=0.2 point=ad0.37_b8,B_per_res_L268_coords_aa_names_offsets,1.3504,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/ad0.37_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.37 beam=8 kappa=0.2 point=ad0.37_b8,B_per_res_L268_coords_names_offsets_no_aa,0.84532,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/ad0.37_b8/
+AFDB150k,zcodec,zcodec_v1,delta=0.37 beam=8 kappa=0.2 point=ad0.37_b8,B_per_res_L268_total_with_128B_index,1.828,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/afdb_points/ad0.37_b8/
+SCOPe40_TEST,zcodec_encoder,zcodec_v1,delta=0.37 beam=1 1 thread,encode_res_per_s_per_thread,1568380,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/encspeed/scope_test_d0.37_b1.json
+SCOPe40_TEST,zcodec_encoder,zcodec_v1,delta=0.37 beam=1 1 thread,coord_bits_per_res_ideal,6.6599,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/encspeed/scope_test_d0.37_b1.json
+SCOPe40_TEST,zcodec_encoder,zcodec_v1,delta=0.37 beam=1 1 thread,rmsd_A,0.2374,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/encspeed/scope_test_d0.37_b1.json
+SCOPe40_TEST,zcodec_encoder,zcodec_v1,delta=0.37 beam=16 1 thread,encode_res_per_s_per_thread,105649,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/encspeed/scope_test_d0.37_b16.json
+SCOPe40_TEST,zcodec_encoder,zcodec_v1,delta=0.37 beam=16 1 thread,coord_bits_per_res_ideal,6.2042,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/encspeed/scope_test_d0.37_b16.json
+SCOPe40_TEST,zcodec_encoder,zcodec_v1,delta=0.37 beam=16 1 thread,rmsd_A,0.1952,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/encspeed/scope_test_d0.37_b16.json
+SCOPe40_TEST,zcodec_encoder,zcodec_v1,delta=0.37 beam=2 1 thread,encode_res_per_s_per_thread,974730,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/encspeed/scope_test_d0.37_b2.json
+SCOPe40_TEST,zcodec_encoder,zcodec_v1,delta=0.37 beam=2 1 thread,coord_bits_per_res_ideal,6.4787,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/encspeed/scope_test_d0.37_b2.json
+SCOPe40_TEST,zcodec_encoder,zcodec_v1,delta=0.37 beam=2 1 thread,rmsd_A,0.2116,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/encspeed/scope_test_d0.37_b2.json
+SCOPe40_TEST,zcodec_encoder,zcodec_v1,delta=0.37 beam=4 1 thread,encode_res_per_s_per_thread,415429,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/encspeed/scope_test_d0.37_b4.json
+SCOPe40_TEST,zcodec_encoder,zcodec_v1,delta=0.37 beam=4 1 thread,coord_bits_per_res_ideal,6.3425,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/encspeed/scope_test_d0.37_b4.json
+SCOPe40_TEST,zcodec_encoder,zcodec_v1,delta=0.37 beam=4 1 thread,rmsd_A,0.2019,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/encspeed/scope_test_d0.37_b4.json
+SCOPe40_TEST,zcodec_encoder,zcodec_v1,delta=0.37 beam=8 1 thread,encode_res_per_s_per_thread,209846,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/encspeed/scope_test_d0.37_b8.json
+SCOPe40_TEST,zcodec_encoder,zcodec_v1,delta=0.37 beam=8 1 thread,coord_bits_per_res_ideal,6.2575,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/encspeed/scope_test_d0.37_b8.json
+SCOPe40_TEST,zcodec_encoder,zcodec_v1,delta=0.37 beam=8 1 thread,rmsd_A,0.1975,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/encspeed/scope_test_d0.37_b8.json
+AFDB150k,zcodec_decoder_cpu,zcodec_v1,afdb_a0.37_cpu_t1,decode_res_per_s,5730814,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/decspeed/afdb_a0.37_cpu_t1.json
+AFDB150k,zcodec_decoder_cpu,zcodec_v1,afdb_a0.37_cpu_t32,decode_res_per_s,187939336,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/decspeed/afdb_a0.37_cpu_t32.json
+AFDB150k,zcodec_decoder_gpu,zcodec_v1,point=a0.37_b1 kernel only,decode_res_per_s,269094198,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/afdb_points/a0.37_b1/decode_gpu.json
+AFDB150k,zcodec_decoder_gpu,zcodec_v1,point=a0.37_b1 incl. host transfers,decode_res_per_s,54387966,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/afdb_points/a0.37_b1/decode_gpu.json
+AFDB150k,zcodec_decoder_gpu,zcodec_v1,point=a0.37_b8 kernel only,decode_res_per_s,269278888,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/afdb_points/a0.37_b8/decode_gpu.json
+AFDB150k,zcodec_decoder_gpu,zcodec_v1,point=a0.37_b8 incl. host transfers,decode_res_per_s,57036334,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/afdb_points/a0.37_b8/decode_gpu.json
+AFDB150k,zcodec_decoder_gpu,zcodec_v1,point=a0.3_b8 kernel only,decode_res_per_s,264736397,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/afdb_points/a0.3_b8/decode_gpu.json
+AFDB150k,zcodec_decoder_gpu,zcodec_v1,point=a0.3_b8 incl. host transfers,decode_res_per_s,58525639,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/afdb_points/a0.3_b8/decode_gpu.json
+AFDB150k,zcodec_decoder_gpu,zcodec_v1,point=a0.41_b8 kernel only,decode_res_per_s,271515114,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/afdb_points/a0.41_b8/decode_gpu.json
+AFDB150k,zcodec_decoder_gpu,zcodec_v1,point=a0.41_b8 incl. host transfers,decode_res_per_s,59073007,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/afdb_points/a0.41_b8/decode_gpu.json
+AFDB150k,zcodec_decoder_gpu,zcodec_v1,point=a0.45_b8 kernel only,decode_res_per_s,274171447,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/afdb_points/a0.45_b8/decode_gpu.json
+AFDB150k,zcodec_decoder_gpu,zcodec_v1,point=a0.45_b8 incl. host transfers,decode_res_per_s,55642694,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/afdb_points/a0.45_b8/decode_gpu.json
+AFDB150k,zcodec_decoder_gpu,zcodec_v1,point=a0.6_b8 kernel only,decode_res_per_s,277860722,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/afdb_points/a0.6_b8/decode_gpu.json
+AFDB150k,zcodec_decoder_gpu,zcodec_v1,point=a0.6_b8 incl. host transfers,decode_res_per_s,55748474,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/afdb_points/a0.6_b8/decode_gpu.json
+AFDB150k,zcodec_decoder_gpu,zcodec_v1,point=ad0.37_b8 kernel only,decode_res_per_s,269463832,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/afdb_points/ad0.37_b8/decode_gpu.json
+AFDB150k,zcodec_decoder_gpu,zcodec_v1,point=ad0.37_b8 incl. host transfers,decode_res_per_s,54359410,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/afdb_points/ad0.37_b8/decode_gpu.json
+AFDB150k,zcodec_decode+zerop_featurize_gpu,zcodec_v1,point=a0.37_b8 decode->host->featurize (zerop_compact GPU featurizer),res_per_s,4461042,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/afdb_points/a0.37_b8/decode_feat_gpu.json
+AFDB150k,zcodec_decode+zerop_featurize_gpu,zcodec_v1,point=a0.3_b8 decode->host->featurize (zerop_compact GPU featurizer),res_per_s,4833961,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/afdb_points/a0.3_b8/decode_feat_gpu.json
+SCOPe40_all,zcodec,zcodec_v1,point=d0.3_b8 entries=11211,cpu_decode_bit_identical,True,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/bitexact.tsv
+SCOPe40_all,zcodec,zcodec_v1,point=d0.3_b8 entries=11211,gpu_decode_bit_identical,True,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/results/bitexact.tsv
+SCOPe40_all,zcodec,zcodec_v1,point=d0.37_b8 entries=11211,cpu_decode_bit_identical,True,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/bitexact.tsv
+SCOPe40_all,zcodec,zcodec_v1,point=d0.37_b8 entries=11211,gpu_decode_bit_identical,True,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/results/bitexact.tsv
+SCOPe40_all,zcodec,zcodec_v1,point=d0.41_b8 entries=11211,cpu_decode_bit_identical,True,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/bitexact.tsv
+SCOPe40_all,zcodec,zcodec_v1,point=d0.41_b8 entries=11211,gpu_decode_bit_identical,True,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/results/bitexact.tsv
+SCOPe40_all,zcodec,zcodec_v1,point=d0.45_b8 entries=11211,cpu_decode_bit_identical,True,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/bitexact.tsv
+SCOPe40_all,zcodec,zcodec_v1,point=d0.45_b8 entries=11211,gpu_decode_bit_identical,True,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/results/bitexact.tsv
+SCOPe40_all,zcodec,zcodec_v1,point=d0.6_b8 entries=11211,cpu_decode_bit_identical,True,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/bitexact.tsv
+SCOPe40_all,zcodec,zcodec_v1,point=d0.6_b8 entries=11211,gpu_decode_bit_identical,True,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/results/bitexact.tsv
+SCOPe40_all,zcodec,zcodec_v1,point=d0.37_b1 entries=11211,cpu_decode_bit_identical,True,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/bitexact.tsv
+SCOPe40_all,zcodec,zcodec_v1,point=d0.37_b1 entries=11211,gpu_decode_bit_identical,True,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/results/bitexact.tsv
+SCOPe40_all,zcodec,zcodec_v1,point=sa0.37_b8 entries=11211,cpu_decode_bit_identical,True,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/bitexact.tsv
+SCOPe40_all,zcodec,zcodec_v1,point=sa0.37_b8 entries=11211,gpu_decode_bit_identical,True,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/results/bitexact.tsv
+AFDB150k,zcodec,zcodec_v1,point=a0.3_b8 entries=150000,cpu_decode_bit_identical,True,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/bitexact.tsv
+AFDB150k,zcodec,zcodec_v1,point=a0.3_b8 entries=150000,gpu_decode_bit_identical,True,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/results/bitexact.tsv
+AFDB150k,zcodec,zcodec_v1,point=a0.37_b8 entries=150000,cpu_decode_bit_identical,True,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/bitexact.tsv
+AFDB150k,zcodec,zcodec_v1,point=a0.37_b8 entries=150000,gpu_decode_bit_identical,True,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/results/bitexact.tsv
+AFDB150k,zcodec,zcodec_v1,point=a0.41_b8 entries=150000,cpu_decode_bit_identical,True,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/bitexact.tsv
+AFDB150k,zcodec,zcodec_v1,point=a0.41_b8 entries=150000,gpu_decode_bit_identical,True,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/results/bitexact.tsv
+AFDB150k,zcodec,zcodec_v1,point=a0.45_b8 entries=150000,cpu_decode_bit_identical,True,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/bitexact.tsv
+AFDB150k,zcodec,zcodec_v1,point=a0.45_b8 entries=150000,gpu_decode_bit_identical,True,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/results/bitexact.tsv
+AFDB150k,zcodec,zcodec_v1,point=a0.6_b8 entries=150000,cpu_decode_bit_identical,True,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/bitexact.tsv
+AFDB150k,zcodec,zcodec_v1,point=a0.6_b8 entries=150000,gpu_decode_bit_identical,True,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/results/bitexact.tsv
+AFDB150k,zcodec,zcodec_v1,point=a0.37_b1 entries=150000,cpu_decode_bit_identical,True,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/bitexact.tsv
+AFDB150k,zcodec,zcodec_v1,point=a0.37_b1 entries=150000,gpu_decode_bit_identical,True,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/results/bitexact.tsv
+AFDB150k,zcodec,zcodec_v1,point=ad0.37_b8 entries=150000,cpu_decode_bit_identical,True,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/bitexact.tsv
+AFDB150k,zcodec,zcodec_v1,point=ad0.37_b8 entries=150000,gpu_decode_bit_identical,True,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/results/bitexact.tsv
+SCOPe40_TEST,3Di,zcodec_v1,all/TEST domains,ref3di_len_match_frac,1.0000,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/tdi.json
+SCOPe40_TEST,3Di,zcodec_v1,"fit DEV, eval TEST",store3di_bits_order0,3.9419,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/tdi.json
+SCOPe40_TEST,3Di,zcodec_v1,"fit DEV, eval TEST",store3di_bits_order1,3.3895,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/tdi.json
+SCOPe40_TEST,3Di,zcodec_v1,"fit DEV, eval TEST",store3di_bits_given_aa,3.8687,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/tdi.json
+SCOPe40_TEST,3Di,zcodec_v1,all/TEST domains,derived_exact_agree_all,0.8861,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/tdi.json
+SCOPe40_TEST,3Di,zcodec_v1,all/TEST domains,derived_exact_agree_test,0.8862,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/tdi.json
+SCOPe40_TEST,3Di,zcodec_v1,all/TEST domains,derived_d0.37_agree_all,0.7930,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/tdi.json
+SCOPe40_TEST,3Di,zcodec_v1,all/TEST domains,derived_d0.37_agree_test,0.7916,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/tdi.json
+SCOPe40_TEST,3Di,zcodec_v1,"fit DEV, eval TEST",store3di_bits_given_derived_exact,0.7954,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/tdi.json
+SCOPe40_TEST,3Di,zcodec_v1,"fit DEV, eval TEST",store3di_bits_given_derived_exact_and_prev,0.7703,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/tdi.json
+SCOPe40_TEST,3Di,zcodec_v1,"fit DEV, eval TEST",store3di_bits_given_derived_d0.37,1.2435,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/tdi.json
+SCOPe40_TEST,3Di,zcodec_v1,"fit DEV, eval TEST",store3di_bits_given_derived_d0.37_and_prev,1.2065,,,"AMD EPYC 7643 (shared, load 25-90)",2026-12-15,h_codec/results/tdi.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.37_b1 all targets, k1000, r3d, excl",ROC5_family,0.8815,0.8587,0.9038,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.37_b1.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.37_b1 minus stock, paired fold bootstrap",dROC5_family,-0.0013,-0.0034,0.0007,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.37_b1.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.37_b1 minus exact, paired fold bootstrap",dROC5_family,-0.0013,-0.0034,0.0007,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.37_b1.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.37_b1 all targets, k1000, r3d, excl",ROC5_superfamily,0.6122,0.5491,0.6766,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.37_b1.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.37_b1 minus stock, paired fold bootstrap",dROC5_superfamily,-0.0058,-0.0087,-0.0033,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.37_b1.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.37_b1 minus exact, paired fold bootstrap",dROC5_superfamily,-0.0058,-0.0087,-0.0033,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.37_b1.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.37_b1 all targets, k1000, r3d, excl",ROC5_fold,0.1755,0.1384,0.2171,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.37_b1.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.37_b1 minus stock, paired fold bootstrap",dROC5_fold,-0.0042,-0.0095,-0.0007,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.37_b1.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.37_b1 minus exact, paired fold bootstrap",dROC5_fold,-0.0041,-0.0094,-0.0007,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.37_b1.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.37_b1 all 11,211 queries",search_wall_s,111.91,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.37_b1.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.37_b8 all targets, k1000, r3d, excl",ROC5_family,0.8824,0.8596,0.9043,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.37_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.37_b8 minus stock, paired fold bootstrap",dROC5_family,-0.0004,-0.0024,0.0014,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.37_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.37_b8 minus exact, paired fold bootstrap",dROC5_family,-0.0004,-0.0024,0.0014,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.37_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.37_b8 all targets, k1000, r3d, excl",ROC5_superfamily,0.6164,0.5536,0.6808,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.37_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.37_b8 minus stock, paired fold bootstrap",dROC5_superfamily,-0.0017,-0.0040,0.0004,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.37_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.37_b8 minus exact, paired fold bootstrap",dROC5_superfamily,-0.0017,-0.0040,0.0004,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.37_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.37_b8 all targets, k1000, r3d, excl",ROC5_fold,0.1790,0.1417,0.2207,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.37_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.37_b8 minus stock, paired fold bootstrap",dROC5_fold,-0.0007,-0.0048,0.0045,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.37_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.37_b8 minus exact, paired fold bootstrap",dROC5_fold,-0.0006,-0.0048,0.0045,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.37_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.37_b8 all 11,211 queries",search_wall_s,113.29,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.37_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.37_b8_aa0 all targets, k1000, r3d, excl",ROC5_family,0.8766,0.8528,0.8996,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.37_b8_aa0.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.37_b8_aa0 minus stock, paired fold bootstrap",dROC5_family,-0.0062,-0.0090,-0.0038,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.37_b8_aa0.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.37_b8_aa0 minus exact, paired fold bootstrap",dROC5_family,-0.0062,-0.0090,-0.0038,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.37_b8_aa0.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.37_b8_aa0 all targets, k1000, r3d, excl",ROC5_superfamily,0.6091,0.5458,0.6738,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.37_b8_aa0.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.37_b8_aa0 minus stock, paired fold bootstrap",dROC5_superfamily,-0.0090,-0.0119,-0.0063,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.37_b8_aa0.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.37_b8_aa0 minus exact, paired fold bootstrap",dROC5_superfamily,-0.0090,-0.0119,-0.0063,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.37_b8_aa0.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.37_b8_aa0 all targets, k1000, r3d, excl",ROC5_fold,0.1781,0.1400,0.2196,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.37_b8_aa0.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.37_b8_aa0 minus stock, paired fold bootstrap",dROC5_fold,-0.0016,-0.0067,0.0036,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.37_b8_aa0.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.37_b8_aa0 minus exact, paired fold bootstrap",dROC5_fold,-0.0015,-0.0067,0.0037,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.37_b8_aa0.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.37_b8_aa0 all 11,211 queries",search_wall_s,113.81,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.37_b8_aa0.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.3_b8 all targets, k1000, r3d, excl",ROC5_family,0.8833,0.8608,0.9055,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.3_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.3_b8 minus stock, paired fold bootstrap",dROC5_family,0.0005,-0.0012,0.0023,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.3_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.3_b8 minus exact, paired fold bootstrap",dROC5_family,0.0005,-0.0012,0.0023,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.3_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.3_b8 all targets, k1000, r3d, excl",ROC5_superfamily,0.6173,0.5540,0.6819,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.3_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.3_b8 minus stock, paired fold bootstrap",dROC5_superfamily,-0.0008,-0.0031,0.0015,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.3_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.3_b8 minus exact, paired fold bootstrap",dROC5_superfamily,-0.0008,-0.0031,0.0015,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.3_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.3_b8 all targets, k1000, r3d, excl",ROC5_fold,0.1789,0.1425,0.2204,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.3_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.3_b8 minus stock, paired fold bootstrap",dROC5_fold,-0.0008,-0.0033,0.0017,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.3_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.3_b8 minus exact, paired fold bootstrap",dROC5_fold,-0.0007,-0.0032,0.0017,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.3_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.3_b8 all 11,211 queries",search_wall_s,114.05,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.3_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.41_b8 all targets, k1000, r3d, excl",ROC5_family,0.8816,0.8587,0.9037,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.41_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.41_b8 minus stock, paired fold bootstrap",dROC5_family,-0.0012,-0.0030,0.0005,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.41_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.41_b8 minus exact, paired fold bootstrap",dROC5_family,-0.0012,-0.0030,0.0005,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.41_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.41_b8 all targets, k1000, r3d, excl",ROC5_superfamily,0.6137,0.5506,0.6781,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.41_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.41_b8 minus stock, paired fold bootstrap",dROC5_superfamily,-0.0044,-0.0070,-0.0020,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.41_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.41_b8 minus exact, paired fold bootstrap",dROC5_superfamily,-0.0044,-0.0070,-0.0020,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.41_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.41_b8 all targets, k1000, r3d, excl",ROC5_fold,0.1771,0.1403,0.2186,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.41_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.41_b8 minus stock, paired fold bootstrap",dROC5_fold,-0.0026,-0.0059,0.0004,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.41_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.41_b8 minus exact, paired fold bootstrap",dROC5_fold,-0.0026,-0.0058,0.0004,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.41_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.41_b8 all 11,211 queries",search_wall_s,111.71,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.41_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.45_b8 all targets, k1000, r3d, excl",ROC5_family,0.8811,0.8578,0.9038,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.45_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.45_b8 minus stock, paired fold bootstrap",dROC5_family,-0.0017,-0.0037,0.0004,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.45_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.45_b8 minus exact, paired fold bootstrap",dROC5_family,-0.0017,-0.0037,0.0004,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.45_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.45_b8 all targets, k1000, r3d, excl",ROC5_superfamily,0.6140,0.5508,0.6782,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.45_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.45_b8 minus stock, paired fold bootstrap",dROC5_superfamily,-0.0041,-0.0066,-0.0017,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.45_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.45_b8 minus exact, paired fold bootstrap",dROC5_superfamily,-0.0041,-0.0066,-0.0017,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.45_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.45_b8 all targets, k1000, r3d, excl",ROC5_fold,0.1765,0.1403,0.2185,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.45_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.45_b8 minus stock, paired fold bootstrap",dROC5_fold,-0.0031,-0.0069,0.0005,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.45_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.45_b8 minus exact, paired fold bootstrap",dROC5_fold,-0.0031,-0.0068,0.0006,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.45_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.45_b8 all 11,211 queries",search_wall_s,110.67,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.45_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.45_b8_x1 all targets, k1000, r3d, excl",ROC5_family,0.8821,0.8588,0.9046,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.45_b8_x1.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.45_b8_x1 minus stock, paired fold bootstrap",dROC5_family,-0.0007,-0.0020,0.0005,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.45_b8_x1.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.45_b8_x1 minus exact, paired fold bootstrap",dROC5_family,-0.0007,-0.0020,0.0005,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.45_b8_x1.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.45_b8_x1 all targets, k1000, r3d, excl",ROC5_superfamily,0.6154,0.5521,0.6799,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.45_b8_x1.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.45_b8_x1 minus stock, paired fold bootstrap",dROC5_superfamily,-0.0027,-0.0042,-0.0012,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.45_b8_x1.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.45_b8_x1 minus exact, paired fold bootstrap",dROC5_superfamily,-0.0027,-0.0042,-0.0012,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.45_b8_x1.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.45_b8_x1 all targets, k1000, r3d, excl",ROC5_fold,0.1778,0.1414,0.2196,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.45_b8_x1.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.45_b8_x1 minus stock, paired fold bootstrap",dROC5_fold,-0.0019,-0.0048,0.0012,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.45_b8_x1.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.45_b8_x1 minus exact, paired fold bootstrap",dROC5_fold,-0.0019,-0.0048,0.0013,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.45_b8_x1.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.45_b8_x1 all 11,211 queries",search_wall_s,114.34,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.45_b8_x1.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.6_b8 all targets, k1000, r3d, excl",ROC5_family,0.8793,0.8560,0.9017,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.6_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.6_b8 minus stock, paired fold bootstrap",dROC5_family,-0.0035,-0.0053,-0.0016,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.6_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.6_b8 minus exact, paired fold bootstrap",dROC5_family,-0.0035,-0.0053,-0.0016,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.6_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.6_b8 all targets, k1000, r3d, excl",ROC5_superfamily,0.6123,0.5490,0.6765,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.6_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.6_b8 minus stock, paired fold bootstrap",dROC5_superfamily,-0.0058,-0.0087,-0.0030,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.6_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.6_b8 minus exact, paired fold bootstrap",dROC5_superfamily,-0.0058,-0.0087,-0.0030,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.6_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.6_b8 all targets, k1000, r3d, excl",ROC5_fold,0.1740,0.1380,0.2157,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.6_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.6_b8 minus stock, paired fold bootstrap",dROC5_fold,-0.0057,-0.0119,-0.0009,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.6_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.6_b8 minus exact, paired fold bootstrap",dROC5_fold,-0.0056,-0.0119,-0.0009,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.6_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.6_b8 all 11,211 queries",search_wall_s,110.71,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.6_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.6_b8_x1 all targets, k1000, r3d, excl",ROC5_family,0.8819,0.8585,0.9045,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.6_b8_x1.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.6_b8_x1 minus stock, paired fold bootstrap",dROC5_family,-0.0009,-0.0021,0.0003,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.6_b8_x1.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.6_b8_x1 minus exact, paired fold bootstrap",dROC5_family,-0.0009,-0.0021,0.0003,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.6_b8_x1.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.6_b8_x1 all targets, k1000, r3d, excl",ROC5_superfamily,0.6154,0.5522,0.6799,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.6_b8_x1.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.6_b8_x1 minus stock, paired fold bootstrap",dROC5_superfamily,-0.0027,-0.0042,-0.0013,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.6_b8_x1.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.6_b8_x1 minus exact, paired fold bootstrap",dROC5_superfamily,-0.0027,-0.0042,-0.0013,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.6_b8_x1.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.6_b8_x1 all targets, k1000, r3d, excl",ROC5_fold,0.1765,0.1401,0.2184,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.6_b8_x1.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.6_b8_x1 minus stock, paired fold bootstrap",dROC5_fold,-0.0031,-0.0070,0.0002,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.6_b8_x1.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.6_b8_x1 minus exact, paired fold bootstrap",dROC5_fold,-0.0031,-0.0069,0.0002,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.6_b8_x1.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=d0.6_b8_x1 all 11,211 queries",search_wall_s,114.19,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_d0.6_b8_x1.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=exact all targets, k1000, r3d, excl",ROC5_family,0.8828,0.8599,0.9052,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_exact.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=exact minus stock, paired fold bootstrap",dROC5_family,0.0000,0.0000,0.0000,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_exact.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=exact all targets, k1000, r3d, excl",ROC5_superfamily,0.6181,0.5548,0.6828,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_exact.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=exact minus stock, paired fold bootstrap",dROC5_superfamily,0.0000,0.0000,0.0000,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_exact.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=exact all targets, k1000, r3d, excl",ROC5_fold,0.1796,0.1429,0.2214,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_exact.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=exact minus stock, paired fold bootstrap",dROC5_fold,-0.0000,-0.0002,0.0000,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_exact.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=exact all 11,211 queries",search_wall_s,114.91,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_exact.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=sa0.37_b8 all targets, k1000, r3d, excl",ROC5_family,0.8821,0.8593,0.9041,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_sa0.37_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=sa0.37_b8 minus stock, paired fold bootstrap",dROC5_family,-0.0007,-0.0024,0.0010,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_sa0.37_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=sa0.37_b8 minus exact, paired fold bootstrap",dROC5_family,-0.0007,-0.0024,0.0010,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_sa0.37_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=sa0.37_b8 all targets, k1000, r3d, excl",ROC5_superfamily,0.6158,0.5525,0.6805,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_sa0.37_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=sa0.37_b8 minus stock, paired fold bootstrap",dROC5_superfamily,-0.0023,-0.0044,-0.0003,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_sa0.37_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=sa0.37_b8 minus exact, paired fold bootstrap",dROC5_superfamily,-0.0023,-0.0044,-0.0003,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_sa0.37_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=sa0.37_b8 all targets, k1000, r3d, excl",ROC5_fold,0.1805,0.1431,0.2223,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_sa0.37_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=sa0.37_b8 minus stock, paired fold bootstrap",dROC5_fold,0.0008,-0.0023,0.0041,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_sa0.37_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=sa0.37_b8 minus exact, paired fold bootstrap",dROC5_fold,0.0008,-0.0022,0.0041,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_sa0.37_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=sa0.37_b8 all 11,211 queries",search_wall_s,111.57,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_sa0.37_b8.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=stock all targets, k1000, r3d, excl",ROC5_family,0.8828,0.8599,0.9052,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_stock.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=stock minus exact, paired fold bootstrap",dROC5_family,0.0000,0.0000,0.0000,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_stock.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=stock all targets, k1000, r3d, excl",ROC5_superfamily,0.6181,0.5548,0.6828,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_stock.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=stock minus exact, paired fold bootstrap",dROC5_superfamily,0.0000,0.0000,0.0000,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_stock.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=stock all targets, k1000, r3d, excl",ROC5_fold,0.1797,0.1429,0.2214,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_stock.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=stock minus exact, paired fold bootstrap",dROC5_fold,0.0000,0.0000,0.0002,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_stock.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=stock all 11,211 queries",search_wall_s,117.23,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_stock.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=stock_aa0 all targets, k1000, r3d, excl",ROC5_family,0.8767,0.8528,0.9003,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_stock_aa0.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=stock_aa0 minus stock, paired fold bootstrap",dROC5_family,-0.0061,-0.0081,-0.0041,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_stock_aa0.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=stock_aa0 minus exact, paired fold bootstrap",dROC5_family,-0.0061,-0.0081,-0.0041,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_stock_aa0.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=stock_aa0 all targets, k1000, r3d, excl",ROC5_superfamily,0.6117,0.5479,0.6767,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_stock_aa0.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=stock_aa0 minus stock, paired fold bootstrap",dROC5_superfamily,-0.0064,-0.0088,-0.0042,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_stock_aa0.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=stock_aa0 minus exact, paired fold bootstrap",dROC5_superfamily,-0.0064,-0.0088,-0.0042,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_stock_aa0.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=stock_aa0 all targets, k1000, r3d, excl",ROC5_fold,0.1789,0.1417,0.2203,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_stock_aa0.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=stock_aa0 minus stock, paired fold bootstrap",dROC5_fold,-0.0008,-0.0032,0.0012,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_stock_aa0.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=stock_aa0 minus exact, paired fold bootstrap",dROC5_fold,-0.0008,-0.0031,0.0012,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_stock_aa0.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=stock_aa0 all 11,211 queries",search_wall_s,111.35,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_stock_aa0.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=stock_rep2 all targets, k1000, r3d, excl",ROC5_family,0.8828,0.8599,0.9052,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_stock_rep2.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=stock_rep2 minus stock, paired fold bootstrap",dROC5_family,0.0000,0.0000,0.0000,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_stock_rep2.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=stock_rep2 minus exact, paired fold bootstrap",dROC5_family,0.0000,0.0000,0.0000,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_stock_rep2.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=stock_rep2 all targets, k1000, r3d, excl",ROC5_superfamily,0.6181,0.5548,0.6828,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_stock_rep2.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=stock_rep2 minus stock, paired fold bootstrap",dROC5_superfamily,0.0000,0.0000,0.0000,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_stock_rep2.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=stock_rep2 minus exact, paired fold bootstrap",dROC5_superfamily,0.0000,0.0000,0.0000,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_stock_rep2.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=stock_rep2 all targets, k1000, r3d, excl",ROC5_fold,0.1797,0.1429,0.2214,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_stock_rep2.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=stock_rep2 minus stock, paired fold bootstrap",dROC5_fold,0.0000,0.0000,0.0000,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_stock_rep2.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=stock_rep2 minus exact, paired fold bootstrap",dROC5_fold,0.0000,0.0000,0.0002,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_stock_rep2.json
+SCOPe40_TEST,0p_upstream_gpu_on_lossy_db,zcodec_v1,"db=stock_rep2 all 11,211 queries",search_wall_s,112.23,,,NVIDIA A40 (GPU 6),2026-12-15,h_codec/search/hc_stock_rep2.json
