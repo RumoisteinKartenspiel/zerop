@@ -119,10 +119,20 @@ End to end, `sum0.5+csls@500000` (shortlist K, then 0p alignment + 3D rescoring;
 - K = 2000: family 0.748 / 0.832 / 0.878; superfamily 0.436 / 0.594 / 0.695; fold 0.074 / 0.192 / 0.370
 - K = 5000: family 0.755 / 0.849 / 0.913; superfamily 0.429 / 0.601 / 0.740; fold 0.057 / 0.169 / 0.397
 
+End to end, `sum0.5+csls@all` (shortlist K, then 0p alignment + 3D rescoring; recall in the final top 100 / 300 / 1000):
+- K = 1000: family 0.447 / 0.615 / 0.702; superfamily 0.174 / 0.287 / 0.393; fold 0.011 / 0.025 / 0.073
+- K = 2000: family 0.443 / 0.619 / 0.733; superfamily 0.171 / 0.274 / 0.417; fold 0.013 / 0.027 / 0.080
+- K = 5000: family 0.419 / 0.606 / 0.742; superfamily 0.163 / 0.262 / 0.432; fold 0.011 / 0.026 / 0.078
+
 End to end, `t0@500000` (shortlist K, then 0p alignment + 3D rescoring; recall in the final top 100 / 300 / 1000):
 - K = 1000: family 0.678 / 0.728 / 0.740; superfamily 0.378 / 0.463 / 0.492; fold 0.056 / 0.127 / 0.194
 - K = 2000: family 0.703 / 0.757 / 0.780; superfamily 0.392 / 0.495 / 0.546; fold 0.055 / 0.146 / 0.254
 - K = 5000: family 0.722 / 0.798 / 0.835; superfamily 0.407 / 0.537 / 0.622; fold 0.055 / 0.156 / 0.291
+
+End to end, `t0@all` (shortlist K, then 0p alignment + 3D rescoring; recall in the final top 100 / 300 / 1000):
+- K = 1000: family 0.431 / 0.543 / 0.587; superfamily 0.165 / 0.227 / 0.287; fold 0.006 / 0.022 / 0.046
+- K = 2000: family 0.443 / 0.560 / 0.612; superfamily 0.176 / 0.246 / 0.323; fold 0.006 / 0.015 / 0.053
+- K = 5000: family 0.443 / 0.578 / 0.642; superfamily 0.165 / 0.252 / 0.350; fold 0.007 / 0.016 / 0.056
 <!--/TABLE_1C-->
 
 ## Fallbacks
