@@ -4,6 +4,7 @@ Recall@K = mean over queries of (exclusive positives in the top-K of the whole d
 usage: scale_recall.py OUT_JSON [--methods m1,m2] [--sizes 0,500000,...|clusters] [--gpu]
 Runs on GPU (cupy); the runner sets CUDA_VISIBLE_DEVICES."""
 import sys, os, json, time, argparse
+os.environ.setdefault("OMP_NUM_THREADS", "16")
 import numpy as np
 os.environ.setdefault("CUDA_PATH", "/usr")
 import cupy as cp
@@ -11,11 +12,12 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import vecs as V
 
 ap = argparse.ArgumentParser()
-ap.add_argument("out"); ap.add_argument("--methods", default="t0,sum0.5,t0+csls,sum0.5+csls,sum0.5-itq512a,sum0.5-itq512a+csls")
+ap.add_argument("out"); ap.add_argument("--methods", default="t0,sum0.5,t0+csls,sum0.5+csls,sum0.5-itq512a,sum0.5-itq512a+csls,sum0.5-pq128+csls,sum0.5-pca128i8+csls")
 ap.add_argument("--sizes", default="0,500000,2000000,5000000,all,clusters")
 ap.add_argument("--budgets", default="300,1000,2000,5000")
 ap.add_argument("--csls-a", type=float, default=0.5); ap.add_argument("--csls-k", type=int, default=50)
 ap.add_argument("--csls-ref", type=int, default=200000)
+ap.add_argument("--dump-top", default=""); ap.add_argument("--dump-n", type=int, default=300)
 a = ap.parse_args()
 BUD = [int(x) for x in a.budgets.split(",")]; KMAX = max(BUD)
 D = "/home/noahh/frontier_testbed/data/afdb50_sample"
@@ -68,10 +70,36 @@ def build(method, sel):
         w = float(base[3:].split("-")[0]); za = z3f(z3a[sel]) if len(sel) else np.zeros((0, 256), np.float32)
         S = np.hstack([t0s, np.sqrt(w) * z3s]); A = np.hstack([ta, np.sqrt(w) * za]) if len(sel) else np.zeros((0, 768), np.float32)
         Q = S[qidx]; X = np.vstack([S, A]); bpe = 512 * 2 + 256
+        if "-wccn" in base:
+            # supervised linear metric fitted on DEV domains: (Sw + lam*max_eig I)^(-1/2) (x - mu), Sw = within-superfamily
+            # covariance (lam chosen by 2-fold CV over DEV folds, wccn_cv.py: 0.1)
+            lam = float(base.split("-wccn")[1].split("-")[0]); D_ = S[isdev].astype(np.float64); g_ = sf[isdev]; mu = D_.mean(0)
+            Cw = np.zeros((D_.shape[1], D_.shape[1]))
+            for s_ in np.unique(g_):
+                mm = g_ == s_
+                if mm.sum() > 1: Y_ = D_[mm] - D_[mm].mean(0); Cw += Y_.T @ Y_
+            Cw /= len(D_); ev, U = np.linalg.eigh(Cw); Mw = (U @ np.diag(1 / np.sqrt(ev + lam * ev.max())) @ U.T).astype(np.float32)
+            for i in range(0, len(X), 500000): X[i:i + 500000] = V.l2((X[i:i + 500000] - mu.astype(np.float32)) @ Mw)
+            Q = V.l2((Q - mu.astype(np.float32)) @ Mw); S = V.l2((S - mu.astype(np.float32)) @ Mw)
         if "-itq" in base:
             nb = int(base.split("-itq")[1].rstrip("a"))
             itq = V.ITQ(nb).fit(S[isdev])
             Q = V.l2(itq.project(Q)); X = np.where(itq.project(X) > 0, 1.0, -1.0) / np.sqrt(nb); bpe = nb // 8
+        if "-pq" in base or "-pca" in base:
+            # compression fitted on DEV SCOPe domains + 100k random AFDB entries (unlabelled database entries)
+            ri = np.sort(np.random.default_rng(7).choice(NA, 100000, replace=False))
+            Tr = np.vstack([S[isdev], np.hstack([V.l2(np.asarray(t0a[ri], np.float32)), np.sqrt(w) * z3f(z3a[ri])])]).astype(np.float32)
+            if "-pq" in base:
+                import faiss
+                M = int(base.split("-pq")[1]); pq = faiss.ProductQuantizer(768, M, 8); pq.train(Tr)
+                Y = np.empty_like(X)
+                for i in range(0, len(X), 200000): Y[i:i + 200000] = pq.decode(pq.compute_codes(np.ascontiguousarray(X[i:i + 200000])))
+                X = Y; bpe = M
+            else:
+                d = int(base.split("-pca")[1].split("i8")[0]); mu = Tr.mean(0)
+                _, _, Vt = np.linalg.svd(Tr - mu, full_matrices=False); Pm = Vt[:d].T
+                Xp = (X - mu) @ Pm; c = np.percentile(np.abs((Tr - mu) @ Pm), 99.9)
+                X = np.clip(np.round(Xp / c * 127), -127, 127) * (c / 127); Q = (Q - mu) @ Pm; bpe = d
     return Q.astype(np.float32), X.astype(np.float16), bpe
 
 
@@ -103,17 +131,50 @@ def topk_scores(Qg, Xg, bias, K, bq=512, chunk=500_000):
     return out
 
 
-def recall(top):
+def csls_bias(Xg):
+    """r_t = mean of the k largest similarities of t to a fixed random reference sample of the database, times a"""
+    rs = np.random.default_rng(0).choice(Xg.shape[0], min(a.csls_ref, Xg.shape[0]), replace=False)
+    R = Xg[cp.asarray(rs)]; bias = cp.zeros(Xg.shape[0], cp.float32)
+    for c0 in range(0, Xg.shape[0], 4096):
+        S = (Xg[c0:c0 + 4096] @ R.T).astype(cp.float32)
+        bias[c0:c0 + 4096] = cp.sort(cp.partition(S, S.shape[1] - a.csls_k - 1, axis=1)[:, -a.csls_k - 1:], axis=1)[:, :-1].mean(1)  # drop the top one (self, if sampled)
+    return bias * a.csls_a
+
+
+def two_level(sel, coarse, fine, frac):
+    """phase-1 fallback: coarse codes over all entries -> top M = max(KMAX, frac * N) -> rerank with full vectors"""
+    Qc, Xc, bpe = build(coarse, sel); Qcg = cp.asarray(Qc.astype(np.float16)); Xcg = cp.asarray(Xc); del Xc
+    N = Xcg.shape[0]; M = max(KMAX, int(np.ceil(frac * N)))
+    topc = topk_scores(Qcg, Xcg, csls_bias(Xcg) if "+csls" in coarse else None, M)
+    del Qcg, Xcg; cp.get_default_memory_pool().free_all_blocks()
+    Qf, Xf, _ = build(fine, sel); Qfg = cp.asarray(Qf.astype(np.float16)); Xfg = cp.asarray(Xf); del Xf
+    bf = csls_bias(Xfg) if "+csls" in fine else cp.zeros(N, cp.float32)
+    out = np.zeros((len(qidx), KMAX), np.int64); bq = max(1, int(2e8 // (M * Xfg.shape[1])))
+    for q0 in range(0, len(qidx), bq):
+        ids = cp.asarray(topc[q0:q0 + bq]); C = Xfg[ids]                       # (b, M, d)
+        sc = cp.einsum("bmd,bd->bm", C.astype(cp.float32), Qfg[q0:q0 + bq].astype(cp.float32)) - bf[ids]
+        o = cp.argsort(-sc, axis=1)[:, :KMAX]; out[q0:q0 + bq] = cp.asnumpy(cp.take_along_axis(ids, o, 1))
+        del C, sc
+    del Qfg, Xfg, bf; cp.get_default_memory_pool().free_all_blocks()
+    return out, bpe + 4, M
+
+
+def recall(top, chunk=1024):
+    """vectorised: recall of exclusive positives within the first B rows of top (ids < NS are SCOPe entries)"""
+    famc = np.unique(fam, return_inverse=True)[1]; sfc = np.unique(sf, return_inverse=True)[1]; foc = np.unique(fold, return_inverse=True)[1]
+    npos = {"family": np.array([len(p[0]) for p in pos_lists]), "superfamily": np.array([len(p[1]) for p in pos_lists]),
+            "fold": np.array([len(p[2]) for p in pos_lists])}
+    acc = {lv: np.zeros((len(qidx), len(BUD))) for lv in npos}
+    bi = np.array(BUD) - 1
+    for q0 in range(0, len(qidx), chunk):
+        T = top[q0:q0 + chunk]; ok = (T >= 0) & (T < NS); Ti = np.where(ok, T, 0); q = qidx[q0:q0 + chunk, None]
+        tf, ts, to = famc[Ti], sfc[Ti], foc[Ti]
+        m = {"family": ok & (tf == famc[q]) & (Ti != q), "superfamily": ok & (ts == sfc[q]) & (tf != famc[q]),
+             "fold": ok & (to == foc[q]) & (ts != sfc[q])}
+        for lv, M in m.items(): acc[lv][q0:q0 + chunk] = np.cumsum(M, axis=1, dtype=np.int32)[:, bi]
     res = {}
-    for li, lv in enumerate(("family", "superfamily", "fold")):
-        r = {b: [] for b in BUD}
-        for qi in range(len(qidx)):
-            P = pos_lists[qi][li]
-            if len(P) == 0: continue
-            rk = np.full(top.shape[1], False); rk = np.isin(top[qi], P)
-            cs = np.cumsum(rk)
-            for b in BUD: r[b].append(cs[b - 1] / len(P))
-        res[lv] = [float(np.mean(r[b])) for b in BUD]
+    for lv in npos:
+        k = npos[lv] > 0; res[lv] = [float(x) for x in (acc[lv][k] / npos[lv][k, None]).mean(0)]
     return res
 
 
@@ -131,18 +192,26 @@ for size in a.sizes.split(","):
         tag = f"{m}@{size}"
         if tag in results["runs"]: continue
         t = time.time()
-        Q, X, bpe = build(m, sel)
+        if m.startswith("2lvl:"):   # 2lvl:COARSE>FINE@FRAC, e.g. 2lvl:sum0.5-itq512a+csls>sum0.5+csls@0.001
+            spec, frac = m[5:].split("@"); coarse, fine = spec.split(">")
+            top, bpe, M = two_level(sel, coarse, fine, float(frac)); r = recall(top)
+            results["runs"][tag] = {"method": m, "size": size, "n_db": int(NS + len(sel)), "bytes_per_entry": bpe, "rerank_M": int(M),
+                                    "recall": r, "secs": round(time.time() - t, 1)}
+            print(tag, "N", NS + len(sel), "M", M, {lv: ["%.3f" % x for x in v] for lv, v in r.items()}, "%.0fs" % (time.time() - t), flush=True)
+            json.dump(results, open(a.out + ".tmp", "w"), indent=1); os.replace(a.out + ".tmp", a.out)
+            continue
+        try:
+            Q, X, bpe = build(m, sel)
+        except Exception as ex:
+            print("FAILED build", tag, repr(ex), flush=True); continue
         Qg = cp.asarray(Q.astype(np.float16)); Xg = cp.asarray(X); del X
-        bias = None
-        if "+csls" in m:
-            # r_t = mean of the k largest similarities of t to a fixed random reference sample of the database
-            rs = np.random.default_rng(0).choice(Xg.shape[0], min(a.csls_ref, Xg.shape[0]), replace=False)
-            R = Xg[cp.asarray(rs)]; bias = cp.zeros(Xg.shape[0], cp.float32)
-            for c0 in range(0, Xg.shape[0], 65536):
-                S = (Xg[c0:c0 + 65536] @ R.T).astype(cp.float32)
-                bias[c0:c0 + 65536] = cp.sort(cp.partition(S, S.shape[1] - a.csls_k - 1, axis=1)[:, -a.csls_k - 1:], axis=1)[:, :-1].mean(1)  # drop the top one (self, if sampled)
-            bias *= a.csls_a
+        bias = csls_bias(Xg) if "+csls" in m else None
         top = topk_scores(Qg, Xg, bias, KMAX)
+        if a.dump_top:
+            # fixed random subset of TEST queries; database rows: < NS = SCOPe (names order), >= NS = AFDB row sel[i - NS]
+            qs = np.sort(np.random.default_rng(3).choice(len(qidx), min(a.dump_n, len(qidx)), replace=False))
+            rows = top[qs]; glob_ids = np.where(rows < NS, -1 - rows, sel[np.maximum(rows - NS, 0)])
+            np.savez(a.dump_top + f".{m}@{size}.npz", qsel=qidx[qs], top=glob_ids)   # AFDB rows >= 0, SCOPe as -1 - index
         r = recall(top)
         results["runs"][tag] = {"method": m, "size": size, "n_db": int(NS + len(sel)), "bytes_per_entry": bpe,
                                 "recall": r, "secs": round(time.time() - t, 1)}

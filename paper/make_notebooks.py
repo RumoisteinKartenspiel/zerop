@@ -157,6 +157,19 @@ display(t[['benchmark','setting','reported','observed','observed / claimed','tp'
 h = t[t.benchmark!='SCOPe40 DEV (fit)']
 show(f"On data never used for fitting, the observed FDR is {h['observed / claimed'].min():.2f} to {h['observed / claimed'].max():.2f} "
      f"times the claimed FDR at the 1 / 5 / 10 % thresholds (gate: within a factor 1.5).")"""),
+    md("### Table 7. Is the recall loss at scale real? (AFDB homologs among the distractors)\n\n*Status: preliminary. "
+       "300 TEST queries; every shortlisted (query, AFDB entry) pair aligned and 3D-rescored by 0p; TM ≥ 0.5 (shorter "
+       "chain) = likely homolog.*"),
+    code("""c = rd('tab7_scale_contam.csv')
+f = c[c.metric=='frac_afdb_homolog_top1000'][['setting','value']]
+display(f.rename(columns={'value':'share of AFDB entries in top 1000 that are likely homologs'}))
+t = c[c.metric.str.startswith('stage1_recall') & c.metric.str.endswith('@1000')].copy()
+t['kind'] = t.metric.str.split('_').str[2]; t['level'] = t.metric.str.split('_').str[-1].str.replace('@1000','')
+display(t.pivot_table(index=['setting','level'], columns='kind', values='value').round(3))
+g = lambda tag, m: float(c[(c.setting==tag)&(c.metric==m)].value.iloc[0])
+show(f"Removing the likely homologs changes superfamily recall@1000 by at most "
+     f"{max(g(s,'stage1_recall_homologs_removed_superfamily@1000')-g(s,'stage1_recall_plain_superfamily@1000') for s in c.setting.unique()):.3f}: "
+     "the distractors that push positives out of the shortlist are not homologs, so the loss at scale is real.")"""),
     md("### Table 2. Held-out benchmark: CATH S40 (nothing tuned on CATH)\n\n*Status: preliminary (settings chosen on "
        "SCOPe40 before CATH was run; our 1,000-query panel; 95 % CIs from a 10,000-replicate topology bootstrap).*"),
     code("""co = rd('tab3_cath_ours.csv'); cb = rd('tab0_cath_baselines.csv')
