@@ -43,3 +43,16 @@ distribution formats that are expanded once (phase 5 section 10).
 Open: Foldseek timings on a quiet machine with load log; ours on CPU 16; HOMSTRAD/MALIDUP/MALISAM alignment
 quality of ours (the engine's alignment is 0p's, so identical by construction for rescored pairs; to be stated
 with the helper's numbers); AFDB-scale timing (Stage-1 scan at 54 M from p3_s1_scan_timing).
+
+## At scale: 300 TEST queries vs SCOPe40 + 0.5 M AFDB distractors (measured 2026-12-15)
+
+Recall of exclusive SCOPe positives in the final top 100 / 300 / 1000 (family; superfamily; fold):
+
+| tool | final list from | top 100 | top 1000 | time |
+|---|---|---|---|---|
+| ours (sum + CSLS Stage 1, K = 1000, 0p alignment + rescoring) | shortlist 1000 | 0.750; 0.447; 0.077 | 0.856; 0.648; 0.314 | GPU, not yet timed at this size |
+| 0p (t0, K = 1000) | shortlist 1000 | 0.678; 0.378; 0.056 | 0.740; 0.492; 0.194 | GPU, not yet timed |
+| Foldseek default 3Di+AA (16 threads) | its prefilter + alignment | 0.547; 0.215; 0.010 | 0.668; 0.336; 0.050 | 11.2 s / 300 q = 37 ms/q (load avg 40) |
+
+The same 300 queries against SCOPe40 alone give Foldseek 0.870; 0.644; 0.213 (top 100): every tool loses
+positives with distractors, and ours keeps the most. Foldseek exhaustive and 7.5 M: p8_fs_scale (running).
