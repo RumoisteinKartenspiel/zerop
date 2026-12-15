@@ -44,3 +44,13 @@ Target 0.920/0.680/0.245 at the cost of stock search (9.8 ms/query): **met by K 
 DEV; the plan's "held out by superfamily half" is replaced by the stricter fold-disjoint DEV/TEST split; TEST alone:
 0.920/0.683/0.225). The engine runs (p4_finalz3, binary v5) must reproduce this within 0.002 before the gate counts
 as met (final-z3 adds one 256-D dot product per rescored pair, negligible time).
+
+## Held-out CATH check of log s + 0.5 cos(z3) (b from SCOPe DEV; measured 20:10, topology-cluster bootstrap)
+
+| K | CATH H / T ROC5 with final-z3 | Δ vs same list without it (H; T) | Δ vs 0p exhaustive (H; T) |
+|---|---|---|---|
+| 1000 | 0.708 / 0.148 | +0.0003 [−0.0010, +0.0014]; +0.0010 [−0.0005, +0.0025] | −0.023 [−0.035, −0.008]; −0.001 [−0.008, +0.007] |
+| 2000 | 0.725 / 0.152 | +0.0012 [−0.0012, +0.0029]; +0.0015 [−0.0013, +0.0039] | −0.006 [−0.015, +0.003]; +0.003 [−0.004, +0.009] |
+
+On CATH the term is neutral (all CIs include 0): the SCOPe TEST fold gain (+0.010) does not clearly transfer to
+CATH topology. It does no harm, costs nothing, and stays in; the claim is limited to SCOPe.
