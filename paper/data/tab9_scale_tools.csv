@@ -1,0 +1,77 @@
+benchmark,method,version,setting,metric,value,ci_lo,ci_hi,hardware,date,run_record
+SCOPe40 TEST (300 q) + AFDB 0.5 M,0p Stage 1 (t0) + 0p,,t0@500000 K1000,final_recall_family@100,0.6779255831779899,,,A40 (GPU 6),2026-12-15,phase1/contam/final_t0@500000.json
+SCOPe40 TEST (300 q) + AFDB 0.5 M,0p Stage 1 (t0) + 0p,,t0@500000 K1000,final_recall_family@300,0.7279218929136494,,,A40 (GPU 6),2026-12-15,phase1/contam/final_t0@500000.json
+SCOPe40 TEST (300 q) + AFDB 0.5 M,0p Stage 1 (t0) + 0p,,t0@500000 K1000,final_recall_family@1000,0.7401681468945377,,,A40 (GPU 6),2026-12-15,phase1/contam/final_t0@500000.json
+SCOPe40 TEST (300 q) + AFDB 0.5 M,0p Stage 1 (t0) + 0p,,t0@500000 K1000,final_recall_superfamily@100,0.3782131383442713,,,A40 (GPU 6),2026-12-15,phase1/contam/final_t0@500000.json
+SCOPe40 TEST (300 q) + AFDB 0.5 M,0p Stage 1 (t0) + 0p,,t0@500000 K1000,final_recall_superfamily@300,0.463482731575702,,,A40 (GPU 6),2026-12-15,phase1/contam/final_t0@500000.json
+SCOPe40 TEST (300 q) + AFDB 0.5 M,0p Stage 1 (t0) + 0p,,t0@500000 K1000,final_recall_superfamily@1000,0.492172116571273,,,A40 (GPU 6),2026-12-15,phase1/contam/final_t0@500000.json
+SCOPe40 TEST (300 q) + AFDB 0.5 M,0p Stage 1 (t0) + 0p,,t0@500000 K1000,final_recall_fold@100,0.056234206348766996,,,A40 (GPU 6),2026-12-15,phase1/contam/final_t0@500000.json
+SCOPe40 TEST (300 q) + AFDB 0.5 M,0p Stage 1 (t0) + 0p,,t0@500000 K1000,final_recall_fold@300,0.12685972250849306,,,A40 (GPU 6),2026-12-15,phase1/contam/final_t0@500000.json
+SCOPe40 TEST (300 q) + AFDB 0.5 M,0p Stage 1 (t0) + 0p,,t0@500000 K1000,final_recall_fold@1000,0.19401747150979368,,,A40 (GPU 6),2026-12-15,phase1/contam/final_t0@500000.json
+SCOPe40 TEST (300 q) + AFDB 0.5 M,ours,,sum0.5+csls@500000 K1000,final_recall_family@100,0.75002118281248,,,A40 (GPU 6),2026-12-15,phase1/contam/final_sum0.5+csls@500000.json
+SCOPe40 TEST (300 q) + AFDB 0.5 M,ours,,sum0.5+csls@500000 K1000,final_recall_family@300,0.8204534107063348,,,A40 (GPU 6),2026-12-15,phase1/contam/final_sum0.5+csls@500000.json
+SCOPe40 TEST (300 q) + AFDB 0.5 M,ours,,sum0.5+csls@500000 K1000,final_recall_family@1000,0.8557359180455707,,,A40 (GPU 6),2026-12-15,phase1/contam/final_sum0.5+csls@500000.json
+SCOPe40 TEST (300 q) + AFDB 0.5 M,ours,,sum0.5+csls@500000 K1000,final_recall_superfamily@100,0.44700459614539223,,,A40 (GPU 6),2026-12-15,phase1/contam/final_sum0.5+csls@500000.json
+SCOPe40 TEST (300 q) + AFDB 0.5 M,ours,,sum0.5+csls@500000 K1000,final_recall_superfamily@300,0.5798727727463212,,,A40 (GPU 6),2026-12-15,phase1/contam/final_sum0.5+csls@500000.json
+SCOPe40 TEST (300 q) + AFDB 0.5 M,ours,,sum0.5+csls@500000 K1000,final_recall_superfamily@1000,0.6481078717070967,,,A40 (GPU 6),2026-12-15,phase1/contam/final_sum0.5+csls@500000.json
+SCOPe40 TEST (300 q) + AFDB 0.5 M,ours,,sum0.5+csls@500000 K1000,final_recall_fold@100,0.07701132314965575,,,A40 (GPU 6),2026-12-15,phase1/contam/final_sum0.5+csls@500000.json
+SCOPe40 TEST (300 q) + AFDB 0.5 M,ours,,sum0.5+csls@500000 K1000,final_recall_fold@300,0.1820356697756318,,,A40 (GPU 6),2026-12-15,phase1/contam/final_sum0.5+csls@500000.json
+SCOPe40 TEST (300 q) + AFDB 0.5 M,ours,,sum0.5+csls@500000 K1000,final_recall_fold@1000,0.31401577012167264,,,A40 (GPU 6),2026-12-15,phase1/contam/final_sum0.5+csls@500000.json
+SCOPe40 TEST (300 q) + AFDB 0.5 M,Foldseek default,d609cff,fs_default_500000,final_recall_family@100,0.5469662883054329,,,"16 CPU threads, shared",2026-12-15,phase8/fs_scale/fs_default_500000.json
+SCOPe40 TEST (300 q) + AFDB 0.5 M,Foldseek default,d609cff,fs_default_500000,final_recall_family@300,0.6313435350651592,,,"16 CPU threads, shared",2026-12-15,phase8/fs_scale/fs_default_500000.json
+SCOPe40 TEST (300 q) + AFDB 0.5 M,Foldseek default,d609cff,fs_default_500000,final_recall_family@1000,0.6676382177348478,,,"16 CPU threads, shared",2026-12-15,phase8/fs_scale/fs_default_500000.json
+SCOPe40 TEST (300 q) + AFDB 0.5 M,Foldseek default,d609cff,fs_default_500000,final_recall_superfamily@100,0.21521315675999195,,,"16 CPU threads, shared",2026-12-15,phase8/fs_scale/fs_default_500000.json
+SCOPe40 TEST (300 q) + AFDB 0.5 M,Foldseek default,d609cff,fs_default_500000,final_recall_superfamily@300,0.30852583700960784,,,"16 CPU threads, shared",2026-12-15,phase8/fs_scale/fs_default_500000.json
+SCOPe40 TEST (300 q) + AFDB 0.5 M,Foldseek default,d609cff,fs_default_500000,final_recall_superfamily@1000,0.33596193254652496,,,"16 CPU threads, shared",2026-12-15,phase8/fs_scale/fs_default_500000.json
+SCOPe40 TEST (300 q) + AFDB 0.5 M,Foldseek default,d609cff,fs_default_500000,final_recall_fold@100,0.010199281845620925,,,"16 CPU threads, shared",2026-12-15,phase8/fs_scale/fs_default_500000.json
+SCOPe40 TEST (300 q) + AFDB 0.5 M,Foldseek default,d609cff,fs_default_500000,final_recall_fold@300,0.024181264553918214,,,"16 CPU threads, shared",2026-12-15,phase8/fs_scale/fs_default_500000.json
+SCOPe40 TEST (300 q) + AFDB 0.5 M,Foldseek default,d609cff,fs_default_500000,final_recall_fold@1000,0.04956827212078575,,,"16 CPU threads, shared",2026-12-15,phase8/fs_scale/fs_default_500000.json
+SCOPe40 TEST (300 q) + AFDB 0.5 M,Foldseek default,d609cff,fs_default_500000,ms_per_query,37.394678666666664,,,"16 CPU threads, load 40.44 41.84 45.67",2026-12-15,phase8/fs_scale/fs_default_500000.json
+SCOPe40 TEST (300 q) + AFDB 0.5 M,Foldseek exh,d609cff,fs_exh_500000,final_recall_family@100,0.6267538990477113,,,"16 CPU threads, shared",2026-12-15,phase8/fs_scale/fs_exh_500000.json
+SCOPe40 TEST (300 q) + AFDB 0.5 M,Foldseek exh,d609cff,fs_exh_500000,final_recall_family@300,0.778662102953196,,,"16 CPU threads, shared",2026-12-15,phase8/fs_scale/fs_exh_500000.json
+SCOPe40 TEST (300 q) + AFDB 0.5 M,Foldseek exh,d609cff,fs_exh_500000,final_recall_family@1000,0.8885008066017882,,,"16 CPU threads, shared",2026-12-15,phase8/fs_scale/fs_exh_500000.json
+SCOPe40 TEST (300 q) + AFDB 0.5 M,Foldseek exh,d609cff,fs_exh_500000,final_recall_superfamily@100,0.27393089917697905,,,"16 CPU threads, shared",2026-12-15,phase8/fs_scale/fs_exh_500000.json
+SCOPe40 TEST (300 q) + AFDB 0.5 M,Foldseek exh,d609cff,fs_exh_500000,final_recall_superfamily@300,0.4464709757675302,,,"16 CPU threads, shared",2026-12-15,phase8/fs_scale/fs_exh_500000.json
+SCOPe40 TEST (300 q) + AFDB 0.5 M,Foldseek exh,d609cff,fs_exh_500000,final_recall_superfamily@1000,0.6242011806028147,,,"16 CPU threads, shared",2026-12-15,phase8/fs_scale/fs_exh_500000.json
+SCOPe40 TEST (300 q) + AFDB 0.5 M,Foldseek exh,d609cff,fs_exh_500000,final_recall_fold@100,0.012944177299127243,,,"16 CPU threads, shared",2026-12-15,phase8/fs_scale/fs_exh_500000.json
+SCOPe40 TEST (300 q) + AFDB 0.5 M,Foldseek exh,d609cff,fs_exh_500000,final_recall_fold@300,0.04930233733970203,,,"16 CPU threads, shared",2026-12-15,phase8/fs_scale/fs_exh_500000.json
+SCOPe40 TEST (300 q) + AFDB 0.5 M,Foldseek exh,d609cff,fs_exh_500000,final_recall_fold@1000,0.14011650289591382,,,"16 CPU threads, shared",2026-12-15,phase8/fs_scale/fs_exh_500000.json
+SCOPe40 TEST (300 q) + AFDB 0.5 M,Foldseek exh,d609cff,fs_exh_500000,ms_per_query,2732.7682156866667,,,"16 CPU threads, load 46.69 48.46 48.47",2026-12-15,phase8/fs_scale/fs_exh_500000.json
+SCOPe40 TEST (300 q) + AFDB 7.5 M,0p Stage 1 (t0) + 0p,,t0@all K1000,final_recall_family@100,0.4313015091184578,,,A40 (GPU 6),2026-12-15,phase1/contam/final_t0@all.json
+SCOPe40 TEST (300 q) + AFDB 7.5 M,0p Stage 1 (t0) + 0p,,t0@all K1000,final_recall_family@300,0.5429227317909613,,,A40 (GPU 6),2026-12-15,phase1/contam/final_t0@all.json
+SCOPe40 TEST (300 q) + AFDB 7.5 M,0p Stage 1 (t0) + 0p,,t0@all K1000,final_recall_family@1000,0.5869326440554784,,,A40 (GPU 6),2026-12-15,phase1/contam/final_t0@all.json
+SCOPe40 TEST (300 q) + AFDB 7.5 M,0p Stage 1 (t0) + 0p,,t0@all K1000,final_recall_superfamily@100,0.1646131076154299,,,A40 (GPU 6),2026-12-15,phase1/contam/final_t0@all.json
+SCOPe40 TEST (300 q) + AFDB 7.5 M,0p Stage 1 (t0) + 0p,,t0@all K1000,final_recall_superfamily@300,0.22655265140041553,,,A40 (GPU 6),2026-12-15,phase1/contam/final_t0@all.json
+SCOPe40 TEST (300 q) + AFDB 7.5 M,0p Stage 1 (t0) + 0p,,t0@all K1000,final_recall_superfamily@1000,0.2866485920715469,,,A40 (GPU 6),2026-12-15,phase1/contam/final_t0@all.json
+SCOPe40 TEST (300 q) + AFDB 7.5 M,0p Stage 1 (t0) + 0p,,t0@all K1000,final_recall_fold@100,0.005786552044474895,,,A40 (GPU 6),2026-12-15,phase1/contam/final_t0@all.json
+SCOPe40 TEST (300 q) + AFDB 7.5 M,0p Stage 1 (t0) + 0p,,t0@all K1000,final_recall_fold@300,0.021540572085018056,,,A40 (GPU 6),2026-12-15,phase1/contam/final_t0@all.json
+SCOPe40 TEST (300 q) + AFDB 7.5 M,0p Stage 1 (t0) + 0p,,t0@all K1000,final_recall_fold@1000,0.04636041801031689,,,A40 (GPU 6),2026-12-15,phase1/contam/final_t0@all.json
+SCOPe40 TEST (300 q) + AFDB 7.5 M,ours,,sum0.5+csls@all K1000,final_recall_family@100,0.4471000951776928,,,A40 (GPU 6),2026-12-15,phase1/contam/final_sum0.5+csls@all.json
+SCOPe40 TEST (300 q) + AFDB 7.5 M,ours,,sum0.5+csls@all K1000,final_recall_family@300,0.614507405542389,,,A40 (GPU 6),2026-12-15,phase1/contam/final_sum0.5+csls@all.json
+SCOPe40 TEST (300 q) + AFDB 7.5 M,ours,,sum0.5+csls@all K1000,final_recall_family@1000,0.701918685799687,,,A40 (GPU 6),2026-12-15,phase1/contam/final_sum0.5+csls@all.json
+SCOPe40 TEST (300 q) + AFDB 7.5 M,ours,,sum0.5+csls@all K1000,final_recall_superfamily@100,0.17439878383641166,,,A40 (GPU 6),2026-12-15,phase1/contam/final_sum0.5+csls@all.json
+SCOPe40 TEST (300 q) + AFDB 7.5 M,ours,,sum0.5+csls@all K1000,final_recall_superfamily@300,0.28710018269859267,,,A40 (GPU 6),2026-12-15,phase1/contam/final_sum0.5+csls@all.json
+SCOPe40 TEST (300 q) + AFDB 7.5 M,ours,,sum0.5+csls@all K1000,final_recall_superfamily@1000,0.3929637949048045,,,A40 (GPU 6),2026-12-15,phase1/contam/final_sum0.5+csls@all.json
+SCOPe40 TEST (300 q) + AFDB 7.5 M,ours,,sum0.5+csls@all K1000,final_recall_fold@100,0.010899902652176165,,,A40 (GPU 6),2026-12-15,phase1/contam/final_sum0.5+csls@all.json
+SCOPe40 TEST (300 q) + AFDB 7.5 M,ours,,sum0.5+csls@all K1000,final_recall_fold@300,0.024717422901040533,,,A40 (GPU 6),2026-12-15,phase1/contam/final_sum0.5+csls@all.json
+SCOPe40 TEST (300 q) + AFDB 7.5 M,ours,,sum0.5+csls@all K1000,final_recall_fold@1000,0.07338590475939971,,,A40 (GPU 6),2026-12-15,phase1/contam/final_sum0.5+csls@all.json
+SCOPe40 TEST (300 q) + AFDB 7.5 M,Foldseek default,d609cff,fs_default_all,final_recall_family@100,0.20508127867690665,,,"16 CPU threads, shared",2026-12-15,phase8/fs_scale/fs_default_all.json
+SCOPe40 TEST (300 q) + AFDB 7.5 M,Foldseek default,d609cff,fs_default_all,final_recall_family@300,0.32606981903834015,,,"16 CPU threads, shared",2026-12-15,phase8/fs_scale/fs_default_all.json
+SCOPe40 TEST (300 q) + AFDB 7.5 M,Foldseek default,d609cff,fs_default_all,final_recall_family@1000,0.40807421127913773,,,"16 CPU threads, shared",2026-12-15,phase8/fs_scale/fs_default_all.json
+SCOPe40 TEST (300 q) + AFDB 7.5 M,Foldseek default,d609cff,fs_default_all,final_recall_superfamily@100,0.05614981716415927,,,"16 CPU threads, shared",2026-12-15,phase8/fs_scale/fs_default_all.json
+SCOPe40 TEST (300 q) + AFDB 7.5 M,Foldseek default,d609cff,fs_default_all,final_recall_superfamily@300,0.0879355845856679,,,"16 CPU threads, shared",2026-12-15,phase8/fs_scale/fs_default_all.json
+SCOPe40 TEST (300 q) + AFDB 7.5 M,Foldseek default,d609cff,fs_default_all,final_recall_superfamily@1000,0.14316071162999086,,,"16 CPU threads, shared",2026-12-15,phase8/fs_scale/fs_default_all.json
+SCOPe40 TEST (300 q) + AFDB 7.5 M,Foldseek default,d609cff,fs_default_all,final_recall_fold@100,6.516175228128073e-05,,,"16 CPU threads, shared",2026-12-15,phase8/fs_scale/fs_default_all.json
+SCOPe40 TEST (300 q) + AFDB 7.5 M,Foldseek default,d609cff,fs_default_all,final_recall_fold@300,0.0006761673239476724,,,"16 CPU threads, shared",2026-12-15,phase8/fs_scale/fs_default_all.json
+SCOPe40 TEST (300 q) + AFDB 7.5 M,Foldseek default,d609cff,fs_default_all,final_recall_fold@1000,0.001865080475211005,,,"16 CPU threads, shared",2026-12-15,phase8/fs_scale/fs_default_all.json
+SCOPe40 TEST (300 q) + AFDB 7.5 M,Foldseek default,d609cff,fs_default_all,ms_per_query,364.21540979,,,"16 CPU threads, load 37.64 39.17 43.81",2026-12-15,phase8/fs_scale/fs_default_all.json
+SCOPe40 TEST (300 q) + AFDB 7.5 M,Foldseek ms1000,d609cff,fs_ms1000_all,final_recall_family@100,0.20508127867690665,,,"16 CPU threads, shared",2026-12-15,phase8/fs_scale/fs_ms1000_all.json
+SCOPe40 TEST (300 q) + AFDB 7.5 M,Foldseek ms1000,d609cff,fs_ms1000_all,final_recall_family@300,0.32606981903834015,,,"16 CPU threads, shared",2026-12-15,phase8/fs_scale/fs_ms1000_all.json
+SCOPe40 TEST (300 q) + AFDB 7.5 M,Foldseek ms1000,d609cff,fs_ms1000_all,final_recall_family@1000,0.40807421127913773,,,"16 CPU threads, shared",2026-12-15,phase8/fs_scale/fs_ms1000_all.json
+SCOPe40 TEST (300 q) + AFDB 7.5 M,Foldseek ms1000,d609cff,fs_ms1000_all,final_recall_superfamily@100,0.05614981716415927,,,"16 CPU threads, shared",2026-12-15,phase8/fs_scale/fs_ms1000_all.json
+SCOPe40 TEST (300 q) + AFDB 7.5 M,Foldseek ms1000,d609cff,fs_ms1000_all,final_recall_superfamily@300,0.0879355845856679,,,"16 CPU threads, shared",2026-12-15,phase8/fs_scale/fs_ms1000_all.json
+SCOPe40 TEST (300 q) + AFDB 7.5 M,Foldseek ms1000,d609cff,fs_ms1000_all,final_recall_superfamily@1000,0.14316071162999086,,,"16 CPU threads, shared",2026-12-15,phase8/fs_scale/fs_ms1000_all.json
+SCOPe40 TEST (300 q) + AFDB 7.5 M,Foldseek ms1000,d609cff,fs_ms1000_all,final_recall_fold@100,6.516175228128073e-05,,,"16 CPU threads, shared",2026-12-15,phase8/fs_scale/fs_ms1000_all.json
+SCOPe40 TEST (300 q) + AFDB 7.5 M,Foldseek ms1000,d609cff,fs_ms1000_all,final_recall_fold@300,0.0006761673239476724,,,"16 CPU threads, shared",2026-12-15,phase8/fs_scale/fs_ms1000_all.json
+SCOPe40 TEST (300 q) + AFDB 7.5 M,Foldseek ms1000,d609cff,fs_ms1000_all,final_recall_fold@1000,0.001865080475211005,,,"16 CPU threads, shared",2026-12-15,phase8/fs_scale/fs_ms1000_all.json
+SCOPe40 TEST (300 q) + AFDB 7.5 M,Foldseek ms1000,d609cff,fs_ms1000_all,ms_per_query,320.88114716666666,,,"16 CPU threads, load 47.83 45.11 44.19",2026-12-15,phase8/fs_scale/fs_ms1000_all.json

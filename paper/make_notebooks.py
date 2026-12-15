@@ -171,6 +171,19 @@ g = lambda tag, m: float(c[(c.setting==tag)&(c.metric==m)].value.iloc[0])
 show(f"Removing the likely homologs changes superfamily recall@1000 by at most "
      f"{max(g(s,'stage1_recall_homologs_removed_superfamily@1000')-g(s,'stage1_recall_plain_superfamily@1000') for s in c.setting.unique()):.3f}: "
      "the distractors that push positives out of the shortlist are not homologs, so the loss at scale is real.")"""),
+    md("### Table 8. Speed on CPU (16 threads)\n\n*Status: measured on a shared machine (load recorded); quiet-machine "
+       "repeat pending. Stages 2-3 by the upstream 0p CPU engine for both rows; ours adds its Stage 1 (6.7 s for all queries).*"),
+    code("""c = rd('tab8_cpu16.csv')
+ms = c[c.metric.str.startswith('ms_per_query')].groupby(['method','setting']).value.mean().rename('ms / query (mean of 2)')
+r = c[c.metric.str.startswith('roc5')].pivot_table(index=['method','setting'], columns='metric', values='value')
+display(pd.concat([ms, r], axis=1).round(3))"""),
+    md("### Table 9. End to end at AFDB scale: ours vs 0p vs Foldseek on the same distractors\n\n*Status: measured; 300 TEST "
+       "queries; recall of SCOPe-labelled positives in the final hit list (AFDB homologs count as misses).*"),
+    code("""c = rd('tab9_scale_tools.csv')
+t = c[c.metric.str.startswith('final_recall')].copy()
+t['level'] = t.metric.str.split('_').str[2].str.split('@').str[0]; t['top'] = t.metric.str.split('@').str[1].astype(int)
+display(t.pivot_table(index=['benchmark','method','level'], columns='top', values='value').round(3))
+display(c[c.metric=='ms_per_query'][['benchmark','method','value','hardware']].round(1))"""),
     md("### Table 2. Held-out benchmark: CATH S40 (nothing tuned on CATH)\n\n*Status: preliminary (settings chosen on "
        "SCOPe40 before CATH was run; our 1,000-query panel; 95 % CIs from a 10,000-replicate topology bootstrap).*"),
     code("""co = rd('tab3_cath_ours.csv'); cb = rd('tab0_cath_baselines.csv')

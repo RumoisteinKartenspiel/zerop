@@ -56,3 +56,19 @@ Recall of exclusive SCOPe positives in the final top 100 / 300 / 1000 (family; s
 
 The same 300 queries against SCOPe40 alone give Foldseek 0.870; 0.644; 0.213 (top 100): every tool loses
 positives with distractors, and ours keeps the most. Foldseek exhaustive and 7.5 M: p8_fs_scale (running).
+
+## CPU, 16 threads (measured 2026-12-15 19:14-19:25 by `date`; shared machine, 1-min load 27.6-50.5 of 192 cores, logged in phase8/runs/machine_load.txt; quiet-machine repeat still to do)
+
+All 11,211 SCOPe40 queries; upstream 0p CPU engine (`sw_fast_0p_mmap`, int8 AVX2) for stages 2-3; our Stage 1
+(t0 + 0.5 z3 − 0.5 r_t) given as candidate lists; Stage-1 CPU time 6.74 s wall for all queries (make_cands, 16 threads,
+incl. I/O) added to every row. Two repeats each; TEST ROC5 (exclusive) with fold-bootstrap 95 % CI.
+
+| Run | ms / query (2 repeats) | TEST ROC5 family | superfamily | fold |
+|---|---|---|---|---|
+| 0p stock K1000 (aa 1.4) | 15.1 / 15.2 | 0.883 | 0.618 | 0.180 |
+| 0p stock K500 tm-fast1 | 6.3 / 6.3 | 0.856 | 0.572 | 0.165 |
+| ours K500 (gate 35, skip-rev-early, tm-fast1) | 4.73 / 4.80 | 0.904 [0.885, 0.923] | 0.652 [0.584, 0.721] | 0.212 [0.167, 0.270] |
+| ours K1000 | 7.93 / 7.95 | 0.914 [0.896, 0.932] | 0.673 [0.605, 0.740] | 0.216 [0.170, 0.272] |
+| ours K2000 | 13.11 / 12.95 | 0.919 [0.902, 0.937] | 0.681 [0.614, 0.748] | 0.215 [0.171, 0.270] |
+
+On CPU our K500 is faster than stock 0p K500 and more accurate than stock 0p K1000 at a third of its time.

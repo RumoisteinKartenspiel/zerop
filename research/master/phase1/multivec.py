@@ -6,6 +6,7 @@ max-pooling of the 3Di cosine, next to the global vector. Score = cos(t0) + 0.5 
 multi-vector: a partial test of the idea. usage: multivec.py OUT_PREFIX [WIN STRIDE]"""
 import sys, os, json, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import vecs as V
+NSUB = int(os.environ.get("MV_N", "500000"))   # nested AFDB subset size (same ranking as scale_recall)
 out = sys.argv[1]; WIN = int(sys.argv[2]) if len(sys.argv) > 2 else 120; STR = int(sys.argv[3]) if len(sys.argv) > 3 else 60
 D = "/home/noahh/frontier_testbed/data/afdb50_sample"; W = "/home/noahh/frontier_testbed/zerop_master"
 M = V.Z3Model.load(W + "/phase1/z3model_dev.npz")
@@ -16,7 +17,7 @@ def splitmix(x):
     x = (x ^ (x >> np.uint64(27))) * np.uint64(0x94D049BB133111EB)
     return x ^ (x >> np.uint64(31))
 with np.errstate(over="ignore"):
-    sel = np.sort(np.argsort(splitmix(keys.astype(np.uint64) ^ np.uint64(20261215)))[:500000])
+    sel = np.sort(np.argsort(splitmix(keys.astype(np.uint64) ^ np.uint64(20261215)))[:NSUB])
 names = V.scope_names(); NS = len(names)
 ss_s = V.scope_3di(names)
 idx = {}
@@ -31,7 +32,7 @@ for i, s in enumerate(seqs):
         for a in range(0, len(s) - WIN + 1, STR): win_owner.append(i); win_seq.append(s[a:a + WIN])
         if (len(s) - WIN) % STR: win_owner.append(i); win_seq.append(s[-WIN:])
 win_owner = np.array(win_owner)
-zw = M.transform(win_seq)   # single process (BLAS threads from OMP_NUM_THREADS), stays within the thread budget; print("windows", len(win_seq), flush=True)
+zw = np.concatenate([M.transform(win_seq[i:i + 200000]) for i in range(0, len(win_seq), 200000)])  # chunked: raw features are 8000-D   # single process (BLAS threads from OMP_NUM_THREADS), stays within the thread budget; print("windows", len(win_seq), flush=True)
 zg = np.vstack([np.load("/dev/shm/zerop_master/p1/z3_scope.npy").astype(np.float32), V.l2(np.load(D + "/vec/afdb.z3i8.npy", mmap_mode="r")[sel].astype(np.float32))])
 t0 = np.vstack([V.l2(V.scope_tier0(names).astype(np.float32)), V.l2(np.asarray(np.memmap(D + "/vec/afdb.t0f16", np.float16, "r").reshape(-1, 512)[sel], np.float32))])
 X = np.hstack([t0, np.sqrt(0.5) * zg]).astype(np.float32)
@@ -63,4 +64,4 @@ for mode in ("global", "multi"):
     print(mode, {k: [round(x, 3) for x in v] for k, v in res[mode].items()}, flush=True)
 gid = lambda T: np.where(T < NS, -1 - T, sel[np.maximum(T - NS, 0)])   # same id convention as the phase-1c dumps
 np.savez(out + "_tops.npz", qsel=qsel, global_top=gid(tops["global"]), multi_top=gid(tops["multi"]))
-json.dump({"budgets": B, "window": WIN, "stride": STR, "n_windows": int(len(win_seq)), "recall": res}, open(out + ".json", "w"), indent=1)
+json.dump({"budgets": B, "window": WIN, "stride": STR, "n_afdb": NSUB, "n_windows": int(len(win_seq)), "recall": res}, open(out + ".json", "w"), indent=1)
