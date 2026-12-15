@@ -10,7 +10,7 @@
 // of the full 0PDBv4 DB as long as the shortlist contains the stock Stage-1 top-k (see --exact).
 //
 //   zerop_compact build    SRC PROJ OUT [--group 4] [--level 19] [--dict-kb 32] [--limit N | --keys FILE]
-//                          [--seg SEG_I32] [--sample-frames 4096]
+//                          [--seg SEG_I32] [--sample-frames 4096] [--vec-out F16FILE]
 //                          SRC: a Foldseek DB prefix (needs SRC, SRC_ca, SRC_h) or a zerop coords.bin
 //   zerop_compact feat-set COORDS_BIN PROJ OUT_PREFIX [--seg SEG_I32]   coords.bin -> zerop raw set
 //   zerop_compact stage1   OUT QUERY_TIER0_F32 OUT_IDS[.bin] [--n 1000] [--margin M [--cap 20000] | --exact]
@@ -757,6 +757,7 @@ static int cmd_build(int argc, char** argv) {
     const size_t dict_kb = std::stoul(arg_after(argc, argv, "--dict-kb", "32"));
     const size_t sample_frames = std::stoul(arg_after(argc, argv, "--sample-frames", "4096")); if (sample_frames < 1) die("--sample-frames must be at least 1");
     Proj P = load_proj(proj);
+    const string vec_out = arg_after(argc, argv, "--vec-out", "");   // optional: fp16 512-D Stage-1 vectors, entry order
     const bool coords_in = db.size() > 4 && db.compare(db.size() - 4, 4, ".bin") == 0;
     FsDb* F = nullptr; vector<Raw> craw; vector<size_t> sel; size_t ntot;
     if (coords_in) { craw = read_coords_raw(db, segf); ntot = craw.size(); }
@@ -800,11 +801,13 @@ static int cmd_build(int argc, char** argv) {
     fprintf(stderr, "build: models + dictionary (%zu B) + SQ8 ranges from %u sample frames (%.1fs)\n", dict.size(), ns, omp_get_wtime() - t0);
     ZSTD_CDict* cd = ZSTD_createCDict(dict.data(), dict.size(), lvl); if (!cd) die("cannot create the zstd dictionary");
     FILE* fz = open_w(out + ".zf"); FILE* fq = open_w(out + ".sq8"); FILE* fx = open_w(out + ".sq8x");
+    FILE* fv = vec_out.empty() ? nullptr : open_w(vec_out);
     vector<uint64_t> off(nf + 1, 0); uint64_t pos = 0; size_t res = 0, bad = 0, clipped = 0, offg = 0; uint64_t rans_bytes = 0;
     const uint32_t SB_ = 65536;   // frames per super-batch (written in order)
     for (uint32_t f0 = 0; f0 < nf; f0 += SB_) {
         uint32_t f1 = std::min(nf, f0 + SB_); vector<vector<uint8_t>> frames(f1 - f0);
         uint32_t e0 = f0 * G, e1 = std::min(n, f1 * G); vector<uint8_t> codes((size_t)(e1 - e0) * T0);
+        vector<_Float16> vh(fv ? (size_t)(e1 - e0) * T0 : 0);
         const uint32_t FPC = (uint32_t)std::max<size_t>(1, CH / G);
         vector<Rec> sb_recs(g_gpu ? e1 - e0 : 0);
         vector<std::pair<uint32_t, vector<float>>> clips;   // entries outside the SQ8 range: id, float vector
@@ -826,6 +829,7 @@ static int cmd_build(int argc, char** argv) {
                 }
                 if (g_gpu) { for (size_t i = 0; i < recs.size(); ++i) sb_recs[eb - e0 + i] = std::move(recs[i]); continue; }
                 vector<vector<float>> fe(recs.size()); vector<float> V(recs.size() * T0); featurize_batch(recs, 0, recs.size(), P, fe, V.data());
+                if (fv) for (size_t t = 0; t < recs.size() * T0; ++t) vh[(size_t)(eb - e0) * T0 + t] = (_Float16)V[t];
                 for (size_t i = 0; i < recs.size(); ++i) if (sq8_encode(Q, &V[i * T0], &codes[(size_t)(eb - e0 + i) * T0]) > 0) {
                     ++clipped;
 #pragma omp critical(zc_clip)
@@ -836,14 +840,17 @@ static int cmd_build(int argc, char** argv) {
         }
         if (g_gpu) {
             vector<vector<float>> fe; vector<float> V(sb_recs.size() * T0); featurize_all(sb_recs, P, fe, V.data());
+            if (fv) for (size_t t = 0; t < sb_recs.size() * T0; ++t) vh[t] = (_Float16)V[t];
             for (size_t i = 0; i < sb_recs.size(); ++i) if (sq8_encode(Q, &V[i * T0], &codes[i * T0]) > 0) { ++clipped; clips.emplace_back(e0 + (uint32_t)i, vector<float>(&V[i * T0], &V[i * T0] + T0)); }
         }
         for (uint32_t fi = f0; fi < f1; ++fi) { off[fi] = pos; fwrite(frames[fi - f0].data(), 1, frames[fi - f0].size(), fz); pos += frames[fi - f0].size(); }
         fwrite(codes.data(), 1, codes.size(), fq);
+        if (fv) fwrite(vh.data(), 2, vh.size(), fv);
         std::sort(clips.begin(), clips.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
         for (auto& c : clips) { fwrite(&c.first, 4, 1, fx); fwrite(c.second.data(), 4, T0, fx); }
         fprintf(stderr, "build: %u/%u entries, %.0fs\n", e1, n, omp_get_wtime() - t0);
     }
+    if (fv) close_w(fv, vec_out);
     off[nf] = pos; close_w(fz, out + ".zf"); close_w(fq, out + ".sq8"); close_w(fx, out + ".sq8x"); ZSTD_freeCDict(cd);
     FILE* fo = open_w(out + ".zoff"); fwrite(ZOFF_MAGIC, 1, 8, fo); fwrite(&n, 4, 1, fo); fwrite(&G, 4, 1, fo); fwrite(&nf, 4, 1, fo); fwrite(off.data(), 8, (size_t)nf + 1, fo); close_w(fo, out + ".zoff");
     FILE* fd = open_w(out + ".zdict"); fwrite(dict.data(), 1, dict.size(), fd); close_w(fd, out + ".zdict");
