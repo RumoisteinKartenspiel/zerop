@@ -268,8 +268,8 @@ Middle-stage SW cost at 5 M: 7.6 s for 300 queries x 10k candidates = 25 ms/quer
 since it depends on K1 only. The gain at 1000 holds (+0.051 superfamily over our plain list, +0.163 over 0p, +0.32
 over Foldseek default), but on SCOPe labels top-100/300 recall drops: AFDB entries with high SW scores outrank SCOPe
 positives (these are often true structural homologs, see direction 4). Rank fusion (rrfn) is 0.488 at 1000 on TEST
-but was not chosen on DEV, so the chosen number stays 0.484. Estimated 54 M cost (not measured): Stage-1 scan ~2 ms
-(phase 3) + middle SW 25 ms + 3D stages ~4 ms ≈ 31 ms/query on one A40.
+but was not chosen on DEV, so the chosen number stays 0.484. Estimated 54 M cost (not measured end to end): Stage-1 scan ~2 ms
+(phase 3) + middle SW 25.6 ms + 3D of 1000 ungated AFDB-sized entries 15.5 ms (both measured on GPU 6 alone, phase 8) ≈ 44 ms/query on one A40.
 
 ### Direction 4: two truths side by side (0.5 M, 300 TEST queries)
 

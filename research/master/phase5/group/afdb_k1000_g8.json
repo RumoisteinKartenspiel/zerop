@@ -1,0 +1,2 @@
+{"mode": "gpu", "entries": 150000, "residues": 39233934, "best_sec": 1.0899, "res_per_s": 35997892, "kernel_sec": 0.1451}
+{"mode": "gpu_shortlist_desc", "entries": 150000, "K": 1000, "queries": 50, "res_per_query": 261258, "decode_ms": 2.013, "desc_ms": 11.728, "total_ms": 13.742, "desc_res_per_s": 22275642, "total_res_per_s": 19012236, "bad": 0, "check_entries_differing": -1}

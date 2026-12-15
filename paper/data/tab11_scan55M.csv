@@ -1,0 +1,13 @@
+benchmark,method,version,setting,metric,value,ci_lo,ci_hi,hardware,date,run_record
+"Stage-1 scan, 55 M entries (5 M AFDB vectors x 11)","512-bit sign codes (64 B/entry), on device",,bits512_N55000000_B512,ms_per_query_best_of_reps,1.686441410356565,,,"NVIDIA A40 (GPU 6, alone)",2026-12-15,phase3/s1_scan_54M.json
+"Stage-1 scan, 55 M entries (5 M AFDB vectors x 11)","512-bit sign codes (64 B/entry), on device",,bits512_N55000000_B512,query_batch,512,,,,2026-12-15,
+"Stage-1 scan, 55 M entries (5 M AFDB vectors x 11)","512-bit sign codes (64 B/entry), on device",,bits512_N55000000_B2048,ms_per_query_best_of_reps,1.651558470200598,,,"NVIDIA A40 (GPU 6, alone)",2026-12-15,phase3/s1_scan_54M.json
+"Stage-1 scan, 55 M entries (5 M AFDB vectors x 11)","512-bit sign codes (64 B/entry), on device",,bits512_N55000000_B2048,query_batch,2048,,,,2026-12-15,
+"Stage-1 scan, 55 M entries (5 M AFDB vectors x 11)","128-D vectors (128 B int8 code stand-in), on device",,pca128_fp16_N55000000_B512,ms_per_query_best_of_reps,1.4386602617832978,,,"NVIDIA A40 (GPU 6, alone)",2026-12-15,phase3/s1_scan_54M.json
+"Stage-1 scan, 55 M entries (5 M AFDB vectors x 11)","128-D vectors (128 B int8 code stand-in), on device",,pca128_fp16_N55000000_B512,query_batch,512,,,,2026-12-15,
+"Stage-1 scan, 55 M entries (5 M AFDB vectors x 11)","128-D vectors (128 B int8 code stand-in), on device",,pca128_fp16_N55000000_B2048,ms_per_query_best_of_reps,1.4748650424394327,,,"NVIDIA A40 (GPU 6, alone)",2026-12-15,phase3/s1_scan_54M.json
+"Stage-1 scan, 55 M entries (5 M AFDB vectors x 11)","128-D vectors (128 B int8 code stand-in), on device",,pca128_fp16_N55000000_B2048,query_batch,2048,,,,2026-12-15,
+"Stage-1 scan, 55 M entries (5 M AFDB vectors x 11)","768-D fp16 (1,536 B/entry), streamed from host RAM",,fp16_768_stream_N55000000_B512,ms_per_query_best_of_reps,10.233468585965966,,,"NVIDIA A40 (GPU 6, alone)",2026-12-15,phase3/s1_scan_54M.json
+"Stage-1 scan, 55 M entries (5 M AFDB vectors x 11)","768-D fp16 (1,536 B/entry), streamed from host RAM",,fp16_768_stream_N55000000_B512,query_batch,512,,,,2026-12-15,
+"Stage-1 scan, 55 M entries (5 M AFDB vectors x 11)","768-D fp16 (1,536 B/entry), streamed from host RAM",,fp16_768_stream_N55000000_B2048,ms_per_query_best_of_reps,3.3256479375154413,,,"NVIDIA A40 (GPU 6, alone)",2026-12-15,phase3/s1_scan_54M.json
+"Stage-1 scan, 55 M entries (5 M AFDB vectors x 11)","768-D fp16 (1,536 B/entry), streamed from host RAM",,fp16_768_stream_N55000000_B2048,query_batch,2048,,,,2026-12-15,

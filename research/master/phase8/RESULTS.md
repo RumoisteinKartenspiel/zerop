@@ -124,3 +124,25 @@ sensitivity is -s 9.5, so the -s 9.5 rows repeat the default (and agree with it 
 at 0.5 M and 0.174 / 0.287 / 0.393 at 7.5 M. Caveat: Foldseek's E-value grows with database size, so at 7.5 M its
 reported list is cut by -e 10 before 1000 hits for many queries; this is how the tool behaves at that size, not a
 setting we tuned.
+
+## Tool timings with spread (WCCN default, engine v6; A40 GPU 6 alone; 3 runs: 22:06 p7_tool_wccn2, 22:09-22:15 p8_gpu6_reps)
+
+| Mode | engine ms/query, runs 1 / 2 / 3 | mean (range) | all queries ROC5 (cross-fitted) | TEST ROC5 |
+|---|---|---|---|---|
+| fast (K500) | 2.74 / 2.67 / 2.68 | 2.70 (2.67-2.74) | 0.919 / 0.679 / 0.246 | 0.915 / 0.670 / 0.222 |
+| default (K1000) | 4.08 / 4.07 / 4.09 | 4.08 (4.07-4.09) | 0.923 / 0.691 / 0.249 | 0.920 / 0.681 / 0.225 |
+| sensitive (K2000) | 6.46 / 6.48 / 6.48 | 6.47 (6.46-6.48) | 0.925 / 0.694 / 0.250 | 0.921 / 0.686 / 0.225 |
+
+Engine ms/query = engine clock from DB open to last TSV byte / 11,211 queries; process start, CUDA context and query
+preparation (~9 s per 11,211 queries, CPU) are excluded and listed in `phase8/reps_gpu6/*.time.txt`.
+
+## Middle stage at 0.5 M timed alone on GPU 6 (22:12, ours sum+CSLS, K1 = 10k, 300 TEST queries; `phase8/reps_gpu6`)
+
+| Stage | engine time / query | note |
+|---|---|---|
+| SW over 10k candidates (int8, 41-42 GCUPS) | 25.6 ms kernel+stage 2 (38.7 ms incl. process start and I/O for two engine calls) | 2.97 G cells / query |
+| 3D rescoring of the top 1000 (no gate, tm-fast1) | 15.5 ms | AFDB entries are longer than SCOPe's |
+| Stage-1 scan | 0.17-0.19 ms at 5 M (phase 3), est. ~2 ms at 54 M | |
+
+Recall equals the lane run (superfamily 0.418 / 0.597 / 0.737). Corrected estimate for 54 M: ~2 + 26 + 16 ≈ 44 ms/query
+(the earlier ~31 ms assumed the 4 ms 3D cost of SCOPe-sized, gated lists).

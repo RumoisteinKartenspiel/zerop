@@ -331,3 +331,24 @@ ROC5 on the freshly decoded DB: all 0.918 / 0.681 / 0.247, TEST 0.915 / 0.674 / 
 run. So per query batch (here: all queries at once), searching straight from the 1.79 B/res store costs +6-7 % time,
 inside the 15 % gate. This holds when a batch is large enough to amortise decoding the whole store; for single queries
 against a large store the per-shortlist path (section 11, ~20 ms/query) or the one-time expansion (section 12) applies.
+
+## 14. Batched shortlist decoding (measured 2026-12-15 22:23, A40 GPU 6 alone; `jobs/p5_shortlist_group.sh`)
+
+The shortlists of G queries are decoded and featurised in one launch (`ZC_SL_GROUP=G`, `src/zcodec_gpu.cu`, binary
+`phase5/bin/zcodec_gpu_slg`); K = 1000 random entries per query, 50 timed groups, times per query:
+
+| Store | G | decode ms | descriptors ms | total ms / query |
+|---|---|---|---|---|
+| AFDB 150k (262 k residues / query) | 1 | 11.08 | 12.40 | 23.48 |
+| | 8 | 2.01 | 11.73 | 13.74 |
+| | 32 | 0.85 | 11.59 | 12.43 |
+| | 128 | 0.59 | 11.68 | 12.27 |
+| SCOPe40 (174 k residues / query) | 1 | 13.25 | 5.75 | 19.01 |
+| | 4 | 6.15 | 5.42 | 11.56 |
+| | 11 (whole store) | 3.54 | 5.29 | 8.83 |
+
+Batching removes the decode cost (one thread per entry no longer starves the GPU: 11.1 → 0.6 ms on AFDB), halving the
+total. What remains is the Stage-2 descriptor kernel at ~22 M residues/s on AFDB-length entries (32 M res/s on SCOPe),
+which is already saturated, so 12 ms/query for 1000 AFDB-sized candidates is the floor of this path: 3x the 4 ms budget.
+Per-query search from the store therefore needs a faster descriptor kernel (or descriptors stored, +~55 B/res); the
+batch mode of section 13 (decode the whole store once per batch) and the one-time expansion remain the recommended modes.

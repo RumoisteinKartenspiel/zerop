@@ -184,6 +184,41 @@ t = c[c.metric.str.startswith('final_recall')].copy()
 t['level'] = t.metric.str.split('_').str[2].str.split('@').str[0]; t['top'] = t.metric.str.split('@').str[1].astype(int)
 display(t.pivot_table(index=['benchmark','method','level'], columns='top', values='value').round(3))
 display(c[c.metric=='ms_per_query'][['benchmark','method','value','hardware']].round(1))"""),
+    md("### Table 10. The tool: three modes, final settings\n\n*Status: final for SCOPe40 (WCCN Stage 1 + final-z3 inside "
+       "engine v6; `zerop_fe.py` default). Engine ms/query: 3 runs on GPU 6 alone. TEST ROC5 (exclusive) with 10,000-replicate "
+       "fold-bootstrap CIs; Δ = paired difference. 'All, cross-fitted' scores DEV queries with a metric fitted on TEST folds "
+       "and TEST queries with the DEV-fitted metric. CATH: WCCN Stage 1 without final-z3 (engine v5), vs the summed-vector "
+       "Stage 1 at the same K.*"),
+    code("""c = rd('tab10_tool_modes.csv')
+rows = []
+for t in c[c.benchmark.str.startswith('SCOPe')].setting.unique():
+    q = c[c.setting==t]; ms = q[q.metric.str.startswith('engine_ms')].value
+    r = {'mode': t, 'engine ms/query': f"{ms.mean():.2f} ({ms.min():.2f}-{ms.max():.2f})"}
+    for l in ['family','superfamily','fold']:
+        e = q[(q.metric==f'roc5_excl_{l}') & q.benchmark.str.contains('TEST')].iloc[0]
+        x = q[(q.metric==f'roc5_excl_{l}') & q.benchmark.str.contains('cross')].iloc[0]
+        d0 = q[q.metric==f'diff_vs_0p_default_K1000_{l}'].iloc[0]
+        r[f'TEST {l}'] = f"{e.value:.3f} [{e.ci_lo:.3f}, {e.ci_hi:.3f}]"; r[f'all (cross-fit) {l}'] = f"{x.value:.3f}"
+        r[f'Δ vs 0p K1000 {l}'] = f"{d0.value:+.3f} [{d0.ci_lo:+.3f}, {d0.ci_hi:+.3f}]"
+    rows.append(r)
+display(pd.DataFrame(rows))
+k = c[c.benchmark.str.startswith('CATH')]
+display(k[['setting','metric','value','ci_lo','ci_hi']].round(4))
+q = c[c.setting=='toolw_default (K1000)']; g = lambda m, b='TEST': q[(q.metric==m) & q.benchmark.str.contains(b)].iloc[0]
+show(f"The default mode runs at {q[q.metric.str.startswith('engine_ms')].value.mean():.2f} ms per query and improves on 0p's default "
+     f"on TEST by {g('diff_vs_0p_default_K1000_family').value:+.3f} / {g('diff_vs_0p_default_K1000_superfamily').value:+.3f} / "
+     f"{g('diff_vs_0p_default_K1000_fold').value:+.3f} ROC5 (family / superfamily / fold, all CIs exclude 0); on all queries with "
+     f"cross-fitting it reaches {g('roc5_excl_family','cross').value:.3f} / {g('roc5_excl_superfamily','cross').value:.3f} / {g('roc5_excl_fold','cross').value:.3f}.")"""),
+    md("### Table 11. Stage-1 scan at AlphaFold-database size (measured, 55 M entries)\n\n*Status: measured on GPU 6 alone with "
+       "the 5 M AFDB sample vectors replicated 11x (scan time does not depend on vector content); exact scores + threshold "
+       "top-K selection; query-side vector computation excluded.*"),
+    code("""c = rd('tab11_scan55M.csv')
+t = c.pivot_table(index=['method','setting'], columns='metric', values='value').reset_index()
+display(t.round(3))
+b = c[(c.metric=='ms_per_query_best_of_reps')]
+show(f"Scanning 55 M entries costs {b[b.setting.str.startswith('bits512')].value.min():.2f} ms per query with 64-byte codes, "
+     f"{b[b.setting.str.startswith('pca128')].value.min():.2f} ms with 128-byte codes and {b[b.setting.str.startswith('fp16')].value.min():.2f} ms "
+     "with the full vectors streamed from host memory: the scan is not the bottleneck at AFDB scale.")"""),
     md("### Table 2. Held-out benchmark: CATH S40 (nothing tuned on CATH)\n\n*Status: preliminary (settings chosen on "
        "SCOPe40 before CATH was run; our 1,000-query panel; 95 % CIs from a 10,000-replicate topology bootstrap).*"),
     code("""co = rd('tab3_cath_ours.csv'); cb = rd('tab0_cath_baselines.csv')

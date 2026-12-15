@@ -136,7 +136,9 @@ bool zc_gpu_shortlist_bench(const ModelView& md, const uint8_t* zcd, size_t zb, 
       rd(P48); rd(Pq); rd(Pl); rd(Pf); }
     zc_gpu_init(P48.data(), Pq.data(), Pl.data(), Pf.data());
     for (size_t i = 0; i < n; ++i) if ((int)L[i] > g_lmax) { fprintf(stderr, "L beyond null table\n"); return false; }
-    K = (int)std::min<size_t>(K, n);
+    // ZC_SL_GROUP=G: decode the shortlists of G queries in one launch (K*G entries; batched search), times reported per query
+    int G = 1; if (const char* g = getenv("ZC_SL_GROUP")) G = std::max(1, atoi(g));
+    K = (int)std::min<size_t>((size_t)K * G, n); const double perq = (double)G;
     DevModel m = upload_model(md); DevStore s = upload_store(zcd, zb, off, L, n);
     std::vector<uint32_t> Ls(L, L + n); std::sort(Ls.begin(), Ls.end(), std::greater<uint32_t>());
     int64_t Rmax = 0; for (int k = 0; k < K; ++k) Rmax += Ls[k];
@@ -183,7 +185,8 @@ bool zc_gpu_shortlist_bench(const ModelView& md, const uint8_t* zcd, size_t zb, 
     }
     printf("{\"mode\": \"gpu_shortlist_desc\", \"entries\": %zu, \"K\": %d, \"queries\": %d, \"res_per_query\": %.0f, \"decode_ms\": %.3f, \"desc_ms\": %.3f, "
            "\"total_ms\": %.3f, \"desc_res_per_s\": %.0f, \"total_res_per_s\": %.0f, \"bad\": %d, \"check_entries_differing\": %lld}\n",
-           n, K, nq, sres / nq, sd / nq, sf / nq, (sd + sf) / nq, sres / (sf / 1000), sres / ((sd + sf) / 1000), bad_total, mism);
+           n, (int)(K / perq), nq, sres / nq / perq, sd / nq / perq, sf / nq / perq, (sd + sf) / nq / perq, sres / (sf / 1000), sres / ((sd + sf) / 1000), bad_total, mism);
+    fprintf(stderr, "group %d: %d entries per launch\n", G, K);
     for (void* p : {(void*)d_tab, (void*)d_ids, (void*)d_loff, (void*)d_xyz, (void*)d_isb, (void*)d_cell, (void*)d_ca, (void*)d_feat, (void*)d_ent, (void*)d_seg, (void*)d_L, (void*)d_n20, d_res}) cudaFree(p);
     free_store(s); free_model(m);
     return bad_total == 0;

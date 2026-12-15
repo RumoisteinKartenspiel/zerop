@@ -26,6 +26,7 @@ TAB = "/home/noahh/frontier_testbed/exp/gpu/compact/tables"
 PROJ = os.environ.get("ZEROP_PROJ", TAB + "/tier0_proj.f32")
 NULL = os.environ.get("ZC_NULL_TABLE", TAB + "/null_moments.f64")
 WCCN = os.environ.get("ZEROP_WCCN", W + "/phase1/wccn_dev_l0.1.npz")
+WCCN_TM = os.environ.get("ZEROP_WCCN_TM", W + "/phase1/wccn_tm_l0.1.npz")   # fitted on AFDB TM >= 0.5 pairs only (no SCOPe labels)
 CALIB = os.environ.get("ZEROP_CALIB", W + "/phase6/calib2_k1000_sxcs_model.npz")
 Z3M = os.environ.get("ZEROP_Z3_MODEL", W + "/phase1/z3model_dev.bin")
 MODES = {"fast": 500, "default": 1000, "sensitive": 2000}
@@ -82,8 +83,8 @@ def build(a):
     os.makedirs(a.outdir, exist_ok=True); t = time.time()
     n = make_db(a.fsdb, a.outdir, a.threads)
     sh([BIN["z3"], Z3M, a.fsdb + "_ss", a.outdir + "/z3t.f16", "--w", str(a.w)], a.threads)
-    if a.metric == "wccn":
-        u = wccn_apply(a.outdir + "/db", a.outdir + "/z3t.f16", n, a.w)
+    if a.metric in ("wccn", "wccn-tm"):
+        u = wccn_apply(a.outdir + "/db", a.outdir + "/z3t.f16", n, a.w, WCCN if a.metric == "wccn" else WCCN_TM)
         rt_term(u[:, :512], u[:, 512:], a.csls_k).tofile(a.outdir + "/rt.f32")
     else:
         t0 = np.fromfile(a.outdir + "/db.tier0_fp16", np.float16).reshape(n, 512).astype(np.float32)
@@ -130,14 +131,14 @@ def search(a):
         t = time.time()
         nq = make_db(a.query_fsdb, tmp, a.threads)
         sh([BIN["z3"], Z3M, a.query_fsdb + "_ss", tmp + "/z3q.f16"], a.threads)
-        if meta.get("metric") == "wccn": wccn_apply(tmp + "/db", tmp + "/z3q.f16", nq, meta["w"])
+        if meta.get("metric") in ("wccn", "wccn-tm"): wccn_apply(tmp + "/db", tmp + "/z3q.f16", nq, meta["w"], WCCN if meta["metric"] == "wccn" else WCCN_TM)
         tq = time.time() - t
         K = MODES[a.mode]
         cmd = [BIN["fe5" if a.final_z3 else "fe"], "search", tmp + "/db", a.outdir + "/db", a.hits, "--topk", str(K), "--max-out", str(min(K, 1000))] + FLAGS + \
               ["--s1-extra", a.outdir + "/z3t.f16", tmp + "/z3q.f16", "--s1-bias", a.outdir + "/rt.f32", "--s1-bias-w", "0.5"]
         if a.final_z3:
             cmd += ["--final-z3", str(a.final_z3)]
-            if meta.get("metric") == "wccn":   # Stage-1 blocks are WCCN-transformed: the final term uses the original z3 vectors
+            if meta.get("metric") in ("wccn", "wccn-tm"):   # Stage-1 blocks are WCCN-transformed: the final term uses the original z3 vectors
                 cmd += ["--final-z3-vecs", a.outdir + "/z3t.f16.orig", tmp + "/z3q.f16.orig"]
         if a.timing_json: cmd += ["--timing-json", a.timing_json]
         t2 = time.time(); sh(cmd, a.threads); ts = time.time() - t2
@@ -151,7 +152,7 @@ if __name__ == "__main__":
     s = p.add_subparsers(dest="cmd", required=True)
     b = s.add_parser("build"); b.add_argument("fsdb"); b.add_argument("outdir"); b.add_argument("--w", type=float, default=0.5)
     b.add_argument("--csls-k", type=int, default=50); b.add_argument("--threads", type=int, default=16)
-    b.add_argument("--metric", choices=["sum", "wccn"], default="wccn", help="Stage-1 space: summed vector or DEV-fitted WCCN metric")
+    b.add_argument("--metric", choices=["sum", "wccn", "wccn-tm"], default="wccn", help="Stage-1 space: summed vector, DEV-fitted WCCN metric, or WCCN fitted on AFDB structure pairs only")
     q = s.add_parser("search"); q.add_argument("query_fsdb"); q.add_argument("outdir"); q.add_argument("hits")
     q.add_argument("--mode", choices=list(MODES), default="default"); q.add_argument("--threads", type=int, default=16)
     q.add_argument("--timing-json", default="")

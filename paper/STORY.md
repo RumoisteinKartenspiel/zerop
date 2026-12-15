@@ -46,7 +46,7 @@ coordinate codec). All fitted parts are trained on SCOPe40 folds disjoint from t
 4b. **At scale a middle stage buys recall for a fixed cost.** Vector top 10,000 → int8 SW → top 1,000 by
    SW/√min L (chosen on DEV) → 3D: superfamily positives in the final top 1000 rise from 0.648 to 0.737 at 0.5 M and
    from 0.433 to 0.484 at 5 M (0p with the same middle stage 0.406, 0p plain 0.321, Foldseek default 0.166 at 268 ms).
-   It costs 25 ms/query on one A40 regardless of N; estimated ~31 ms/query at 54 M (scan ~2 ms + SW 25 ms + 3D ~4 ms).
+   It costs 25 ms/query on one A40 regardless of N; estimated ~44 ms/query at 54 M (scan ~2 ms + SW 25.6 ms + 3D 15.5 ms, the last two measured).
    On structure truth (TM ≥ 0.5 by 0p, provisional) its precision@100 is the highest of all pipelines tested.
 5. **The engine can be faster and more accurate at the same time (TEST folds, Table 1b).** With that Stage 1, a
    rescoring gate and fast TM, K = 1000 runs at 4.1 ms/query and beats 0p's default (9.8 ms) by +0.031 / +0.055 /

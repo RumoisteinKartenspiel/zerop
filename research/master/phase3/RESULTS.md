@@ -62,3 +62,18 @@ at about K1000. CSLS a = 0.5 and k = 50 were first chosen on all queries. DEV-on
 
 On DEV, a = 0.5 and 1.0 tie (mean of the three levels 0.639 vs 0.640; 1.0 better on family/superfamily, 0.5 on fold);
 we keep 0.5 (frozen), k = 50 (k = 200 identical). TEST was not used for the choice.
+
+## Stage-1 scan at 55 M entries, measured (2026-12-15 22:20, A40 GPU 6 alone; `phase3/s1_scan_54M.py`, `jobs/p3_scan54M.sh`)
+
+The 5 M AFDB sample vectors replicated 11x (55 M entries; scan time does not depend on content), exact scores +
+threshold top-1000 selection, best of 3 (fp16 streaming: best of 2); query-side vectors excluded.
+
+| Representation | where | ms / query, B = 512 | B = 2048 |
+|---|---|---|---|
+| 512-bit sign codes (64 B/entry, 3.5 GB) | device | 1.69 | 1.65 |
+| 128-D vectors (stand-in for the 128 B int8 PCA code, 13.8 GB fp16) | device | 1.44 | 1.48 |
+| full 768-D fp16 (1,536 B/entry, 83 GB) | host RAM, streamed in 2 M chunks (pinned double buffer) | 10.2 | 3.33 |
+
+This replaces the earlier linear extrapolation (~1.6-1.9 ms from 5 M): at AFDB50 size the compact codes scan in
+~1.5-1.7 ms per query on one A40, and even the full vectors, which do not fit the card, cost 3.3 ms per query with
+batches of 2048 queries.
