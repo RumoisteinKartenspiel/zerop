@@ -279,3 +279,12 @@ per batch. For search, the 512-D vector is not needed (it is in the index). Plan
 4. **Smaller K where it is free.** fast mode K = 500 halves the per-query featurization.
 Gate reading: the 15 % search-time gate is evaluated for the default configuration (precomputed DB in RAM) and
 separately for "straight from the store", where it is reported as an extra per-query cost, not hidden.
+
+### 10.1 Where the decode + featurize time goes (measured 19:50, SCOPe40 store d0.37_b8, 1.95 M residues, A40)
+Best of 3 (`ZC_GPU_TIMING`): decode kernel 0.058 s (34 M res/s); featurize path 0.41-0.45 s =
+upload 0.03 + **descriptors (k_prep + k_feat) 0.061 s** + **pooling 0.230 s** + SGEMM 0.015-0.020 + download/free
+0.07-0.12 s. The descriptors that Stage 2 needs are 15 % of the path (32 M res/s); pooling for the 512-D vector
+(not needed in search: it is in the index) is 55 %, transfers and allocations 25 %. Estimate for a device-resident
+descriptor-only path: decode + descriptors ≈ 1 / (1/34 + 1/32) ≈ 16 M res/s, i.e. K = 1000 SCOPe-sized targets
+(174 k residues) ≈ 11 ms per query when queries are batched so that the GPU is full (one decoder thread per entry:
+a single 1000-entry shortlist fills under 1 % of the GPU). Measured per-shortlist numbers: p5_shortlist_desc (queued).
