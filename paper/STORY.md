@@ -34,7 +34,9 @@ coordinate codec). All fitted parts are trained on SCOPe40 folds disjoint from t
    superfamily recall@1000 drops from 0.773 to 0.487 for 0p's vector and from 0.886 to 0.641 for ours; at 5 M to 0.302
    and 0.415 (Fig. 2). The loss is real: aligning every shortlisted AFDB entry shows only 9–13 % (0.5 M) to 28 % (7.5 M)
    are homologs, and removing them restores at most 0.04 (Table 7). End to end at 0.5 M, ours puts 0.447 of superfamily
-   positives in the final top 100, 0p 0.378, Foldseek 0.215. The plan's recall gate failed; scale claims are relative.
+   positives in the final top 100, 0p 0.378, Foldseek 0.215. The plan's recall gate failed. This is a finding in itself: 0p's published prefilter loses most superfamily
+   recall at AFDB scale (0.773 → 0.302 at 5 M, 0.326 at 7.5 M even after removing AFDB homologs). The claim at scale
+   is therefore *best recall per millisecond*, not equal recall.
 4. **A small fitted addition repairs the shortlist.** A 256-D 3Di k-mer vector fitted on DEV folds, added to 0p's
    vector, plus a database-internal hubness term (CSLS), raises TEST recall@1000 on SCOPe to 0.971/0.886/0.763
    (from 0.924/0.773/0.583); 64-byte sign codes keep almost all of it (0.969/0.879/0.761). Scale results pending.
