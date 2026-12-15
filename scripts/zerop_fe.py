@@ -19,6 +19,7 @@ import numpy as np
 
 W = "/home/noahh/frontier_testbed/zerop_master"
 BIN = dict(fe=os.environ.get("ZEROP_FE_GPU", W + "/bin_fe/zerop_fe_gpu_v4"),
+           fe5=os.environ.get("ZEROP_FE_GPU5", W + "/bin_fe/zerop_fe_gpu_v5"),
            zc=os.environ.get("ZEROP_COMPACT", W + "/bin_fe/zerop_compact_v1"),
            z3=os.environ.get("ZEROP_Z3", W + "/bin_fe/zerop_z3_v1"))
 TAB = "/home/noahh/frontier_testbed/exp/gpu/compact/tables"
@@ -131,8 +132,9 @@ def search(a):
         if meta.get("metric") == "wccn": wccn_apply(tmp + "/db", tmp + "/z3q.f16", nq, meta["w"])
         tq = time.time() - t
         K = MODES[a.mode]
-        cmd = [BIN["fe"], "search", tmp + "/db", a.outdir + "/db", a.hits, "--topk", str(K), "--max-out", str(min(K, 1000))] + FLAGS + \
+        cmd = [BIN["fe5" if a.final_z3 else "fe"], "search", tmp + "/db", a.outdir + "/db", a.hits, "--topk", str(K), "--max-out", str(min(K, 1000))] + FLAGS + \
               ["--s1-extra", a.outdir + "/z3t.f16", tmp + "/z3q.f16", "--s1-bias", a.outdir + "/rt.f32", "--s1-bias-w", "0.5"]
+        if a.final_z3: cmd += ["--final-z3", str(a.final_z3)]
         if a.timing_json: cmd += ["--timing-json", a.timing_json]
         t2 = time.time(); sh(cmd, a.threads); ts = time.time() - t2
     if a.calibrate:
@@ -149,6 +151,8 @@ if __name__ == "__main__":
     q = s.add_parser("search"); q.add_argument("query_fsdb"); q.add_argument("outdir"); q.add_argument("hits")
     q.add_argument("--mode", choices=list(MODES), default="default"); q.add_argument("--threads", type=int, default=16)
     q.add_argument("--timing-json", default="")
+    q.add_argument("--final-z3", type=float, default=0.0,
+                   help="phase 4c: multiply the final score by exp(b cos(z3)) (engine v5; 1.0 = setting chosen on DEV)")
     q.add_argument("--calibrate", action="store_true", help="append P(true) and estimated FDR columns")
     a = p.parse_args()
     build(a) if a.cmd == "build" else search(a)

@@ -34,7 +34,7 @@ def test_search_command(tmp_path, monkeypatch, mode):
     monkeypatch.setattr(fe, "make_db", lambda *a: 3)
     monkeypatch.setattr(fe, "sh", lambda cmd, th: calls.append(cmd) or "")
     a = type("A", (), dict(outdir=str(out), query_fsdb="q", hits=str(tmp_path / "h.tsv"), mode=mode, threads=4,
-                           timing_json="", calibrate=False))
+                           timing_json="", calibrate=False, final_z3=0.0))
     fe.search(a)
     cmd = calls[-1]; K = fe.MODES[mode]
     assert cmd[cmd.index("--topk") + 1] == str(K)

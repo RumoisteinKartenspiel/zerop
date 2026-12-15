@@ -142,13 +142,11 @@ End to end, `t0@all` (shortlist K, then 0p alignment + 3D rescoring; recall in t
   solves the bytes/entry condition, not the recall drop. Measured: <!--TABLE_2LVL-->
 pending
 <!--/TABLE_2LVL-->
-- **Several vectors per protein** (per segment / 100-residue window, max-sim): aimed at multi-domain *targets*.
-  In this benchmark the queries and the labelled positives are single SCOPe domains, so windows cannot raise
-  the score of a labelled positive; they can only add high-scoring windows of AFDB proteins. Those windows are
-  mostly real domain homologs (a SCOPe domain's relatives inside multi-domain AFDB proteins), i.e. exactly the
-  "contamination" of 1c, which counts as a miss here. Multi-vector therefore cannot help the gate metric by
-  construction, while it can help the real use case (finding domain homologs inside long AFDB entries). It is
-  deferred until an AFDB-homolog recall metric exists (1c labels), not tested here.
+- **Several vectors per protein** (3Di windows of 120 residues, stride 60, max-pooled; t0 stays global), tested
+  once as the coordinator asked (300 TEST queries, 0.5 M; `phase1/multivec.py`). SCOPe-label recall @100 / @1000
+  (measured): global 0.709/0.856 fam, 0.395/0.648 sf, 0.065/0.313 fold; multi-vector 0.682/0.840, 0.376/0.613,
+  0.056/0.279, i.e. worse, as argued: windows can only add high-scoring windows of long AFDB proteins.
+  Structure-truth result: see 1d.
 
 ## Gate decision ( 2026-12-15)
 
@@ -179,3 +177,29 @@ Plan adaptation (PROGRESS.md):
 4. Most valuable next step: a learned Stage-1 embedding (trained fold-disjoint on DEV, e.g. contrastive on 0p's
    per-residue features), since every hand-built vector loses positives at the same log-linear rate.
 5. Multi-vector (per window): not tested; cannot help this metric by construction (see Fallbacks).
+
+## 1d. Directions after the gate (in progress; coordinator directions 1-4)
+
+Foldseek d609cff on the same 300 TEST queries and the same distractors (measured; recall of SCOPe positives in
+the final list @100 / @300 / @1000; 16 threads on the shared machine, load 40-48):
+
+| Tool, N | family | superfamily | fold | time / query |
+|---|---|---|---|---|
+| Foldseek default, 0.5 M | 0.547 / 0.631 / 0.668 | 0.215 / 0.309 / 0.336 | 0.010 / 0.024 / 0.050 | 37 ms |
+| Foldseek exhaustive, 0.5 M | 0.627 / 0.779 / 0.889 | 0.274 / 0.446 / 0.624 | 0.013 / 0.049 / 0.140 | 2.7 s |
+| 0p (t0 K1000 + 0p), 0.5 M | 0.678 / 0.728 / 0.740 | 0.378 / 0.463 / 0.492 | 0.056 / 0.127 / 0.194 | |
+| ours (K1000 + 0p), 0.5 M | 0.750 / 0.820 / 0.856 | 0.447 / 0.580 / 0.648 | 0.077 / 0.182 / 0.314 | |
+| Foldseek default, 7.5 M | 0.205 / 0.326 / 0.408 | 0.056 / 0.088 / 0.143 | 0.000 / 0.001 / 0.002 | 364 ms |
+| 0p (t0 K1000 + 0p), 7.5 M | 0.431 / 0.543 / 0.587 | 0.165 / 0.227 / 0.287 | 0.006 / 0.022 / 0.046 | |
+| ours (K1000 + 0p), 7.5 M | 0.447 / 0.615 / 0.702 | 0.174 / 0.287 / 0.393 | 0.011 / 0.025 / 0.073 | |
+
+Engine times at 0.5 M and Foldseek with larger budgets at 7.5 M (--max-seqs 1000, exhaustive) are queued
+(p8_scale_engine, p8_fs_scale_big). With SCOPe labels every AFDB homolog counts as a miss; the structure-truth
+column (TM ≥ 0.5 by exhaustive 0p alignment over the 0.5 M subset) is added below when p1g finishes.
+
+Direction 2 (learned Stage-1 map, AFDB-only TM labels; `phase1/traindata.py`, `phase1/train_mlp.py`): v1 (PCA
+start) and v2 (residual, identity start) both fit the AFDB pairs (held-out contrastive loss 2.2 vs 5.5 for the
+summed vector) but lose SCOPe-label recall (plain SCOPe TEST @1000, superfamily: v1 0.547, v2 0.590 vs 0.886;
+0.5 M: v1 0.482, v2 0.418 vs 0.641; v1 at 5 M: 0.333 vs 0.415, fold +0.043). v3 (epoch chosen on DEV labels)
+queued. <!--DIR2-->
+
