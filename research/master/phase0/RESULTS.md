@@ -1,4 +1,4 @@
-# Phase 0: baselines, benchmark sets, split (status: done except quiet-machine CPU timing repeats; updated 2026-12-15 19:00)
+# Phase 0: baselines, benchmark sets, split (status: done except quiet-machine CPU timing repeats; updated 2026-12-15)
 
 All numbers here are **measured** on gpu-m1 (A40, GPU 6; CPU numbers use 16 threads) on 2026-12-15, unless marked
 otherwise. Run records (command, wall, timing JSON, peak VRAM, metrics) are in
