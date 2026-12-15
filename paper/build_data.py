@@ -1,0 +1,139 @@
+"""Build the tidy CSVs in paper/data/ from run records. Run from the repo root or paper/.
+
+Every row: benchmark, method, version, setting, metric, value, ci_lo, ci_hi, hardware, date, run_record.
+Sources (all read-only):
+- research/frontier/exp/gpu_a40/runs/*.json        archived A40 GPU baseline of 2026-12-15 (stock compact-store engine)
+- $WORK/phase0/runs/*.json                          upstream 71130bf re-baselines (queue jobs p0_up_*)
+- $WORK/phase0/foldseek/*.json                      Foldseek d609cff on SCOPe40 (queue job p0_foldseek_scope)
+- $WORK/h_cath/cath_baselines.csv                   CATH v4.2.0 S40 baselines (helper, verified by re-evaluation)
+- $WORK/h_aln/aln_baselines.csv                     HOMSTRAD/MALIDUP/MALISAM baselines (helper, verified)
+- $WORK/phase*/paper_rows/*.csv                     rows written by later phases
+Missing sources are skipped, so the notebooks always run.
+"""
+import csv, glob, json, os
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+WORK = Path(os.environ.get("ZP_WORK", "/home/noahh/frontier_testbed/zerop_master"))
+OUT = REPO / "paper" / "data"
+COLS = ["benchmark", "method", "version", "setting", "metric", "value", "ci_lo", "ci_hi", "hardware", "date", "run_record"]
+A40 = "NVIDIA A40 (gpu-m1 GPU 6), host AMD EPYC 7643"
+
+
+def write(name, rows):
+    OUT.mkdir(parents=True, exist_ok=True)
+    with open(OUT / name, "w", newline="") as f:
+        w = csv.DictWriter(f, COLS, extrasaction="ignore"); w.writeheader()
+        for r in rows:
+            w.writerow({c: r.get(c, "") for c in COLS})
+    print(f"{name}: {len(rows)} rows")
+
+
+def metric_rows(base, m, prefix=""):
+    rows = []
+    for lv in ("family", "superfamily", "fold"):
+        if lv in m:
+            rows.append(dict(base, metric=f"{prefix}ROC5_{lv}", value=m[lv]["roc5"],
+                             ci_lo=m[lv].get("roc5_ci95", ["", ""])[0], ci_hi=m[lv].get("roc5_ci95", ["", ""])[1]))
+    for k in ("sens_at_fdr1", "sens_at_fdr5", "sens_at_fdr10"):
+        if k in m:
+            rows.append(dict(base, metric=k, value=m[k]))
+    return rows
+
+
+def a40_baseline():
+    rows = []
+    for p in sorted(glob.glob(str(REPO / "research/frontier/exp/gpu_a40/runs/*.json"))):
+        if p.endswith(".timing.json"):
+            continue
+        r = json.load(open(p)); t = r.get("timing", {})
+        tag = r["tag"]; qs = r.get("queries", "")
+        base = dict(benchmark=f"SCOPe40 11,211 ({'2,000-query subset' if qs == 'sub' else 'all 11,211 queries'})",
+                    method="0p", version="compact-store c85cedc (= upstream engine)", setting=tag,
+                    hardware=A40 if r.get("engine", "gpu") != "cpu" else "AMD EPYC 7643, 6 threads",
+                    date="2026-12-15", run_record=f"research/frontier/exp/gpu_a40/runs/{Path(p).name}")
+        nq = t.get("n_queries") or (2000 if qs == "sub" else 11211)
+        rows.append(dict(base, metric="wall_s", value=r["wall_s"]))
+        rows.append(dict(base, metric="ms_per_query", value=1000 * r["wall_s"] / nq))
+        for k in ("stage1_s", "stage2_s", "stage3_s", "tsv_write_s", "gcups", "total_pairs", "pairs3d", "peak_device_bytes"):
+            if k in t:
+                rows.append(dict(base, metric=k, value=t[k]))
+        for k in ("prof_t3_tracesw_s", "prof_t3_traceback_s", "prof_t3_metrics_s"):
+            if k in t:
+                rows.append(dict(base, metric=k, value=t[k]))
+        if "metrics" in r:
+            rows += metric_rows(base, r["metrics"])
+    write("tabS1_gpu_a40_baseline.csv", rows)
+
+
+def phase0_upstream():
+    rows = []
+    for p in sorted(glob.glob(str(WORK / "phase0/runs/*.json"))):
+        if p.endswith(".timing.json"):
+            continue
+        r = json.load(open(p)); t = r.get("timing", {}); tag = r["tag"]
+        cpu = "cpu" in tag
+        nq = t.get("n_queries", 11211)
+        base = dict(benchmark="SCOPe40 (all 11,211 queries; harness evaluator)", method="0p", version="upstream 71130bf",
+                    setting=tag, hardware="AMD EPYC 7643, 16 threads" if cpu else A40, date=r.get("date", "2026-12-15")[:10],
+                    run_record=f"zerop_master/phase0/runs/{Path(p).name}")
+        rows.append(dict(base, metric="wall_s", value=r["wall_s"]))
+        rows.append(dict(base, metric="ms_per_query", value=1000 * r["wall_s"] / nq))
+        for k in ("stage1_s", "stage2_s", "stage3_s", "tsv_write_s", "gcups", "total_pairs", "pairs3d"):
+            if k in t:
+                rows.append(dict(base, metric=k, value=t[k]))
+        if "metrics" in r:
+            rows += metric_rows(base, r["metrics"])
+        for split in ("zeval_all", "zeval_test", "zeval_dev"):
+            if split in r:
+                rows += zeval_rows(dict(base, benchmark=f"SCOPe40 11,202, {split[6:]} queries"), r[split])
+    write("tab0_upstream_scope.csv", rows)
+
+
+def zeval_rows(base, z):
+    rows = []
+    for mode in ("excl", "incl"):
+        for lv, d in z["summary"][mode].items():
+            ci = z.get("ci", {}).get(mode, {}).get(lv, ["", ""])
+            rows.append(dict(base, metric=f"ROC5_{mode}_{lv}", value=d["roc5"], ci_lo=ci[0], ci_hi=ci[1]))
+            rows.append(dict(base, metric=f"ROC1_{mode}_{lv}", value=d["roc1"]))
+    for k in ("sens_at_fdr1", "sens_at_fdr5", "sens_at_fdr10"):
+        if k in z:
+            rows.append(dict(base, metric=k, value=z[k]))
+    return rows
+
+
+def foldseek_scope():
+    rows = []
+    for p in sorted(glob.glob(str(WORK / "phase0/foldseek/*.json"))):
+        r = json.load(open(p))
+        base = dict(benchmark="SCOPe40", method="foldseek", version=r.get("tool", "foldseek d609cff"),
+                    setting=f"{r['tag']} rep{r['rep']} ({r['args']})", hardware="AMD EPYC 7643, 16 threads",
+                    date="2026-12-15", run_record=f"zerop_master/phase0/foldseek/{Path(p).name}")
+        rows.append(dict(base, metric="wall_s", value=r["wall_s"]))
+        rows.append(dict(base, metric="ms_per_query", value=1000 * r["wall_s"] / 11211))
+        for qs in ("all", "test", "dev"):
+            if qs in r:
+                rows += zeval_rows(dict(base, benchmark=f"SCOPe40 11,202, {qs} queries"), r[qs])
+    write("tab0_foldseek_scope.csv", rows)
+
+
+def copy_csv(src, name):
+    if not Path(src).exists():
+        print("missing", src); return
+    rows = list(csv.DictReader(open(src)))
+    write(name, rows)
+
+
+def phase_rows():
+    for p in sorted(glob.glob(str(WORK / "phase*/paper_rows/*.csv"))):
+        copy_csv(p, Path(p).name)
+
+
+if __name__ == "__main__":
+    a40_baseline()
+    phase0_upstream()
+    foldseek_scope()
+    copy_csv(WORK / "h_cath/cath_baselines.csv", "tab0_cath_baselines.csv")
+    copy_csv(WORK / "h_aln/aln_baselines.csv", "tab0_aln_baselines.csv")
+    phase_rows()

@@ -1,0 +1,137 @@
+"""Generate paper.ipynb and supplement.ipynb from the cell lists below (the notebooks are build products;
+edit this file, then run make_paper.sh, which executes them top to bottom from paper/data/*.csv)."""
+import nbformat as nbf
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+md = nbf.v4.new_markdown_cell
+code = nbf.v4.new_code_cell
+
+SETUP = code("""import pandas as pd, numpy as np, matplotlib.pyplot as plt
+from IPython.display import Markdown, display
+import style; style.apply()
+D = 'data/'
+def rd(name):
+    try: return pd.read_csv(D + name)
+    except FileNotFoundError: return pd.DataFrame(columns=['benchmark','method','version','setting','metric','value','ci_lo','ci_hi','hardware','date','run_record'])
+def val(df, **kw):
+    s = df
+    for k, v in kw.items(): s = s[s[k] == v]
+    return float(s['value'].iloc[0]) if len(s) else float('nan')
+def show(text): display(Markdown(text))""")
+
+# ----------------------------------------------------------------------------------------------------------------
+paper = [
+    md("# A compact, corrected and fast structure search (working title)\n\n*Draft built from `paper/data/*.csv` by "
+       "`make_paper.sh`. Every number in the text is computed in a code cell. Status of each item is in its caption.*"),
+    SETUP,
+    md("## Abstract (draft, not yet supported by final items)\n\nPlanned. Will state the size, speed and accuracy "
+       "differences against 0p and Foldseek on SCOPe40 (test folds), CATH S40 and the AFDB scale set, each with its "
+       "95 % paired cluster-bootstrap interval, once the phase-8 head-to-head exists."),
+    md("## Introduction (claims only)\n\n1. Structure search at AlphaFold-database scale is limited at once by what "
+       "the prefilter loses, by the bytes stored per residue and by the cost of each alignment.\n2. A zero-parameter "
+       "method (0p) excludes fitted components by design. We test whether fitted components trained on folds disjoint "
+       "from all reported queries (hubness-corrected compressed prefilter vectors, a learned residue alphabet, a "
+       "context-model coordinate codec) make one tool smaller, faster and more accurate than both 0p and Foldseek."),
+    md("## Results\n\n### Table 1. We measure the baselines the way their authors do\n\n"
+       "*Status: preliminary. CATH S40 and residue-alignment rows are reproduced; SCOPe40 rows fill in when the "
+       "queued phase-0 jobs finish.* Published values from Boger & Doudna (2026), sections 2.2 and 2.3. "
+       "Reproduced values: this machine, upstream zerop 71130bf, Foldseek d609cff. ROC5 with exclusive positives; "
+       "95 % intervals from 10,000 bootstrap replicates over topologies (CATH) or pairs (alignment panels)."),
+    code("""cath = rd('tab0_cath_baselines.csv'); aln = rd('tab0_aln_baselines.csv')
+PUB = [  # benchmark, method, setting key, metric, published
+ ('CATH S40', '0p exhaustive +seq', 'Homology', 0.760), ('CATH S40', '0p exhaustive +seq', 'Topology', 0.190),
+ ('CATH S40', '0p exhaustive struct', 'Homology', 0.752), ('CATH S40', '0p exhaustive struct', 'Topology', 0.191),
+ ('CATH S40', 'Foldseek exhaustive 3Di+AA', 'Homology', 0.712), ('CATH S40', 'Foldseek exhaustive 3Di+AA', 'Topology', 0.145),
+ ('MALIDUP', '0p struct', 'F1', 0.668), ('MALISAM', '0p struct', 'F1', 0.429), ('HOMSTRAD', '0p struct', 'F1', 0.870),
+ ('MALIDUP', 'Foldseek 3Di exh', 'F1', 0.592), ('MALISAM', 'Foldseek 3Di exh', 'F1', 0.314), ('HOMSTRAD', 'Foldseek 3Di exh', 'F1', 0.824),
+]
+def cath_val(method_sub, setting_sub, lv):
+    s = cath[cath.method.str.contains(method_sub, regex=False) & cath.setting.str.contains(setting_sub, regex=False) & (cath.metric == f'ROC5_excl_{lv}')]
+    return (float(s.value.iloc[0]), float(s.ci_lo.iloc[0]), float(s.ci_hi.iloc[0])) if len(s) else (np.nan,)*3
+def aln_val(panel, method, setting_sub):
+    s = aln[(aln.benchmark == panel) & (aln.method == method) & aln.setting.str.contains(setting_sub, regex=False) & (aln.metric == 'f1')]
+    return (float(s.value.iloc[0]), float(s.ci_lo.iloc[0]), float(s.ci_hi.iloc[0])) if len(s) else (np.nan,)*3
+rows = []
+for bench, meth, lv, pub in PUB:
+    if bench == 'CATH S40':
+        if meth.startswith('0p'):
+            v = cath_val('0p exhaustive', 'aa 1.4' if '+seq' in meth else 'aa 0', lv)
+        else:
+            v = cath_val('Foldseek', 'exhaustive', lv)
+    else:
+        panel = {'HOMSTRAD': 'HOMSTRAD-r800', 'MALIDUP': 'MALIDUP-241', 'MALISAM': 'MALISAM-130'}[bench]
+        v = aln_val(panel, '0p', '0p_swcb_aa00') if meth.startswith('0p') else aln_val(panel, 'Foldseek', 'fs_exh_at0')
+    rows.append(dict(benchmark=bench, method=meth, metric=lv, published=pub, reproduced=v[0], ci95=f'[{v[1]:.3f}, {v[2]:.3f}]'))
+T1 = pd.DataFrame(rows); T1['difference'] = T1.reproduced - T1.published
+T1.round(3)"""),
+    code("""ali = T1[T1.benchmark != 'CATH S40']; ca = T1[T1.benchmark == 'CATH S40']
+show(f"On the residue-alignment panels the reproduced exact F1 lies within {ali.difference.abs().max():.3f} of the "
+     f"published value for every tool and panel (MALIDUP and MALISAM are the full public databases; HOMSTRAD uses our "
+     f"own random 800-pair panel because the paper's list is unpublished). On CATH S40 our 1,000-query panel gives "
+     f"absolute ROC5 values {(-ca.difference).min()*100:.1f} to {(-ca.difference).max()*100:.1f} pp below the published ones for "
+     f"both 0p and Foldseek; the paper's panel is unpublished and not a random sample (Supplementary Note 1), so "
+     f"comparisons in this paper are paired differences on our panels.")"""),
+    md("### Fig. 1. Where accuracy is lost and where time goes (planned)\n\n*Status: preliminary data in Table S1.*"),
+    md("## Discussion (limits)\n\n- The paper's query panels are unpublished; absolute levels differ on our panels.\n"
+       "- Scale results come from an AFDB50 sample and the AFDB Clusters representatives."),
+    md("## Methods\n\n**Benchmarks.** SCOPe40 v2.01: 11,211 domains from Foldseek's `scop40pdb.tar.gz`; we use the "
+       "11,202 backbone-complete domains (excluded: 7 Cα-only domains whose backbone Foldseek reconstructs, identified "
+       "by atom serial 0 and B = 20.00 on non-Cα atoms: d1c53a_, d1mlia_, d1qcrd2, d2at2a2, d2dtra3, d2ilaa_, d2mysb_; "
+       "and the two shortest chains d2ciob_ (5 residues) and d1bi6.2 (11)). Fold-disjoint split: SCOP folds permuted "
+       "with seed 20261215 and assigned to DEV until DEV holds ≥30 % of domains (392 folds, 3,388 domains); the other "
+       "802 folds (7,814 domains) are TEST. All fitted parameters are trained on DEV domains only. CATH v4.2.0 S40: "
+       "30,744 domains, 1,000 queries drawn uniformly (seed 20261215) from the 30,328 domains with at least one "
+       "exclusive positive. Residue alignment: MALIDUP (241) and MALISAM (130) full databases, HOMSTRAD random "
+       "800-family pairs (one pair per family, fixed seed).\n\n**Metrics.** ROC1/ROC5 per query with exclusive "
+       "positives (family; superfamily excluding family; fold excluding superfamily; CATH S35/H/T likewise); false "
+       "positives are different folds (SCOPe) or topologies (CATH). 95 % intervals and paired differences: 10,000 "
+       "replicates resampling whole folds or topologies. Alignment: exact residue-pair F1, Prec±4, TM-score over the "
+       "predicted pairs, aligned LDDT.\n\n**Hardware.** gpu-m1: NVIDIA A40 (46 GB, driver 580, CUDA 12.0 nvcc), AMD "
+       "EPYC 7643 host; CPU timings with 16 threads; GPU timings with the card otherwise idle, 3 repeats."),
+]
+
+supp = [
+    md("# Supplementary material\n\n*Built from `paper/data/*.csv`.*"),
+    SETUP,
+    md("## Table S1. GPU baseline of 0p on an A40 (SCOPe40, stock engine)\n\n*Status: preliminary (SCOPe40 11,211, "
+       "harness evaluator, all queries and the 2,000-query subset; stock compact-store engine = upstream engine).* "
+       "Time is linear in the shortlist size; 3D rescoring is two thirds of the GPU time and half of it recomputes "
+       "the Smith–Waterman alignment of stage 2."),
+    code("""a = rd('tabS1_gpu_a40_baseline.csv')
+piv = a[a.metric.isin(['ms_per_query','stage2_s','stage3_s','ROC5_family','ROC5_superfamily','ROC5_fold'])].pivot_table(index=['benchmark','setting'], columns='metric', values='value', aggfunc='first')
+piv.round(3)"""),
+    code("""p = a[(a.setting=='gpuprof_all_r3d1')]
+g = lambda m: float(p[p.metric==m].value.iloc[0])
+tot = g('wall_s')
+show(f"All 11,211 queries, shortlist 1000, 3D rescoring: {tot:.1f} s ({1000*tot/11211:.1f} ms/query); stage 2 "
+     f"{g('stage2_s'):.1f} s, stage-3 Smith–Waterman with traceback {g('prof_t3_tracesw_s'):.1f} s, lDDT+TM "
+     f"{g('prof_t3_metrics_s'):.1f} s, TSV writing {g('tsv_write_s'):.1f} s.")"""),
+    md("## Table S2. CATH S40 baselines (0p, Foldseek), our 1,000-query panel\n\n*Status: preliminary.*"),
+    code("""c = rd('tab0_cath_baselines.csv')
+c[c.metric.str.startswith('ROC5_excl')].pivot_table(index=['method','setting'], columns='metric', values='value', aggfunc='first').round(3)"""),
+    md("## Table S3. Residue-alignment baselines\n\n*Status: preliminary.*"),
+    code("""al = rd('tab0_aln_baselines.csv')
+al[al.metric.isin(['f1','prec4','tm','lddt'])].pivot_table(index=['benchmark','method','setting'], columns='metric', values='value', aggfunc='first').round(3)"""),
+    md("## Supplementary Note 1. Why our CATH panel gives lower absolute ROC5\n\nThe paper's 1,000-query CATH panel "
+       "(263 topologies) is not public. Our panel (uniform random, 273 topologies) gives lower absolute values for "
+       "every tool. Across 10,000 random 1,000-query panels drawn from all-query runs, none reaches the paper's "
+       "absolute levels, while the paper's gains lie within the panel-to-panel range; the paper's topology count is "
+       "below that of every random panel. Restricting queries to length ≥ 100–120 matches Foldseek's published level "
+       "but not the S35 and homology levels, so the selection rule remains unknown (details: helper report "
+       "`zerop_master/h_cath/RESULTS.md`)."),
+    md("## Table S4. Upstream 0p re-baseline on this machine (SCOPe40)\n\n*Status: preliminary; fills in from queue "
+       "jobs p0_up_*.*"),
+    code("""u = rd('tab0_upstream_scope.csv')
+u[u.metric.isin(['ms_per_query','ROC5_family','ROC5_superfamily','ROC5_fold','sens_at_fdr1'])].pivot_table(index='setting', columns='metric', values='value', aggfunc='first').round(3)"""),
+]
+
+
+def build(cells, name):
+    nb = nbf.v4.new_notebook(); nb.cells = cells
+    nb.metadata["kernelspec"] = {"name": "python3", "display_name": "Python 3", "language": "python"}
+    nbf.write(nb, HERE / name)
+
+
+if __name__ == "__main__":
+    build(paper, "paper.ipynb"); build(supp, "supplement.ipynb"); print("notebooks written")
