@@ -82,3 +82,16 @@ than ROC5, so there is no directly comparable published number; sensitivities ar
 | up_gpu_all_k1000_r3d1_aa0_1 | 0.877 [0.853, 0.900] | 0.612 [0.548, 0.677] | 0.179 [0.142, 0.220] | -0.006 [-0.008, -0.004] / -0.006 [-0.009, -0.004] / -0.001 [-0.003, +0.001] | -0.043 [-0.054, -0.032] / -0.070 [-0.083, -0.057] / -0.030 [-0.053, -0.012] |
 
 Timing: query vectors precomputed (in the DB) for every run, 0p and ours alike; query-side cost measured separately: features + t0 2.97 ms/query single-thread (0.23 ms wall on 16 threads), 3Di vector 0.27 ms/query single-thread (Python) / ~1 ms (C++ zerop_z3, unvectorised).
+
+### Foldseek on TEST folds with CIs, paired vs 0p default (measured 20:20, `bin/headline.py`)
+
+| run (excl) | TEST ROC5 fam | sf | fold | Δ vs up_gpu_all_k1000_r3d1_aa1.4_1 (fam / sf / fold) |
+|---|---|---|---|---|
+| up_gpu_all_k1000_r3d1_aa1.4_1 | 0.883 [0.860, 0.905] | 0.618 [0.555, 0.683] | 0.180 [0.143, 0.221] | — |
+| fs_default_aa | 0.859 [0.833, 0.885] | 0.566 [0.500, 0.636] | 0.124 [0.093, 0.159] | -0.024 [-0.037, -0.011] / -0.052 [-0.072, -0.032] / -0.056 [-0.075, -0.035] |
+| fs_default_3di | 0.839 [0.810, 0.866] | 0.544 [0.478, 0.614] | 0.131 [0.099, 0.168] | -0.044 [-0.060, -0.030] / -0.074 [-0.095, -0.053] / -0.049 [-0.070, -0.022] |
+| fs_exh_aa | 0.897 [0.875, 0.920] | 0.602 [0.535, 0.673] | 0.136 [0.103, 0.175] | +0.015 [+0.004, +0.027] / -0.016 [-0.032, +0.002] / -0.044 [-0.062, -0.024] |
+| fs_exh_3di | 0.862 [0.835, 0.888] | 0.571 [0.503, 0.642] | 0.144 [0.108, 0.186] | -0.021 [-0.035, -0.007] / -0.047 [-0.067, -0.027] / -0.036 [-0.058, -0.010] |
+| fe3_all_k1000_sx0.5_cs0.5k50_g35_tmf | 0.914 [0.896, 0.932] | 0.673 [0.605, 0.740] | 0.216 [0.170, 0.272] | +0.031 [+0.022, +0.041] / +0.055 [+0.044, +0.067] / +0.036 [+0.014, +0.067] |
+
+Inclusive-positive version of the headline table: `zerop_master/paper_tables/scope_test_headline_incl.md` (paper Table S4).
