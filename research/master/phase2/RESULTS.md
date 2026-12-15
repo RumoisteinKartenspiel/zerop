@@ -54,3 +54,18 @@ harness metric (exclusive ROC5 family/superfamily/fold), run records in `zerop_m
 | up_gpu_all_k1000_r3d1_aa0_1 | 0.877 [0.853, 0.900] | 0.612 [0.548, 0.677] | 0.179 [0.142, 0.220] | -0.006 [-0.008, -0.004] / -0.006 [-0.009, -0.004] / -0.001 [-0.003, +0.001] | -0.043 [-0.054, -0.032] / -0.070 [-0.083, -0.057] / -0.030 [-0.053, -0.012] |
 
 Timing: query vectors precomputed (in the DB) for every run, 0p and ours alike; query-side cost measured separately: features + t0 2.97 ms/query single-thread (0.23 ms wall on 16 threads), 3Di vector 0.27 ms/query single-thread (Python) / ~1 ms (C++ zerop_z3, unvectorised).
+
+## Gate threshold on DEV only (stock Stage 1, K1000, tm-fast1; measured 19:30)
+
+| T | wall s (all) | stage 3 s | DEV ROC5 | TEST ROC5 |
+|---|---|---|---|---|
+| 0 | 80.5 | 50.5 | 0.8994/0.6321/0.2614 | 0.8828/0.6181/0.1797 |
+| 25 | 64.8 | 31.8 | 0.8994/0.6320/0.2613 | 0.8829/0.6182/0.1808 |
+| 30 | 68.5 | 27.2 | 0.8991/0.6318/0.2612 | 0.8827/0.6178/0.1811 |
+| 35 | 54.1 | 21.5 | 0.8983/0.6314/0.2609 | 0.8824/0.6174/0.1807 |
+| 40 | 51.3 | 17.7 | 0.8976/0.6306/0.2597 | 0.8816/0.6164/0.1799 |
+| 50 | 44.8 | 12.1 | 0.8954/0.6256/0.2538 | 0.8792/0.6100/0.1764 |
+
+DEV loss vs T = 0 at T = 35: −0.0011/−0.0007/−0.0005; at T = 40: −0.0018/−0.0015/−0.0017 (both inside the 0.002
+gate; 35 keeps a margin). T = 35, first picked on all queries, is consistent with a DEV-only choice; frozen.
+(Wall times are single runs and include run-to-run noise, e.g. T = 30 > T = 25.)
