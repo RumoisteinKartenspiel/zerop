@@ -569,3 +569,4 @@ From here on times come from `date`.
   dense-only P@1000: ours middle50k 0.266, Foldseek exh 0.360, ms10k 0.292 -> gap is real, not a pool artifact.
   p8_fsgpu failed (my cleanup deleted the DB the padded DB links to); fixed, requeued. 5 M dense structure truth queued
   as 9 independent 0.5 M chunks (phase1/truth5M_chunk.py, jobs p1t5_chunk1-9 on x0-x3; expansion on disk, deleted).
+- 22:49 union 0.5 M: vec5k+fs-ms10k5k + middle P@100 0.765 (Foldseek exh 0.739), P@1000 0.292 (exh 0.360); Foldseek-GPU 0.5 M default 23 ms/q, ms10k 82 ms/q (wall incl. DB load).

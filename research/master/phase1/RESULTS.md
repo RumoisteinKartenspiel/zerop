@@ -360,3 +360,26 @@ structure truth (the extra entries are AFDB homologs, which SCOPe labels count a
 MLPs (v1, v2) lose on both truths and are dropped. Foldseek exhaustive at 0.5 M is added when its hit list is regenerated.
 
 
+
+### Union candidate sources + our middle stage, 0.5 M (measured 22:55; `jobs/p1u_union05.sh`, `make_union_dump.py`)
+
+Budget 10,000 candidates per query, then SW over all -> top 1000 by SW/sqrt(min L) -> 3D. Dense-only 50k-deep structure
+truth (no pipeline list contributes), fixed-denominator precision, 300 TEST queries:
+
+| Candidates (10k) | R@1000 | P@100 | P@1000 | SCOPe sf R@1000 |
+|---|---|---|---|---|
+| ours vector 10k (sum+CSLS) | 0.072 | 0.686 | 0.219 | 0.737 |
+| WCCN vector 10k | 0.082 | 0.722 | 0.246 | 0.744 |
+| vector 5k + ungapped-diagonal 1k, fill vector | 0.084 | 0.724 | 0.249 | 0.729 |
+| vector 9k + Foldseek default hits | 0.092 | 0.752 | 0.270 | 0.725 |
+| Foldseek max-seqs-10k hits only (~1,940), our scoring | 0.096 | 0.722 | 0.275 | 0.514 |
+| vector 5k + Foldseek max-seqs-10k top 5k | **0.101** | **0.765** | 0.292 | 0.716 |
+| ours vector 50k (middle 50k) | 0.091 | 0.744 | 0.266 | 0.719 |
+| Foldseek max-seqs 10000 (CPU) | 0.104 | 0.697 | 0.292 | 0.495 |
+| Foldseek-GPU max-seqs 10000 | 0.102 | 0.691 | 0.288 | 0.474 |
+| Foldseek exhaustive | 0.131 | 0.739 | 0.360 | 0.624 |
+
+Union of our vectors with Foldseek's prefilter candidates, scored by our middle stage, is the best pipeline at the top of
+the list (P@100 0.765 vs 0.739 for Foldseek exhaustive) and ties Foldseek max-seqs 10000 at P@1000 while keeping SCOPe
+recall (0.716 vs 0.495). Foldseek exhaustive still leads deep in the list (P@1000 0.360). The ungapped-diagonal source
+adds little over WCCN vectors. Candidate generation remains the bottleneck at depth.
