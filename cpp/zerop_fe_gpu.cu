@@ -550,6 +550,12 @@ __global__ void pack_raw_residues_kernel(const uint8_t* __restrict feat,
 }
 
 __device__ inline float h16_as_float(uint16_t x) { return __half2float(__ushort_as_half(x)); }
+static inline float host_h2f(uint16_t h){
+    uint32_t sgn=(uint32_t)(h&0x8000u)<<16,ex=(h>>10)&0x1fu,man=h&0x3ffu,f;
+    if(ex==0){if(man==0)f=sgn;else{int e=-1;do{e++;man<<=1;}while(!(man&0x400u));man&=0x3ffu;f=sgn|((uint32_t)(127-15-e)<<23)|(man<<13);}}
+    else if(ex==31)f=sgn|0x7f800000u|(man<<13);
+    else f=sgn|((ex+112u)<<23)|(man<<13);
+    float r;memcpy(&r,&f,4);return r;}
 __global__ void exact_stage1_dot_kernel(const uint16_t* __restrict target,
                                         const uint16_t* __restrict query,
                                         float* __restrict out,
@@ -2390,7 +2396,7 @@ struct Options{
     float cos_scale=55.0f,cos_shift=-20.0f,aa_weight=1.4f,comp_bias_scale=1.0f;
     float gap_open=21.0f,gap_extend=2.1f,csls=0.0f;int64_t max_block_bytes=0;
     // frontier engine additions
-    bool gate=false,gate_two_pass=false;int gate_mode=2;float gate_thresh=0.0f;float len_norm=0.0f,score_norm_minl=0.0f;float s1_bias_w=1.0f;int s1x_dim=256;
+    bool gate=false,gate_two_pass=false;int gate_mode=2;float gate_thresh=0.0f;float len_norm=0.0f,score_norm_minl=0.0f,final_z3=0.0f;float s1_bias_w=1.0f;int s1x_dim=256;
 };
 static void print_rescore3d_usage(std::ostream& os);
 static void print_usage(std::ostream& os){
@@ -2426,6 +2432,7 @@ static bool parse_options(int argc,char** argv,Options& o,int& rc){
         else if(arg=="--s1-bias"){if(a+1>=argc){rc=1;return false;}o.s1_bias=argv[++a];}
         else if(arg=="--s1-extra"){if(a+2>=argc){rc=1;return false;}o.s1x_t=argv[++a];o.s1x_q=argv[++a];}
         else if(arg=="--s1-extra-dim"){if(a+1>=argc){rc=1;return false;}o.s1x_dim=std::stoi(argv[++a]);}
+        else if(arg=="--final-z3"){if(!nf(o.final_z3,"--final-z3"))return false;}
         else if(arg=="--score-norm-minl"){if(!nf(o.score_norm_minl,"--score-norm-minl"))return false;}
         else if(arg=="--s1-bias-w"){if(!nf(o.s1_bias_w,"--s1-bias-w"))return false;}
         else if(arg=="--gate-two-pass")o.gate_two_pass=true;
@@ -4287,7 +4294,7 @@ static int run_search(int argc,char** argv){
             for(auto& x:hb)x*=opt.s1_bias_w;
             d_s1bias.reset(nb);memcpy_h2d(d_s1bias.p,hb.data(),nb,&mem);selector.bias=d_s1bias.as<float>();
         }
-        DevBuf d_s1x(&mem);std::vector<uint16_t> h_s1xq;
+        DevBuf d_s1x(&mem);std::vector<uint16_t> h_s1xq;std::vector<float> h_s1xt,h_s1xq_f;
         if(!opt.s1x_t.empty()){
             // extra Stage-1 block: fp16 target vectors (target DB order, weight folded in) and query vectors (query DB order)
             int DX=opt.s1x_dim;auto rd=[&](const std::string& f,size_t n){std::ifstream fi(f,std::ios::binary|std::ios::ate);
@@ -4295,6 +4302,7 @@ static int run_search(int argc,char** argv){
                 if(nb!=n*(size_t)DX*2u)throw std::runtime_error(f+": size != n * dim * 2");
                 std::vector<uint16_t> v(n*(size_t)DX);fi.seekg(0);fi.read((char*)v.data(),nb);return v;};
             std::vector<uint16_t> ht=rd(opt.s1x_t,tdb.hdr->n_doms);h_s1xq=rd(opt.s1x_q,qdb.hdr->n_doms);
+            if(opt.final_z3!=0.0f){h_s1xt.resize(ht.size());for(size_t i=0;i<ht.size();i++)h_s1xt[i]=host_h2f(ht[i]);for(auto v:h_s1xq)h_s1xq_f.push_back(host_h2f(v));}
             d_s1x.reset(ht.size()*2);memcpy_h2d(d_s1x.p,ht.data(),ht.size()*2,&mem);
             selector.DX=DX;selector.xt=d_s1x.as<uint16_t>();selector.qx.tr=&mem;selector.qx.reset((size_t)batch_cap*DX*2);
         }
@@ -4358,6 +4366,10 @@ static int run_search(int argc,char** argv){
         auto emit_group=[&](uint32_t qid,std::vector<HitLite> hits){
             auto w0=std::chrono::steady_clock::now();
             if(opt.len_norm>0.0f){float f=1.0f/std::pow((float)qdb.doms[qid].L,opt.len_norm);for(auto& h:hits)h.score*=f;}
+            if(opt.final_z3!=0.0f&&!h_s1xt.empty()){   // rescored pairs: score *= exp(C * dot(q_extra, t_extra))
+                const int DX=selector.DX;const float* qv=&h_s1xq_f[(size_t)qid*DX];
+                for(auto& h:hits)if(h.score>0.0f&&h.tid<tdb.hdr->n_doms){const float* tv=&h_s1xt[(size_t)h.tid*DX];float d=0;for(int k=0;k<DX;k++)d+=qv[k]*tv[k];h.score*=std::exp(opt.final_z3*d);}
+            }
             if(opt.score_norm_minl>0.0f){   // rescored pairs: score / min(Lq,Lt)^p (changes the order within a query)
                 float qL=(float)qdb.doms[qid].L;
                 for(auto& h:hits)if(h.score>0.0f&&h.tid<tdb.hdr->n_doms)h.score/=std::pow(std::min(qL,(float)tdb.doms[h.tid].L),opt.score_norm_minl);
