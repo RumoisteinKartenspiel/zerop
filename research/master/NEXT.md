@@ -1,0 +1,51 @@
+## 22:50 plan: structure-truth gap at scale (coordinator 22:40), the main open problem
+Running/queued: x2 p1u_union05 (union candidates + middle at 0.5 M) -> p1t5_chunk9 -> p1w_wccn_05_curve;
+GPU 6 p8_fsgpu (Foldseek-GPU 0.5 M done: default 23 ms/q incl. DB load, sf@1000 0.323; 5 M next) -> p8_fsgpuz_union5M
+(Foldseek-GPU/CPU candidates + vector, our middle stage, 5 M and 0.5 M); x0 p2_wtm_fit_eval -> p1w_wtm_middle -> chunks 7-8;
+x1 p1w_all_75M -> chunks 1-3; x3 p1w_2lvl_middle -> chunks 4-6; cpu2 fs_curve5M -> fs_curve3 -> p8_fs_5Mlists.
+When done: (1) python phase1/truth_eval.py phase1/truth/two_truths.json (0.5 M; picks up union and fsgpu lists in p1f2,
+and fs_fixed/fsgpu_*); (2) after all 9 chunks: python phase1/truth5M_eval.py phase1/truth/two_truths_5M.json;
+(3) recall-vs-time figure on both truths at 0.5 M and 5 M (0p, ours fast/default/sensitive, ours + union + middle,
+Foldseek default/ms10k/exhaustive, Foldseek-GPU), times on GPU 6 / quiet CPU; (4) choose WCCN vs wtm default
+using structure truth; (5) write where each method wins into phase 8 RESULTS + STORY.
+
+# NEXT (zerop lead) — what is queued, how to collect it, what to do next
+
+Queues: `/home/noahh/frontier_testbed/queue/qstat`; `zerop` = GPU 6, `zerop_cpu` = CPU. Jobs live in
+`queue/<q>/{pending,running,done,failed}`, logs in `queue/<q>/logs/`. Job scripts and the wrapper are in `jobs/`
+(`jobs/runjob.sh RECDIR TAG ENGINE QUERIES [run.py args]` skips if `RECDIR/TAG.json` exists, so every job is rerunnable).
+Hit TSVs go to `/dev/shm/zerop_master/runs/<TAG>.tsv` (RAM disk; lost on reboot, rerun the job to regenerate).
+Engine binaries used by jobs are frozen copies in `bin_fe/` (zerop_fe_gpu_v1: gate; v2: + --s1-bias; zerop_compact_v1: + --vec-out).
+
+## Queued (22:31 UTC by `date`), in run order. Borrowed lanes zerop_x0..x3 = GPUs 0-3 until 2026-12-16 06:00 UTC.
+- **zerop** (GPU 6, timings): p8_mid5M_gpu6 (running; 5 M per-stage times) -> p7_cath_tool (CATH, final tool config, sum vs WCCN)
+  -> p7_tool_wtm (label-free metric: SCOPe all queries 3 modes + CATH, final-z3 in engine)
+- **zerop_x0**: p2_wtm_fit_eval (running) -> p1w_wtm_middle
+- **zerop_x1**: p1w_all_75M (running; middle stage at 7.5 M for WCCN / ours / 0p)
+- **zerop_x2**: p1g4_truth50k (running) -> p1w_wccn_05_curve
+- **zerop_x3**: p1g5_align_fsfix (Foldseek lists with corrected names, aligned) -> p1w_2lvl_middle (64 B codes -> WCCN -> middle, 5 M / 7.5 M)
+- **zerop_cpu**: p8_cpu16_quiet (waits for quiet machine) ; **zerop_cpu2**: p8_fs_curve5M (running) -> p8_fs_curve3
+
+When they finish:
+1. p1g5 + p1g4 -> `env/bin/python phase1/truth_eval.py phase1/truth/two_truths.json`; replace the provisional
+   structure-truth columns (phase1 RESULTS direction 4); add WCCN / wtm middle lists (p1f2 dir) automatically.
+2. p2_wtm_fit_eval -> phase4/fe5_all_k*_wtm0.1_*_fzoff.eval.txt (no SCOPe labels: all queries are held out),
+   phase1/scale_recall_wtm.json, phase2/cath_runs/eval_fe5_cath_k*_wtm_*.json. If wtm is within ~0.003 of WCCN, make it
+   the tool default (reviewer-proof); else keep WCCN with cross-fit numbers.
+3. p1w_* -> combined table (phase1 RESULTS "combined pipeline"): per N in {0.5 M, 5 M, 7.5 M}: 0p plain, 0p+middle,
+   ours plain, ours+middle, WCCN plain ("vec" variant), WCCN+middle, Foldseek default / max-seqs / exhaustive;
+   ms/query per stage (scan from phase 3, SW from middle2 stage2_timing, 3D from r3d timing) and the 54 M extrapolation.
+   Recall-vs-time figure: points from middle2_test_*_K{2000,5000,10000,20000}.json + phase8/fs_scale/fs_*.json.
+4. p8_cpu16_quiet -> phase8/runs_quiet -> phase8 CPU table (replace shared-machine numbers or add as repeat).
+
+## How to turn outputs into results
+- `bash jobs/zeval_runs.sh` (or queue it) adds split evaluations to records; single TSV:
+  `env/bin/python bin/zeval.py /dev/shm/zerop_master/runs/<TAG>.tsv test|dev|all`
+- Paper CSVs + notebooks: `cd /home/noahh/zerop && bash paper/make_paper.sh`.
+
+## Next things
+1. Phase 1 gate from `phase1/scale_recall.json` + `phase1/contam/` + `bin`: `env/bin/python phase1/extrap.py` (54 M extrapolation): recall@1000 at 5M distractors vs stock t0 on plain SCOPe
+   (TEST: 0.924/0.773/0.583) at ≤128 B/entry (ITQ-512 + CSLS = 66 B). Write `research/master/phase1/RESULTS.md`.
+2. Pick CSLS a/k and gate T on DEV (`bin/zeval_runs.py` records, zeval_dev); write phase 2/3 RESULTS + paper rows.
+3. Re-queue `jobs/zeval_runs.sh` on zerop_cpu after GPU jobs; verify codec helper numbers (re-evaluate one TSV).
+4. Phase 4 cascade: larger pool (5k-50k) + cheap pass; goal 0.920/0.680/0.245 at stock cost.
