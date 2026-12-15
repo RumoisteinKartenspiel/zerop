@@ -1,0 +1,23 @@
+	Command being timed: "env ZC_NULL_TABLE=/home/noahh/frontier_testbed/exp/gpu/compact/tables/null_moments.f64 OMP_NUM_THREADS=16 /home/noahh/frontier_testbed/zerop_master/bin_fe/zerop_compact_v1 expand /dev/shm/zerop_master/fe_scope_db/store /home/noahh/frontier_testbed/exp/gpu/compact/tables/tier0_proj.f32 /dev/shm/zerop_master/p5_sb/ids.txt /dev/shm/zerop_master/p5_sb/db --gpu"
+	User time (seconds): 3.41
+	System time (seconds): 1.96
+	Percent of CPU this job got: 182%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:02.94
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 1184672
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 350478
+	Voluntary context switches: 192
+	Involuntary context switches: 22
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 8
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

@@ -76,3 +76,28 @@ was 41 GCUPS, as in the unshared headline run, so the timings are not affected b
 
 On CATH the term is neutral (all CIs include 0): the SCOPe TEST fold gain (+0.010) does not clearly transfer to
 CATH topology. It does no harm, costs nothing, and stays in; the claim is limited to SCOPe.
+
+## WCCN Stage 1 + final-z3 (offline rescoring; measured 2026-12-15 21:15)
+
+WCCN Stage 1 (phase 2) followed by log s + 0.5 cos(z3) applied offline to the engine hit list (`phase4/fz_offline.py`).
+
+| K | all queries (excl. self) ROC5 fam/sf/fold | TEST (300 q, 95 % CI) |
+|---|---|---|
+| 500 | 0.920 / 0.684 / 0.247 | 0.915 [0.898, 0.933] / 0.670 [0.601, 0.739] / 0.222 [0.173, 0.284] |
+| 1000 | 0.924 / 0.692 / 0.249 | – |
+| 2000 | 0.925 / 0.694 / 0.250 | – |
+
+Caveat: WCCN is fitted on SCOPe DEV superfamilies, so the "all queries" number includes in-sample queries. 2-fold
+cross-fitting (`jobs/p2_wccn_xfit`, measured 21:40: TEST rows from the DEV-fitted metric, DEV rows from a TEST-fitted
+metric, so no query is scored by a metric fitted on its own labels):
+
+| K | cross-fitted, all queries | TEST |
+|---|---|---|
+| 500 | 0.919 / 0.679 / 0.246 | 0.915 / 0.670 / 0.222 |
+| 1000 | 0.923 / 0.691 / 0.249 | 0.920 / 0.681 / 0.225 |
+| 2000 | 0.925 / 0.694 / 0.250 | 0.921 / 0.686 / 0.225 |
+
+The in-sample K = 500 number was optimistic by 0.001-0.005; cross-fitted, K = 500 misses the target by 0.001 and
+K = 1000 meets it with margin (+0.003 / +0.011 / +0.004). WCCN K = 1000 on GPU 6 alone: 4.07 ms/query engine-internal
+(TEST-fit run 21:18); the tool's end-to-end time with final-z3 rescoring is measured by `p7_tool_wccn`. A metric fitted
+without any SCOPe label (AFDB TM >= 0.5 pairs, `phase1/fit_wtm.py`) is queued as the reviewer-proof variant.

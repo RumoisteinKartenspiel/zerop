@@ -94,6 +94,12 @@ def build(method, sel):
             Cw /= len(D_); ev, U = np.linalg.eigh(Cw); Mw = (U @ np.diag(1 / np.sqrt(ev + lam * ev.max())) @ U.T).astype(np.float32)
             for i in range(0, len(X), 500000): X[i:i + 500000] = V.l2((X[i:i + 500000] - mu.astype(np.float32)) @ Mw)
             Q = V.l2((Q - mu.astype(np.float32)) @ Mw); S = V.l2((S - mu.astype(np.float32)) @ Mw)
+        if "-wtm" in base:
+            # WCCN fitted on AFDB structure pairs only (TM >= 0.5; fit_wtm.py), no SCOPe labels: wccn_tm_l<lam>.npz
+            lam = base.split("-wtm")[1].split("-")[0]
+            mw = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), f"wccn_tm_l{lam}.npz")); mu_, Mw = mw["mu"], mw["M"]
+            for i in range(0, len(X), 500000): X[i:i + 500000] = V.l2((X[i:i + 500000] - mu_) @ Mw)
+            Q = V.l2((Q - mu_) @ Mw); S = V.l2((S - mu_) @ Mw)
         if "-itq" in base:
             nb = int(base.split("-itq")[1].rstrip("a"))
             itq = V.ITQ(nb).fit(S[isdev])

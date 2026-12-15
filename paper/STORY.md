@@ -1,6 +1,6 @@
 # STORY: the search paper (zerop frontier engine)
 
-Status 2026-12-15 17:45 (phases 0, 2 mostly done; phase 1 running; phase 5 by helper). Companion paper: FoldFusion (multiple structural alignment), written
+Status 2026-12-15 21:45 (phases 0, 2, 4 gates met; phase 1 gate failed and replaced by the scale claim below; night runs for scale queued). Companion paper: FoldFusion (multiple structural alignment), written
 separately; this paper stands alone and shares only benchmark definitions, terms and `style.py`.
 
 ## Claim (to be earned, not yet shown)
@@ -39,7 +39,15 @@ coordinate codec). All fitted parts are trained on SCOPe40 folds disjoint from t
    is therefore *best recall per millisecond*, not equal recall.
 4. **A small fitted addition repairs the shortlist.** A 256-D 3Di k-mer vector fitted on DEV folds, added to 0p's
    vector, plus a database-internal hubness term (CSLS), raises TEST recall@1000 on SCOPe to 0.971/0.886/0.763
-   (from 0.924/0.773/0.583); 64-byte sign codes keep almost all of it (0.969/0.879/0.761). Scale results pending.
+   (from 0.924/0.773/0.583); 64-byte sign codes keep almost all of it (0.969/0.879/0.761). A linear whitening of the
+   same vector (WCCN, fitted on DEV superfamilies) adds +0.045 superfamily recall@1000 at 0.5 M, +0.030 at 5 M and
+   +0.027 at 7.5 M, and +0.013 [0.007, 0.019] homology ROC5 on held-out CATH. A label-free version (fitted on AFDB
+   pairs with TM ≥ 0.5 only) is being measured so the claim does not rest on SCOPe labels.
+4b. **At scale a middle stage buys recall for a fixed cost.** Vector top 10,000 → int8 SW → top 1,000 by
+   SW/√min L (chosen on DEV) → 3D: superfamily positives in the final top 1000 rise from 0.648 to 0.737 at 0.5 M and
+   from 0.433 to 0.484 at 5 M (0p with the same middle stage 0.406, 0p plain 0.321, Foldseek default 0.166 at 268 ms).
+   It costs 25 ms/query on one A40 regardless of N; estimated ~31 ms/query at 54 M (scan ~2 ms + SW 25 ms + 3D ~4 ms).
+   On structure truth (TM ≥ 0.5 by 0p, provisional) its precision@100 is the highest of all pipelines tested.
 5. **The engine can be faster and more accurate at the same time (TEST folds, Table 1b).** With that Stage 1, a
    rescoring gate and fast TM, K = 1000 runs at 4.1 ms/query and beats 0p's default (9.8 ms) by +0.031 / +0.055 /
    +0.036 ROC5 (family / superfamily / fold, all 95 % CIs exclude 0); K = 2000 (6.8 ms) equals 0p's exhaustive search
@@ -47,7 +55,9 @@ coordinate codec). All fitted parts are trained on SCOPe40 folds disjoint from t
    default by +0.055 H / +0.026 T and Foldseek exhaustive by +0.028 H / +0.036 T.
 6. **One more term reaches the accuracy target.** Adding 0.5 · cos(3Di vector) to the log of the final score (weight
    chosen on DEV) lifts fold ROC5 by +0.009 on TEST and gives 0.923/0.692/0.249 on all queries at K = 2000, at
-   two-thirds of stock 0p's time (emulation; engine run pending). A fitted logistic fusion did not survive DEV.
+   two-thirds of stock 0p's time; confirmed in the engine (K = 2000 0.923/0.691/0.248 at 6.8 ms, K = 1000
+   0.917/0.680/0.247 at 4.3 ms, phase-4 gate met). With the WCCN Stage 1, cross-fitted so no query is scored by a metric
+   fitted on its own labels, K = 1000 gives 0.923/0.691/0.249 at ~4.1 ms. A fitted logistic fusion did not survive DEV.
 7. **Scores are calibrated.** An isotonic map of score/√min length, fitted on DEV, gives FDR estimates within
    0.69–1.01× of the observed FDR on TEST and on CATH (Table 6).
 8. **The database can be 1.8 B/res.** Closed-loop Cα codec with integer decoder (CPU = GPU byte-exact): 1.79 B/res at
@@ -56,8 +66,9 @@ coordinate codec). All fitted parts are trained on SCOPe40 folds disjoint from t
    descriptor-only path being measured).
 
 Open threats to the claim: Stage-1 recall at millions of entries falls steeply (superfamily recall@1000 0.886 →
-0.415 at 5 M) and must be separated from AFDB homologs that count as misses (phase 1c); several settings were
-chosen on all queries before the split existed (CSLS and b re-checked on DEV; gate threshold not yet).
+0.415 at 5 M); SCOPe labels count AFDB homologs as misses, so every scale result is also reported on structure truth
+(the structure truth is being made unbiased: Foldseek's lists and a 50k-deep exhaustive run are added to the union);
+WCCN uses SCOPe DEV labels (TEST-only headline, cross-fitting, CATH and a label-free fit address this).
 
 ## Evidence rules
 - Exclusive positives (as 0p's paper), inclusive in the supplement; every difference with a 95 % CI from a

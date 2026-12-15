@@ -2387,7 +2387,7 @@ struct Stage1Selector{
 };
 
 struct Options{
-    std::string cands_tsv,s1_bias,s1x_t,s1x_q,q_input,t_prefix,out_path,out_bin_prefix,timing_json,exclude_name,prec="int8",kernel="auto";
+    std::string cands_tsv,s1_bias,s1x_t,s1x_q,fz_t,fz_q,q_input,t_prefix,out_path,out_bin_prefix,timing_json,exclude_name,prec="int8",kernel="auto";
     int topk=1000,max_out=1000,sort_hits=1,gpu=0,batch_q=64,shard_id=0,num_shards=1;
     int stage1_min_k=0,stage1_max_k=0;
     bool topk_set=false,maxout_set=false,dense=false,rev=false,comp_bias=false,no_exclude_self=false,exact_stage1=false,prune_rev=false,rescore3d=false,tm_fast1=false;
@@ -2408,7 +2408,7 @@ static void print_usage(std::ostream& os){
       <<"    [--prec int8|fp32] [--csls 0.0] [--exclude-name NAME] [--no-exclude-self]\n"
       <<"    [--sort-hits 0|1] [--gpu DEVICE] [--batch-q B] [--max-block-bytes N] [--timing-json PATH] [--exact-stage1]\n"
       <<"    [--kernel auto|v1|v2] [--prune-rev] [--shard-id I --num-shards S]\n"
-      <<"  frontier engine: [--cands-tsv FILE] [--gate-thresh T [--gate-mode sqrt_minl|sqrt_lq|raw] [--gate-two-pass]] [--len-norm P] [--s1-bias F32FILE [--s1-bias-w W]] [--s1-extra T_F16 Q_F16 [--s1-extra-dim 256]]\n";
+      <<"  frontier engine: [--cands-tsv FILE] [--gate-thresh T [--gate-mode sqrt_minl|sqrt_lq|raw] [--gate-two-pass]] [--len-norm P] [--s1-bias F32FILE [--s1-bias-w W]] [--s1-extra T_F16 Q_F16 [--s1-extra-dim 256]] [--final-z3 C [--final-z3-vecs T_F16 Q_F16]]\n";
     print_rescore3d_usage(os);
 }
 static bool unsupported_option(const std::string& a){
@@ -2433,6 +2433,7 @@ static bool parse_options(int argc,char** argv,Options& o,int& rc){
         else if(arg=="--s1-extra"){if(a+2>=argc){rc=1;return false;}o.s1x_t=argv[++a];o.s1x_q=argv[++a];}
         else if(arg=="--s1-extra-dim"){if(a+1>=argc){rc=1;return false;}o.s1x_dim=std::stoi(argv[++a]);}
         else if(arg=="--final-z3"){if(!nf(o.final_z3,"--final-z3"))return false;}
+        else if(arg=="--final-z3-vecs"){if(a+2>=argc){rc=1;return false;}o.fz_t=argv[++a];o.fz_q=argv[++a];}
         else if(arg=="--score-norm-minl"){if(!nf(o.score_norm_minl,"--score-norm-minl"))return false;}
         else if(arg=="--s1-bias-w"){if(!nf(o.s1_bias_w,"--s1-bias-w"))return false;}
         else if(arg=="--gate-two-pass")o.gate_two_pass=true;
@@ -4302,7 +4303,10 @@ static int run_search(int argc,char** argv){
                 if(nb!=n*(size_t)DX*2u)throw std::runtime_error(f+": size != n * dim * 2");
                 std::vector<uint16_t> v(n*(size_t)DX);fi.seekg(0);fi.read((char*)v.data(),nb);return v;};
             std::vector<uint16_t> ht=rd(opt.s1x_t,tdb.hdr->n_doms);h_s1xq=rd(opt.s1x_q,qdb.hdr->n_doms);
-            if(opt.final_z3!=0.0f){h_s1xt.resize(ht.size());for(size_t i=0;i<ht.size();i++)h_s1xt[i]=host_h2f(ht[i]);for(auto v:h_s1xq)h_s1xq_f.push_back(host_h2f(v));}
+            if(opt.final_z3!=0.0f){
+                // --final-z3-vecs: separate vectors for the final-score term (e.g. original z3 when Stage 1 uses a transformed space)
+                std::vector<uint16_t> ft=opt.fz_t.empty()?ht:rd(opt.fz_t,tdb.hdr->n_doms),fq=opt.fz_q.empty()?h_s1xq:rd(opt.fz_q,qdb.hdr->n_doms);
+                h_s1xt.resize(ft.size());for(size_t i=0;i<ft.size();i++)h_s1xt[i]=host_h2f(ft[i]);for(auto v:fq)h_s1xq_f.push_back(host_h2f(v));}
             d_s1x.reset(ht.size()*2);memcpy_h2d(d_s1x.p,ht.data(),ht.size()*2,&mem);
             selector.DX=DX;selector.xt=d_s1x.as<uint16_t>();selector.qx.tr=&mem;selector.qx.reset((size_t)batch_cap*DX*2);
         }

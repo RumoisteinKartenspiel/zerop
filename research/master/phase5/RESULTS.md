@@ -315,3 +315,19 @@ expanded store; batching many queries' shortlists into one decode is the remaini
 Shared machine (load around 45 of 192 cores while measured; the CPU run used the project's 16-thread budget, not 32 as first
 planned). Extrapolated linearly to 54 M entries (270x): about 5 h on the GPU path, 6 h on 16 CPU threads, plus ~1.1 TB written (14.1 G residues)
 for the expanded DB at 78 B/residue. The featurise step (tier-0 pooling included) dominates; it is a one-time cost.
+
+## 13. Search from the store in batch mode, end to end (measured 2026-12-15 21:59, A40 GPU 6 alone; `jobs/p5_store_batch.sh`)
+
+Whole SCOPe40 store (11,211 entries, 1.95 M residues, 1.79 B/res) expanded on the GPU path, then the tool's default
+search (K = 1000, all 11,211 queries) on the freshly expanded DB:
+
+| Step | time |
+|---|---|
+| expand store -> search DB (3 repeats, wall incl. process start) | 2.83 / 2.94 / 3.26 s (decode 0.03 s, featurise 1.35 s, write 0.87 s) |
+| search, default mode | 47.4 s engine-internal = 4.23 ms/query |
+| total, decode once per batch | ~50.3 s = 4.49 ms/query (+6-7 %) |
+
+ROC5 on the freshly decoded DB: all 0.918 / 0.681 / 0.247, TEST 0.915 / 0.674 / 0.223, the same as the tool's default
+run. So per query batch (here: all queries at once), searching straight from the 1.79 B/res store costs +6-7 % time,
+inside the 15 % gate. This holds when a batch is large enough to amortise decoding the whole store; for single queries
+against a large store the per-shortlist path (section 11, ~20 ms/query) or the one-time expansion (section 12) applies.

@@ -253,6 +253,24 @@ with K1 = 10k (ties 50k at a fifth of the cost). TEST:
 The middle stage adds +0.089 superfamily and +0.061 fold recall at 1000 for ~25 ms/query of SW on one A40; it loses 0.03
 at top 100 on SCOPe labels (AFDB entries with better structural scores move above SCOPe positives).
 
+**At 5 M distractors** (measured 2026-12-15 21:17, `jobs/p1m5_middle_5M`, `phase1/middle2_test_*_5M_K10000.json`;
+1.42 M candidate union expanded on disk, middle score fixed on DEV at 0.5 M, 300 TEST queries):
+
+| Pipeline (TEST, SCOPe40 + 5 M AFDB) | family | superfamily | fold |
+|---|---|---|---|
+| ours, plain K1000 (vector top 1000 -> 3D) | 0.519 / 0.663 / 0.742 | 0.199 / 0.330 / 0.433 | 0.014 / 0.033 / 0.089 |
+| ours, K1 10k, SW/sqrt(min L) middle | 0.467 / 0.647 / 0.770 | 0.174 / 0.292 / **0.484** | 0.010 / 0.030 / 0.095 |
+| 0p t0, plain K1000 | 0.476 / 0.567 / 0.609 | 0.184 / 0.261 / 0.321 | 0.007 / 0.028 / 0.058 |
+| 0p t0, K1 10k, same middle | 0.486 / 0.624 / 0.694 | 0.184 / 0.293 / 0.406 | 0.010 / 0.021 / 0.074 |
+| Foldseek default (268 ms/query) | – | 0.058 / 0.116 / 0.166 | – |
+
+Middle-stage SW cost at 5 M: 7.6 s for 300 queries x 10k candidates = 25 ms/query (42 GCUPS), the same as at 0.5 M,
+since it depends on K1 only. The gain at 1000 holds (+0.051 superfamily over our plain list, +0.163 over 0p, +0.32
+over Foldseek default), but on SCOPe labels top-100/300 recall drops: AFDB entries with high SW scores outrank SCOPe
+positives (these are often true structural homologs, see direction 4). Rank fusion (rrfn) is 0.488 at 1000 on TEST
+but was not chosen on DEV, so the chosen number stays 0.484. Estimated 54 M cost (not measured): Stage-1 scan ~2 ms
+(phase 3) + middle SW 25 ms + 3D stages ~4 ms ≈ 31 ms/query on one A40.
+
 ### Direction 4: two truths side by side (0.5 M, 300 TEST queries)
 
 Structure truth = TM ≥ 0.5 (shorter chain) by 0p alignment, union of: exhaustive 0p over SCOPe40; exhaustive 0p over the

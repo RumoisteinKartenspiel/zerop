@@ -104,3 +104,23 @@ Query preparation (query DB + 3Di vectors) adds ~9 s per 11,211 queries (0.8 ms/
 | 2000 | 6.77 / 6.76 / 6.76 |
 
 (engine v3 without final-z3; with final-z3, v5: K1000 4.26, K2000 6.76 ms.) Query-vector preparation is not included.
+
+## Foldseek recall-vs-time points at scale (measured 2026-12-15 21:40-21:46, 16 threads, shared machine: 1-min load 35-64 of 192)
+
+Same 300 TEST queries, SCOPe40 + nested AFDB subset; superfamily recall (exclusive SCOPe positives) in the top 100 / 300 / 1000;
+ms/query = search wall time / 300 (prefilter + alignment, convertalis excluded). `jobs/p8_fs_curve.sh`; Foldseek's default
+sensitivity is -s 9.5, so the -s 9.5 rows repeat the default (and agree with it to 0.001).
+
+| Setting | 0.5 M: superfamily | ms/q | 7.5 M: superfamily | ms/q |
+|---|---|---|---|---|
+| -s 4 | 0.164 / 0.209 / 0.226 | 16 | 0.036 / 0.060 / 0.114 | 90 |
+| default (-s 9.5) | 0.215 / 0.309 / 0.336 | 37 | 0.056 / 0.088 / 0.143 | 364 |
+| -s 9.5 --max-seqs 10000 -e 10 | 0.244 / 0.389 / 0.494 | 81 | 0.059 / 0.093 / 0.184 | 439 |
+| -s 9.5 --max-seqs 30000 -e 10 | 0.258 / 0.413 / 0.548 | 164 | 0.063 / 0.096 / 0.191 | 622 |
+| -s 9.5 --max-seqs 100000 -e 10 | 0.262 / 0.422 / 0.572 | 321 | 0.065 / 0.101 / 0.201 | 961 |
+| exhaustive (-e 10 at 7.5 M) | 0.274 / 0.446 / 0.624 | 2,733 | 0.070 / 0.104 / 0.214 | 9,071 |
+
+(--max-seqs 30k / 100k rows: `p8_fs_curve2`, 21:47-22:00, load 57-69.) For comparison, ours end to end (K1000, GPU): 0.447 / 0.580 / 0.648
+at 0.5 M and 0.174 / 0.287 / 0.393 at 7.5 M. Caveat: Foldseek's E-value grows with database size, so at 7.5 M its
+reported list is cut by -e 10 before 1000 hits for many queries; this is how the tool behaves at that size, not a
+setting we tuned.

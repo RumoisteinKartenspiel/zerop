@@ -14,12 +14,12 @@ ZC_NULL_TABLE, ZEROP_Z3_MODEL. The 3Di model is fitted once on SCOPe40 DEV folds
 Output TSV: query, target, score, lDDT, TM (score = Smith-Waterman score x sqrt(lDDT x TM); negative = not rescored),
 and with --calibrate two more columns: P(true homolog) and the estimated FDR of the hit list cut at this hit
 (isotonic model of score/sqrt(min length), fitted on SCOPe40 DEV folds; phase 6; ZEROP_CALIB overrides the model)."""
-import argparse, json, os, subprocess, sys, tempfile, time
+import argparse, shutil, json, os, subprocess, sys, tempfile, time
 import numpy as np
 
 W = "/home/noahh/frontier_testbed/zerop_master"
 BIN = dict(fe=os.environ.get("ZEROP_FE_GPU", W + "/bin_fe/zerop_fe_gpu_v4"),
-           fe5=os.environ.get("ZEROP_FE_GPU5", W + "/bin_fe/zerop_fe_gpu_v5"),
+           fe5=os.environ.get("ZEROP_FE_GPU5", W + "/bin_fe/zerop_fe_gpu_v6"),
            zc=os.environ.get("ZEROP_COMPACT", W + "/bin_fe/zerop_compact_v1"),
            z3=os.environ.get("ZEROP_Z3", W + "/bin_fe/zerop_z3_v1"))
 TAB = "/home/noahh/frontier_testbed/exp/gpu/compact/tables"
@@ -73,6 +73,7 @@ def wccn_apply(prefix, z3file, n, w, model=WCCN):
     u = (np.hstack([t0, np.sqrt(w) * z]) - m["mu"]) @ m["M"]
     u /= np.maximum(np.linalg.norm(u, axis=1, keepdims=True), 1e-9)
     os.replace(prefix + ".tier0_fp16", prefix + ".tier0_orig_fp16")
+    shutil.copyfile(z3file, z3file + ".orig")  # original z3 block, used by the final-z3 rescoring (final_z3_rescore)
     u[:, :512].astype(np.float16).tofile(prefix + ".tier0_fp16"); u[:, 512:].astype(np.float16).tofile(z3file)
     return u
 
@@ -134,7 +135,10 @@ def search(a):
         K = MODES[a.mode]
         cmd = [BIN["fe5" if a.final_z3 else "fe"], "search", tmp + "/db", a.outdir + "/db", a.hits, "--topk", str(K), "--max-out", str(min(K, 1000))] + FLAGS + \
               ["--s1-extra", a.outdir + "/z3t.f16", tmp + "/z3q.f16", "--s1-bias", a.outdir + "/rt.f32", "--s1-bias-w", "0.5"]
-        if a.final_z3: cmd += ["--final-z3", str(a.final_z3)]
+        if a.final_z3:
+            cmd += ["--final-z3", str(a.final_z3)]
+            if meta.get("metric") == "wccn":   # Stage-1 blocks are WCCN-transformed: the final term uses the original z3 vectors
+                cmd += ["--final-z3-vecs", a.outdir + "/z3t.f16.orig", tmp + "/z3q.f16.orig"]
         if a.timing_json: cmd += ["--timing-json", a.timing_json]
         t2 = time.time(); sh(cmd, a.threads); ts = time.time() - t2
     if a.calibrate:
@@ -147,12 +151,12 @@ if __name__ == "__main__":
     s = p.add_subparsers(dest="cmd", required=True)
     b = s.add_parser("build"); b.add_argument("fsdb"); b.add_argument("outdir"); b.add_argument("--w", type=float, default=0.5)
     b.add_argument("--csls-k", type=int, default=50); b.add_argument("--threads", type=int, default=16)
-    b.add_argument("--metric", choices=["sum", "wccn"], default="sum", help="Stage-1 space: summed vector or DEV-fitted WCCN metric")
+    b.add_argument("--metric", choices=["sum", "wccn"], default="wccn", help="Stage-1 space: summed vector or DEV-fitted WCCN metric")
     q = s.add_parser("search"); q.add_argument("query_fsdb"); q.add_argument("outdir"); q.add_argument("hits")
     q.add_argument("--mode", choices=list(MODES), default="default"); q.add_argument("--threads", type=int, default=16)
     q.add_argument("--timing-json", default="")
     q.add_argument("--final-z3", type=float, default=1.0,
-                   help="phase 4c: final score x exp(b cos(z3)), engine v5; default 1.0 (chosen on DEV, confirmed in the engine); 0 = off")
+                   help="phase 4c: final score x exp(C w cos(z3)), engine v6; default 1.0 (chosen on DEV, confirmed in the engine); 0 = off")
     q.add_argument("--calibrate", action="store_true", help="append P(true) and estimated FDR columns")
     a = p.parse_args()
     build(a) if a.cmd == "build" else search(a)
