@@ -2288,6 +2288,7 @@ struct Stage1Selector{
     int B=0,K=0,tilecap=0,ldc=0,D0=0;
     DevBuf qemb,scores,self,keys_in,vals_in,keys_out,vals_out,run_keys[2],run_vals[2],counts,offsets,cubtmp;
     size_t cubbytes=0;bool ping=false;MemTracker* tr=nullptr;const float* bias=nullptr;
+    int DX=0;const uint16_t* xt=nullptr;DevBuf qx;   // optional extra Stage-1 block (summed vector): dot(qx,xt) added
 
     static size_t query_cub_bytes(int b,int tile_cap){
         size_t bytes=0;
@@ -2334,6 +2335,12 @@ struct Stage1Selector{
                 target_tile,CUDA_R_16F,D0,qemb.as<uint16_t>(),CUDA_R_16F,D0,&zero,
                 scores.as<float>(),CUDA_R_32F,ldc,CUBLAS_COMPUTE_32F,CUBLAS_GEMM_DEFAULT);
             if(st!=CUBLAS_STATUS_SUCCESS)throw std::runtime_error("cublasGemmEx failed");
+            if(DX>0){
+                st=cublasGemmEx(blas,CUBLAS_OP_T,CUBLAS_OP_N,tile_n,b,DX,&one,
+                    xt+(size_t)target0*DX,CUDA_R_16F,DX,qx.as<uint16_t>(),CUDA_R_16F,DX,&one,
+                    scores.as<float>(),CUDA_R_32F,ldc,CUBLAS_COMPUTE_32F,CUBLAS_GEMM_DEFAULT);
+                if(st!=CUBLAS_STATUS_SUCCESS)throw std::runtime_error("cublasGemmEx (extra) failed");
+            }
         }else{
             exact_stage1_dot_kernel<<<blocks,threads>>>(target_tile,qemb.as<uint16_t>(),scores.as<float>(),tile_n,b,ldc,D0);
             CUDA_CHECK(cudaGetLastError());
@@ -2374,7 +2381,7 @@ struct Stage1Selector{
 };
 
 struct Options{
-    std::string cands_tsv,s1_bias,q_input,t_prefix,out_path,out_bin_prefix,timing_json,exclude_name,prec="int8",kernel="auto";
+    std::string cands_tsv,s1_bias,s1x_t,s1x_q,q_input,t_prefix,out_path,out_bin_prefix,timing_json,exclude_name,prec="int8",kernel="auto";
     int topk=1000,max_out=1000,sort_hits=1,gpu=0,batch_q=64,shard_id=0,num_shards=1;
     int stage1_min_k=0,stage1_max_k=0;
     bool topk_set=false,maxout_set=false,dense=false,rev=false,comp_bias=false,no_exclude_self=false,exact_stage1=false,prune_rev=false,rescore3d=false,tm_fast1=false;
@@ -2383,7 +2390,7 @@ struct Options{
     float cos_scale=55.0f,cos_shift=-20.0f,aa_weight=1.4f,comp_bias_scale=1.0f;
     float gap_open=21.0f,gap_extend=2.1f,csls=0.0f;int64_t max_block_bytes=0;
     // frontier engine additions
-    bool gate=false,gate_two_pass=false;int gate_mode=2;float gate_thresh=0.0f;float len_norm=0.0f;float s1_bias_w=1.0f;
+    bool gate=false,gate_two_pass=false;int gate_mode=2;float gate_thresh=0.0f;float len_norm=0.0f;float s1_bias_w=1.0f;int s1x_dim=256;
 };
 static void print_rescore3d_usage(std::ostream& os);
 static void print_usage(std::ostream& os){
@@ -2395,7 +2402,7 @@ static void print_usage(std::ostream& os){
       <<"    [--prec int8|fp32] [--csls 0.0] [--exclude-name NAME] [--no-exclude-self]\n"
       <<"    [--sort-hits 0|1] [--gpu DEVICE] [--batch-q B] [--max-block-bytes N] [--timing-json PATH] [--exact-stage1]\n"
       <<"    [--kernel auto|v1|v2] [--prune-rev] [--shard-id I --num-shards S]\n"
-      <<"  frontier engine: [--cands-tsv FILE] [--gate-thresh T [--gate-mode sqrt_minl|sqrt_lq|raw] [--gate-two-pass]] [--len-norm P] [--s1-bias F32FILE [--s1-bias-w W]]\n";
+      <<"  frontier engine: [--cands-tsv FILE] [--gate-thresh T [--gate-mode sqrt_minl|sqrt_lq|raw] [--gate-two-pass]] [--len-norm P] [--s1-bias F32FILE [--s1-bias-w W]] [--s1-extra T_F16 Q_F16 [--s1-extra-dim 256]]\n";
     print_rescore3d_usage(os);
 }
 static bool unsupported_option(const std::string& a){
@@ -2417,6 +2424,8 @@ static bool parse_options(int argc,char** argv,Options& o,int& rc){
         else if(arg=="--cands-tsv"){if(a+1>=argc){rc=1;return false;}o.cands_tsv=argv[++a];}
         else if(arg=="--gate-enable")o.gate=true;
         else if(arg=="--s1-bias"){if(a+1>=argc){rc=1;return false;}o.s1_bias=argv[++a];}
+        else if(arg=="--s1-extra"){if(a+2>=argc){rc=1;return false;}o.s1x_t=argv[++a];o.s1x_q=argv[++a];}
+        else if(arg=="--s1-extra-dim"){if(a+1>=argc){rc=1;return false;}o.s1x_dim=std::stoi(argv[++a]);}
         else if(arg=="--s1-bias-w"){if(!nf(o.s1_bias_w,"--s1-bias-w"))return false;}
         else if(arg=="--gate-two-pass")o.gate_two_pass=true;
         else if(arg=="--gate-thresh"){if(!nf(o.gate_thresh,"--gate-thresh"))return false;o.gate=true;}
@@ -4277,6 +4286,22 @@ static int run_search(int argc,char** argv){
             for(auto& x:hb)x*=opt.s1_bias_w;
             d_s1bias.reset(nb);memcpy_h2d(d_s1bias.p,hb.data(),nb,&mem);selector.bias=d_s1bias.as<float>();
         }
+        DevBuf d_s1x(&mem);std::vector<uint16_t> h_s1xq;
+        if(!opt.s1x_t.empty()){
+            // extra Stage-1 block: fp16 target vectors (target DB order, weight folded in) and query vectors (query DB order)
+            int DX=opt.s1x_dim;auto rd=[&](const std::string& f,size_t n){std::ifstream fi(f,std::ios::binary|std::ios::ate);
+                if(!fi)throw std::runtime_error("cannot open "+f);size_t nb=(size_t)fi.tellg();
+                if(nb!=n*(size_t)DX*2u)throw std::runtime_error(f+": size != n * dim * 2");
+                std::vector<uint16_t> v(n*(size_t)DX);fi.seekg(0);fi.read((char*)v.data(),nb);return v;};
+            std::vector<uint16_t> ht=rd(opt.s1x_t,tdb.hdr->n_doms);h_s1xq=rd(opt.s1x_q,qdb.hdr->n_doms);
+            d_s1x.reset(ht.size()*2);memcpy_h2d(d_s1x.p,ht.data(),ht.size()*2,&mem);
+            selector.DX=DX;selector.xt=d_s1x.as<uint16_t>();selector.qx.tr=&mem;selector.qx.reset((size_t)batch_cap*DX*2);
+        }
+        auto upload_qx=[&](size_t qb,int b){
+            if(selector.DX<=0)return;int DX=selector.DX;std::vector<uint16_t> v((size_t)b*DX);
+            for(int z=0;z<b;z++)memcpy(v.data()+(size_t)z*DX,h_s1xq.data()+(size_t)qids[qb+z]*DX,(size_t)DX*2);
+            memcpy_h2d(selector.qx.p,v.data(),v.size()*2,&mem);
+        };
         Stage2Workspace stage2ws;stage2ws.init(&mem);
         Rescore3DWorkspace r3ws;
         CaStream cast;
@@ -4454,6 +4479,7 @@ static int run_search(int argc,char** argv){
                 for(int z=0;z<b;z++)memcpy(qe.data()+(size_t)z*D0,qdb.tier0_fp16+(size_t)qids[qb+z]*D0,(size_t)D0*sizeof(uint16_t));
                 memcpy_h2d(selector.qemb.p,qe.data(),qe.size()*sizeof(uint16_t),&mem);
                 memcpy_h2d(selector.self.p,self_tids.data()+qb,(size_t)b*sizeof(int),&mem);
+                upload_qx(qb,b);
                 selector.reset_batch(b);
                 DenseAccumulator acc(opt.sort_hits,opt.rescore3d?0:opt.max_out,tdb.hdr->n_alignable);
                 std::vector<uint64_t> tilekeys;std::vector<uint32_t> tilevals;
@@ -4506,6 +4532,7 @@ static int run_search(int argc,char** argv){
                 for(int z=0;z<b;z++)memcpy(qe.data()+(size_t)z*D0,qdb.tier0_fp16+(size_t)qids[qb+z]*D0,(size_t)D0*sizeof(uint16_t));
                 memcpy_h2d(selector.qemb.p,qe.data(),qe.size()*sizeof(uint16_t),&mem);
                 memcpy_h2d(selector.self.p,self_tids.data()+qb,(size_t)b*sizeof(int),&mem);
+                upload_qx(qb,b);
                 selector.reset_batch(b);
                 for(uint32_t dom0=0;dom0<tdb.hdr->n_doms;dom0+=(uint32_t)max_tile_domains){
                     int tn=(int)std::min<uint32_t>((uint32_t)max_tile_domains,tdb.hdr->n_doms-dom0);
@@ -4648,7 +4675,7 @@ static int run_search(int argc,char** argv){
               <<"  \"v2_suspect_reruns\": "<<v2_suspect_reruns<<",\n  \"v2_kernel_batches\": "<<v2_kernel_batches<<",\n"
               <<"  \"prune_rev\": "<<(opt.prune_rev?"true":"false")<<",\n  \"rev_pairs_evaluated\": "<<rev_pairs_evaluated<<",\n"
               <<"  \"rev_pairs_pruned\": "<<rev_pairs_pruned<<",\n  \"shard_id\": "<<opt.shard_id<<",\n  \"num_shards\": "<<opt.num_shards<<",\n"
-              <<"  \"prof_t3_tracesw_s\": "<<g_t3_tracesw<<",\n  \"prof_t3_traceback_s\": "<<g_t3_traceback<<",\n  \"prof_t3_metrics_s\": "<<g_t3_metrics<<",\n"<<"  \"writer_busy_s\": "<<writer_busy_s<<",\n  \"gate\": "<<(opt.gate?"true":"false")<<",\n  \"gate_thresh\": "<<opt.gate_thresh<<",\n  \"gate_mode\": "<<opt.gate_mode<<",\n"<<"  \"gate_pass_fwd\": "<<gate_pass_fwd<<",\n  \"gate_pass_final\": "<<gate_pass_final<<",\n  \"len_norm\": "<<opt.len_norm<<",\n"<<"  \"s1_bias\": \""<<json_escape(opt.s1_bias)<<"\",\n  \"s1_bias_w\": "<<opt.s1_bias_w<<",\n  \"cands_tsv\": \""<<json_escape(opt.cands_tsv)<<"\",\n"<<"  \"db_load_s\": "<<db_load_s<<",\n  \"peak_device_bytes\": "<<mem.peak<<",\n  \"h2d_bytes\": "<<mem.h2d<<"\n}\n";
+              <<"  \"prof_t3_tracesw_s\": "<<g_t3_tracesw<<",\n  \"prof_t3_traceback_s\": "<<g_t3_traceback<<",\n  \"prof_t3_metrics_s\": "<<g_t3_metrics<<",\n"<<"  \"writer_busy_s\": "<<writer_busy_s<<",\n  \"gate\": "<<(opt.gate?"true":"false")<<",\n  \"gate_thresh\": "<<opt.gate_thresh<<",\n  \"gate_mode\": "<<opt.gate_mode<<",\n"<<"  \"gate_pass_fwd\": "<<gate_pass_fwd<<",\n  \"gate_pass_final\": "<<gate_pass_final<<",\n  \"len_norm\": "<<opt.len_norm<<",\n"<<"  \"s1_extra\": \""<<json_escape(opt.s1x_t)<<"\",\n  \"s1_bias\": \""<<json_escape(opt.s1_bias)<<"\",\n  \"s1_bias_w\": "<<opt.s1_bias_w<<",\n  \"cands_tsv\": \""<<json_escape(opt.cands_tsv)<<"\",\n"<<"  \"db_load_s\": "<<db_load_s<<",\n  \"peak_device_bytes\": "<<mem.peak<<",\n  \"h2d_bytes\": "<<mem.h2d<<"\n}\n";
             jf.flush();
             if(!jf){std::cerr<<"ERROR: failed writing timing json '"<<opt.timing_json<<"'\n";cublasDestroy(blas);return 1;}
         }
