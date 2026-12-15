@@ -17,7 +17,7 @@ ap.add_argument("--sizes", default="0,500000,2000000,5000000,all,clusters")
 ap.add_argument("--budgets", default="300,1000,2000,5000")
 ap.add_argument("--csls-a", type=float, default=0.5); ap.add_argument("--csls-k", type=int, default=50)
 ap.add_argument("--csls-ref", type=int, default=200000)
-ap.add_argument("--dump-top", default=""); ap.add_argument("--dump-n", type=int, default=300)
+ap.add_argument("--split", default="test", choices=["test", "dev"]); ap.add_argument("--dump-top", default=""); ap.add_argument("--dump-n", type=int, default=300)
 a = ap.parse_args()
 BUD = [int(x) for x in a.budgets.split(",")]; KMAX = max(BUD)
 D = "/home/noahh/frontier_testbed/data/afdb50_sample"
@@ -28,7 +28,7 @@ names = V.scope_names(); dev = V.scope_split(); isdev = np.array([n in dev for n
 lab = dict(l.split() for l in open("/home/noahh/frontier_testbed/data/prep/lookup.tsv"))
 fam = np.array([lab[n] for n in names]); sf = np.array([".".join(lab[n].split(".")[:3]) for n in names])
 fold = np.array([".".join(lab[n].split(".")[:2]) for n in names])
-qidx = np.where(~isdev)[0]
+qidx = np.where(isdev if a.split == "dev" else ~isdev)[0]   # dev: only for choosing middle-stage variants (phase 1 direction 1)
 t0s = V.scope_tier0(names).astype(np.float32)
 z3s = np.load(C + "/z3_scope.npy").astype(np.float32)
 NS = len(names)
@@ -72,13 +72,17 @@ def build(method, sel):
         Q = S[qidx]; X = np.vstack([S, A]); bpe = 512 * 2 + 256
         if "-mlp" in base:
             # learned non-linear map trained on AFDB-only TM labels (train_mlp.py); applied to every entry
-            mname = base.split("-mlp")[1].split("-")[0] or "afdb"
+            mname = base.split("-mlp")[1].split("-")[0] or "afdb"; beta = None
+            if mname.startswith("c") and "_" in mname:   # -mlpc<beta>_<name>: concatenate [x, sqrt(beta) u] (score = cos + beta cos_learned)
+                beta, mname = float(mname[1:].split("_")[0]), mname.split("_", 1)[1]
             mp = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), f"mlp_{mname}.npz"))
             def _f(Z):
                 Z = Z - mp["mu"]; h = Z @ mp["A"].T + np.maximum(Z @ mp["W1"].T + mp["b1"], 0) @ mp["W2"].T; return V.l2(h.astype(np.float32))
             Xn = np.empty((len(X), mp["A"].shape[0]), np.float32)
             for i in range(0, len(X), 200000): Xn[i:i + 200000] = _f(X[i:i + 200000])
-            X = Xn; Q = _f(Q); S = _f(S); bpe = 2 * Xn.shape[1]
+            if beta is None: X = Xn; Q = _f(Q); S = _f(S); bpe = 2 * Xn.shape[1]
+            else:
+                rb = np.float32(np.sqrt(beta)); X = np.hstack([X, rb * Xn]); Q = np.hstack([Q, rb * _f(Q)]); S = np.hstack([S, rb * _f(S)]); bpe += 2 * Xn.shape[1]
         if "-wccn" in base:
             # supervised linear metric fitted on DEV domains: (Sw + lam*max_eig I)^(-1/2) (x - mu), Sw = within-superfamily
             # covariance (lam chosen by 2-fold CV over DEV folds, wccn_cv.py: 0.1)

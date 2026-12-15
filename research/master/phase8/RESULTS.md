@@ -72,3 +72,13 @@ incl. I/O) added to every row. Two repeats each; TEST ROC5 (exclusive) with fold
 | ours K2000 | 13.11 / 12.95 | 0.919 [0.902, 0.937] | 0.681 [0.614, 0.748] | 0.215 [0.171, 0.270] |
 
 On CPU our K500 is faster than stock 0p K500 and more accurate than stock 0p K1000 at a third of its time.
+
+## Engine at 0.5 M AFDB entries (measured 2026-12-15 ~20:08, A40 GPU 6, 300 TEST queries, K1000, 3 repeats)
+
+| Run | wall ms / query (r1/r2/r3, incl. DB load) | engine-internal ms / query | stage 3 total |
+|---|---|---|---|
+| 0p (t0 Stage 1, stock) | 35.1 / 33.2 / 40.7 | 32.2 / 31.4 / 37.8 | 5.2 s |
+| ours (sum + CSLS, gate 35, tm-fast1) | 24.2 / 22.2 / 23.2 | 21.3 / 20.4 / 21.4 | 2.0 s |
+
+Recall of the same configurations in the final list: phase 1, section 1d (ours 0.750/0.447/0.077 vs 0p
+0.678/0.378/0.056 at top 100). Records: `phase8/scale_engine/*.json`.

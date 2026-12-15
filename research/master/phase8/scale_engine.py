@@ -41,6 +41,7 @@ if not os.path.exists(f"{S}/x.q.f16"):
     qn = [look[i] for i in ids]
     zq = V.Z3Model.load(W + "/phase1/z3model_dev.npz").transform(V.scope_3di(qn)).astype(np.float16); zq.tofile(f"{S}/x.q.f16")
     open(f"{S}/q.names", "w").write("".join(n + "\n" for n in qn))
+if os.environ.get("SE_BUILD_ONLY"): sys.exit(0)   # inputs only (borrowed-GPU lanes); timings stay on GPU 6
 STOCK = ["--cos-scale", "55", "--cos-shift", "-20", "--gap-open", "21", "--gap-extend", "2.1", "--csls", "0", "--aa-weight", "1.4", "--rev", "--comp-bias", "--rescore3d"]
 runs = {"0p_t0_k1000": [f"{W}/bin_fe/zerop_fe_gpu_v5"] + STOCK,
         "ours_k1000": [f"{W}/bin_fe/zerop_fe_gpu_v5"] + STOCK + ["--tm-fast1", "--gate-thresh", "35", "--s1-extra", f"{S}/x.t.f16", f"{S}/x.q.f16", "--s1-bias", f"{S}/rt.f32", "--s1-bias-w", "0.5"]}

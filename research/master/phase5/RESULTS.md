@@ -288,3 +288,25 @@ upload 0.03 + **descriptors (k_prep + k_feat) 0.061 s** + **pooling 0.230 s** + 
 descriptor-only path: decode + descriptors ≈ 1 / (1/34 + 1/32) ≈ 16 M res/s, i.e. K = 1000 SCOPe-sized targets
 (174 k residues) ≈ 11 ms per query when queries are batched so that the GPU is full (one decoder thread per entry:
 a single 1000-entry shortlist fills under 1 % of the GPU). Measured per-shortlist numbers: p5_shortlist_desc (queued).
+
+## 11. Shortlist decode + Stage-2 descriptors straight from the compact store (measured 2026-12-15 20:09, A40 GPU 6)
+
+`zcodec decode ... --gpu --shortlist K --nq 200` (`research/master/phase5/src`, binary `phase5/bin/zcodec_gpu_sl`): for each
+of 200 queries, K random entries are decoded on the device and their Stage-2 descriptors computed (descriptor-only
+path). Bitwise check against the full decode path on SCOPe: 0 entries differ.
+
+| Store | K | residues / query | decode ms | descriptors ms | total ms / query | descriptor throughput |
+|---|---|---|---|---|---|---|
+| SCOPe40 | 500 | 86,867 | 23.0 | 6.1 | 29.1 | 14.2 M res/s |
+| SCOPe40 | 1000 | 173,581 | 29.7 | 11.5 | 41.2 | 15.1 M res/s |
+| SCOPe40 | 2000 | 347,409 | 37.8 | 22.7 | 60.6 | 15.3 M res/s |
+| AFDB 150k | 500 | 131,508 | 22.3 | 12.5 | 34.8 | 10.5 M res/s |
+| AFDB 150k | 1000 | 262,390 | 22.4 | 22.2 | 44.6 | 11.8 M res/s |
+| AFDB 150k | 2000 | 524,236 | 27.3 | 49.7 | 77.0 | 10.6 M res/s |
+
+Verdict: per-query decoding of the shortlist is ~10x over the 4 ms budget (estimate in section 10 was ~11 ms; the
+measurement is 41-45 ms at K1000). Decode has a ~22 ms floor per query (launch + gather of scattered entries), and the
+descriptor kernels run at a third to half of the full-store rate (32 M res/s) on scattered small batches. The compact
+store therefore stays a storage / transfer format (1.79 B/res on disk, one-time expansion), and the search runs on
+the expanded store; batching many queries' shortlists into one decode (entries shared across queries) is the only
+route left to on-the-fly decoding and is not implemented.

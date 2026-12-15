@@ -6,6 +6,7 @@ usage: traindata.py OUT.npz   (GPU: queue job)"""
 import sys, os, json, subprocess, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import vecs as V
 out = sys.argv[1]
+NQ = int(os.environ.get("TD_NQ", "4000")); SFX = "" if NQ == 4000 else f"_{NQ}"   # number of training queries
 W = "/home/noahh/frontier_testbed/zerop_master"; D = "/home/noahh/frontier_testbed/data/afdb50_sample"; T = "/home/noahh/frontier_testbed/exp/gpu/compact/tables"
 S = "/dev/shm/zerop_master/p1i"; os.makedirs(S, exist_ok=True)
 env = dict(os.environ, ZC_NULL_TABLE=T + "/null_moments.f64", OMP_NUM_THREADS="16", TMPDIR="/dev/shm/zerop_master/tmp")
@@ -18,8 +19,8 @@ def splitmix(x):
 with np.errstate(over="ignore"):
     rank = np.argsort(splitmix(keys.astype(np.uint64) ^ np.uint64(20261215)))
 pool = rank[5_000_000:]; rng = np.random.default_rng(42); pool = pool[rng.permutation(len(pool))]
-dbr = np.sort(pool[:300_000]); qr = np.sort(pool[300_000:304_000])
-for nm, rows in (("tdb", dbr), ("qdb", qr)):
+dbr = np.sort(pool[:300_000]); qr = np.sort(pool[300_000:300_000 + NQ])
+for nm, rows in (("tdb", dbr), ("qdb" + SFX, qr)):
     if not os.path.exists(f"{S}/{nm}.meta"):
         np.savetxt(f"{S}/{nm}_ids.txt", rows, fmt="%d")
         subprocess.run([f"{W}/bin_fe/zerop_compact_v1", "expand", D + "/zc/afdb", T + "/tier0_proj.f32", f"{S}/{nm}_ids.txt", f"{S}/{nm}", "--gpu"], env=env, check=True)
@@ -43,12 +44,12 @@ for l in open(D + "/fsdb/afdb50.lookup"):
     k, n, _ = l.split("\t")
     if int(k) in want: k2n[int(k)] = n
 qn = [k2n[int(keys[r])] for r in qr]; tn = [k2n[int(keys[r])] for r in dbr]
-cands = f"{S}/cands.tsv"
+cands = f"{S}/cands{SFX}.tsv"
 with open(cands, "w") as f:
     for a, b in pairs: f.write(f"{qn[a]}\t{tn[b]}\n")
-hits = f"{S}/hits.tsv"
+hits = f"{S}/hits{SFX}.tsv"
 if not os.path.exists(hits):
-    subprocess.run([f"{W}/bin_fe/zerop_fe_gpu_v5", "search", f"{S}/qdb", f"{S}/tdb", hits, "--cands-tsv", cands, "--topk", "1000", "--max-out", "1000",
+    subprocess.run([f"{W}/bin_fe/zerop_fe_gpu_v5", "search", f"{S}/qdb{SFX}", f"{S}/tdb", hits, "--cands-tsv", cands, "--topk", "1000", "--max-out", "1000",
                     "--no-exclude-self", "--cos-scale", "55", "--cos-shift", "-20", "--gap-open", "21", "--gap-extend", "2.1", "--csls", "0",
                     "--aa-weight", "1.4", "--rev", "--comp-bias", "--rescore3d", "--tm-fast1"], check=True)
 qi = {n: i for i, n in enumerate(qn)}; ti = {n: i for i, n in enumerate(tn)}; rows = []

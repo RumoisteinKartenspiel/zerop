@@ -1,0 +1,147 @@
+{
+ "n_queries": 300,
+ "mean_truth_size": 947.34,
+ "truth_note": "union of TM >= 0.5 pairs from: exhaustive SCOPe 0p run, exhaustive 0.5 M run (SW top 3000 rescored), and every pair aligned + rescored by any evaluated pipeline",
+ "mean_truth_added_by_pipelines": 3.019999999999982,
+ "mean_truth_afdb": 873.14,
+ "queries_with_truth_in_sw_ranks_2501_3000": 294,
+ "mean_tm05_in_sw_ranks_2501_3000": 76.22666666666667,
+ "methods": {
+  "ungapped middle sum0.5+csls_K10000 (before rescoring)": {
+   "scope_sf_labels@100": 0.2632127658648982,
+   "scope_sf_labels@1000": 0.5468484455317452,
+   "scope_sf_labels_precision@100": 0.034473684210526316,
+   "structure_tm0.5@100": 0.09247829286743209,
+   "structure_tm0.5@1000": 0.21087277352109032,
+   "structure_tm0.5_precision@100": 0.4761666666666666
+  },
+  "ungapped middle sum0.5+csls_K50000 (before rescoring)": {
+   "scope_sf_labels@100": 0.2144194074632927,
+   "scope_sf_labels@1000": 0.4426222795458467,
+   "scope_sf_labels_precision@100": 0.025350877192982454,
+   "structure_tm0.5@100": 0.10204602818107872,
+   "structure_tm0.5@1000": 0.24063010617895694,
+   "structure_tm0.5_precision@100": 0.5029333333333333
+  },
+  "ungapped middle t0_K10000 (before rescoring)": {
+   "scope_sf_labels@100": 0.2795158970597635,
+   "scope_sf_labels@1000": 0.5183161522333337,
+   "scope_sf_labels_precision@100": 0.04109649122807017,
+   "structure_tm0.5@100": 0.08013407491529466,
+   "structure_tm0.5@1000": 0.168636441782135,
+   "structure_tm0.5_precision@100": 0.42930000000000007
+  },
+  "ungapped middle t0_K50000 (before rescoring)": {
+   "scope_sf_labels@100": 0.2250267192697383,
+   "scope_sf_labels@1000": 0.45590743879763906,
+   "scope_sf_labels_precision@100": 0.02868421052631579,
+   "structure_tm0.5@100": 0.0933303624865558,
+   "structure_tm0.5@1000": 0.21197239534817952,
+   "structure_tm0.5_precision@100": 0.4708333333333333
+  },
+  "sum0.5-mlp+csls Stage 1": {
+   "scope_sf_labels@100": 0.2616158721856369,
+   "scope_sf_labels@1000": 0.44339019586296696,
+   "scope_sf_labels_precision@100": 0.05868421052631578,
+   "structure_tm0.5@100": 0.04600100238034366,
+   "structure_tm0.5@1000": 0.10705126277929537,
+   "structure_tm0.5_precision@100": 0.28356666666666663
+  },
+  "sum0.5-mlpres+csls Stage 1": {
+   "scope_sf_labels@100": 0.27213568489579704,
+   "scope_sf_labels@1000": 0.4249503053841115,
+   "scope_sf_labels_precision@100": 0.057543859649122814,
+   "structure_tm0.5@100": 0.0524515036269488,
+   "structure_tm0.5@1000": 0.11694081154699444,
+   "structure_tm0.5_precision@100": 0.3076
+  },
+  "t0 Stage 1": {
+   "scope_sf_labels@100": 0.28848515796524565,
+   "scope_sf_labels@1000": 0.49217211657127286,
+   "scope_sf_labels_precision@100": 0.06074561403508772,
+   "structure_tm0.5@100": 0.051135656832205265,
+   "structure_tm0.5@1000": 0.11684515440790207,
+   "structure_tm0.5_precision@100": 0.30633333333333335
+  },
+  "t0 K1000 + alignment": {
+   "scope_sf_labels@100": 0.37821313834427117,
+   "scope_sf_labels@1000": 0.49217211657127286,
+   "scope_sf_labels_precision@100": 0.07539473684210526,
+   "structure_tm0.5@100": 0.08178455592716473,
+   "structure_tm0.5@1000": 0.11684515440790207,
+   "structure_tm0.5_precision@100": 0.4781333333333333
+  },
+  "sum0.5+csls Stage 1": {
+   "scope_sf_labels@100": 0.3949051780797961,
+   "scope_sf_labels@1000": 0.6481078717070967,
+   "scope_sf_labels_precision@100": 0.07521929824561405,
+   "structure_tm0.5@100": 0.06656035844650479,
+   "structure_tm0.5@1000": 0.15950327542463644,
+   "structure_tm0.5_precision@100": 0.3735
+  },
+  "sum0.5+csls K1000 + alignment": {
+   "scope_sf_labels@100": 0.4470045961453923,
+   "scope_sf_labels@1000": 0.6481078717070967,
+   "scope_sf_labels_precision@100": 0.07828947368421053,
+   "structure_tm0.5@100": 0.10615664852954822,
+   "structure_tm0.5@1000": 0.15950327542463644,
+   "structure_tm0.5_precision@100": 0.5778333333333333
+  },
+  "multivec_w120 global_top": {
+   "scope_sf_labels@100": 0.3946054014270112,
+   "scope_sf_labels@1000": 0.6481453405885998,
+   "scope_sf_labels_precision@100": 0.07526315789473684,
+   "structure_tm0.5@100": 0.06663128748786841,
+   "structure_tm0.5@1000": 0.15951297835369804,
+   "structure_tm0.5_precision@100": 0.3736333333333333
+  },
+  "multivec_w120 multi_top": {
+   "scope_sf_labels@100": 0.37613026149486106,
+   "scope_sf_labels@1000": 0.6134694806992098,
+   "scope_sf_labels_precision@100": 0.06925438596491228,
+   "structure_tm0.5@100": 0.06431098928821145,
+   "structure_tm0.5@1000": 0.15815711086271889,
+   "structure_tm0.5_precision@100": 0.3649333333333333
+  },
+  "fs_default_500000": {
+   "scope_sf_labels@100": 0.2157157152395241,
+   "scope_sf_labels@1000": 0.33596193254652496,
+   "scope_sf_labels_precision@100": 0.027049018833299722,
+   "structure_tm0.5@100": 0.013033167832472763,
+   "structure_tm0.5@1000": 0.019215832604321692,
+   "structure_tm0.5_precision@100": 0.05830598280501107
+  },
+  "middle SW sum0.5+csls@500000_K10000": {
+   "scope_sf_labels@100": 0.41284908236191425,
+   "scope_sf_labels@1000": 0.7151341835759621,
+   "scope_sf_labels_precision@100": 0.05969298245614037,
+   "structure_tm0.5@100": 0.1368111355533881,
+   "structure_tm0.5@1000": 0.25092340841697525,
+   "structure_tm0.5_precision@100": 0.6841
+  },
+  "middle SW sum0.5+csls@500000_K50000": {
+   "scope_sf_labels@100": 0.36922556374391247,
+   "scope_sf_labels@1000": 0.6923674690800297,
+   "scope_sf_labels_precision@100": 0.05013157894736842,
+   "structure_tm0.5@100": 0.15679936563664934,
+   "structure_tm0.5@1000": 0.31398153692670194,
+   "structure_tm0.5_precision@100": 0.7389666666666665
+  },
+  "middle SW t0@500000_K10000": {
+   "scope_sf_labels@100": 0.41764053805194423,
+   "scope_sf_labels@1000": 0.6640223383922074,
+   "scope_sf_labels_precision@100": 0.06745614035087721,
+   "structure_tm0.5@100": 0.11941125391742631,
+   "structure_tm0.5@1000": 0.20009671329129006,
+   "structure_tm0.5_precision@100": 0.6240333333333333
+  },
+  "middle SW t0@500000_K50000": {
+   "scope_sf_labels@100": 0.39028031194269924,
+   "scope_sf_labels@1000": 0.6881166771705087,
+   "scope_sf_labels_precision@100": 0.05517543859649124,
+   "structure_tm0.5@100": 0.14660240703727087,
+   "structure_tm0.5@1000": 0.278402397556014,
+   "structure_tm0.5_precision@100": 0.7055333333333333
+  }
+ }
+}

@@ -61,7 +61,8 @@ if SEL == "scopedev":
         u, _ = fwd(XSg); Sm = u[qdg] @ u.T; Sm[cp.arange(len(qd)), qdg] = -cp.inf
         t = cp.argpartition(-Sm, 1000, axis=1)[:, :1000]; hit = cp.take_along_axis(posg_, t, 1).sum(1)
         return float(cp.asnumpy(hit)[ok_].astype(float).__truediv__(npos_[ok_]).mean())
-    print("SCOPe DEV sf recall@1000 at start:", round(dev_recall(), 4), flush=True)
+    r0 = dev_recall(); print("SCOPe DEV sf recall@1000 at start:", round(r0, 4), flush=True)
+    best = (-r0, {k: cp.asnumpy(v) for k, v in P.items()}, -1)   # the starting map is a candidate too (epoch -1)
 for ep in range(12):
     rng.shuffle(trn); tl = []
     for i in range(0, len(trn), 32):

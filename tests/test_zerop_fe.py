@@ -58,7 +58,18 @@ def test_end_to_end(tmp_path):
     for l in open(tmp_path / "h.tsv"):
         q, t, sc = l.split("\t")[:3]
         if float(sc) > best.get(q, ("", -1e9))[1]: best[q] = (t, float(sc))
-    assert len(best) >= 295 and sum(best[q][0] == q for q in best) >= 0.98 * len(best)  # self hit ranks first
+    # self hits are excluded by design (as in the benchmark); the best hit should be a structural relative: same SCOPe
+    # fold for most queries when the SCOPe lookup is available
+    assert len(best) >= 295 and all(best[q][0] != q for q in best)
+    lk = "/home/noahh/frontier_testbed/data/prep/lookup.tsv"
+    if os.path.exists(lk):
+        lab = dict(l.split() for l in open(lk))
+        fold = lambda n: tuple(lab[n].split(".")[:2])
+        sub_ids = [q for q in best if q in lab]; nf = {}
+        for q in sub_ids: nf[fold(q)] = nf.get(fold(q), 0) + 1
+        has = [q for q in sub_ids if nf[fold(q)] > 1 and best[q][0] in lab]   # queries with a same-fold partner in the subset
+        same = [fold(q) == fold(best[q][0]) for q in has]
+        assert len(same) >= 100 and sum(same) >= 0.8 * len(same)
 
 
 def test_calibrate_columns(tmp_path):
