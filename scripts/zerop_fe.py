@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""zerop_fe: one command line for the frontier engine (phase 7 prototype).
+
+  zerop_fe.py build FSDB OUTDIR [--w 0.5] [--csls-k 50]
+      FSDB: a Foldseek DB prefix (needs FSDB, FSDB_ca, FSDB_h, FSDB_ss; e.g. `foldseek createdb` of PDB/mmCIF files,
+      which also works on C-alpha-only input). Writes OUTDIR/store.* (compact lossless store), OUTDIR/db.* (0PDBv4
+      search DB), OUTDIR/z3t.f16 (w * 3Di vector), OUTDIR/rt.f32 (hubness term), OUTDIR/build.json.
+  zerop_fe.py search QUERY_FSDB OUTDIR HITS.tsv [--mode fast|default|sensitive] [--threads N]
+      Builds the query DB and query vectors in a temporary directory, then runs zerop_fe_gpu.
+      fast: shortlist 500; default: 1000; sensitive: 2000. Gate 35 (sqrt_minl), fast TM, CSLS a = 0.5.
+
+Binaries and tables (override with environment variables): ZEROP_FE_GPU, ZEROP_COMPACT, ZEROP_Z3, ZEROP_PROJ,
+ZC_NULL_TABLE, ZEROP_Z3_MODEL. The 3Di model is fitted once on SCOPe40 DEV folds and shipped.
+Output TSV: query, target, score, lDDT, TM (score = Smith-Waterman score x sqrt(lDDT x TM); negative = not rescored)."""
+import argparse, json, os, subprocess, sys, tempfile, time
+import numpy as np
+
+W = "/home/noahh/frontier_testbed/zerop_master"
+BIN = dict(fe=os.environ.get("ZEROP_FE_GPU", W + "/bin_fe/zerop_fe_gpu_v4"),
+           zc=os.environ.get("ZEROP_COMPACT", W + "/bin_fe/zerop_compact_v1"),
+           z3=os.environ.get("ZEROP_Z3", W + "/bin_fe/zerop_z3_v1"))
+TAB = "/home/noahh/frontier_testbed/exp/gpu/compact/tables"
+PROJ = os.environ.get("ZEROP_PROJ", TAB + "/tier0_proj.f32")
+NULL = os.environ.get("ZC_NULL_TABLE", TAB + "/null_moments.f64")
+Z3M = os.environ.get("ZEROP_Z3_MODEL", W + "/phase1/z3model_dev.bin")
+MODES = {"fast": 500, "default": 1000, "sensitive": 2000}
+FLAGS = ["--cos-scale", "55", "--cos-shift", "-20", "--gap-open", "21", "--gap-extend", "2.1", "--csls", "0",
+         "--aa-weight", "1.4", "--rev", "--comp-bias", "--rescore3d", "--tm-fast1", "--gate-thresh", "35"]
+
+
+def sh(cmd, threads):
+    env = dict(os.environ, ZC_NULL_TABLE=NULL, OMP_NUM_THREADS=str(threads), OPENBLAS_NUM_THREADS="1")
+    r = subprocess.run(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    if r.returncode:
+        sys.exit(f"zerop_fe: command failed ({r.returncode}): {' '.join(cmd)}\n{r.stderr[-2000:]}")
+    return r.stderr
+
+
+def make_db(fsdb, out, threads):
+    """compact store + full 0PDBv4 DB in Foldseek index order"""
+    sh([BIN["zc"], "build", fsdb, PROJ, out + "/store"], threads)
+    n = sum(1 for _ in open(fsdb + ".index"))
+    ids = out + "/all_ids.txt"
+    with open(ids, "w") as f: f.write("".join(f"{i}\n" for i in range(n)))
+    sh([BIN["zc"], "expand", out + "/store", PROJ, ids, out + "/db"], threads)
+    os.remove(ids)
+    return n
+
+
+def rt_term(t0, z3w, k, block=4096):
+    """r_t: mean of the k largest similarities (t0.t0' + z3w.z3w'/w... folded) of every entry to the other entries"""
+    X = np.hstack([t0, z3w]).astype(np.float32); n = len(X); rt = np.zeros(n, np.float32); k = min(k, n - 1)
+    for i in range(0, n, block):
+        S = X[i:i + block] @ X.T; S[np.arange(S.shape[0]), np.arange(i, i + S.shape[0])] = -np.inf
+        rt[i:i + block] = np.partition(S, -k, axis=1)[:, -k:].mean(1)
+    return rt
+
+
+def build(a):
+    os.makedirs(a.outdir, exist_ok=True); t = time.time()
+    n = make_db(a.fsdb, a.outdir, a.threads)
+    sh([BIN["z3"], Z3M, a.fsdb + "_ss", a.outdir + "/z3t.f16", "--w", str(a.w)], a.threads)
+    t0 = np.fromfile(a.outdir + "/db.tier0_fp16", np.float16).reshape(n, 512).astype(np.float32)
+    t0 /= np.maximum(np.linalg.norm(t0, axis=1, keepdims=True), 1e-9)
+    z = np.fromfile(a.outdir + "/z3t.f16", np.float16).reshape(n, -1).astype(np.float32)
+    # s1 = t0.t0 + w z3.z3 = [t0, sqrt(w) z3] . [t0, sqrt(w) z3]; the stored target block is w z3
+    rt_term(t0, z / np.sqrt(a.w), a.csls_k).tofile(a.outdir + "/rt.f32")
+    json.dump(dict(fsdb=a.fsdb, n=n, w=a.w, csls_k=a.csls_k, z3_model=Z3M, proj=PROJ, secs=round(time.time() - t, 1)),
+              open(a.outdir + "/build.json", "w"), indent=1)
+    print(f"zerop_fe build: {n} entries in {time.time() - t:.1f} s -> {a.outdir}")
+
+
+def search(a):
+    meta = json.load(open(a.outdir + "/build.json"))
+    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as tmp:
+        t = time.time()
+        make_db(a.query_fsdb, tmp, a.threads)
+        sh([BIN["z3"], Z3M, a.query_fsdb + "_ss", tmp + "/z3q.f16"], a.threads)
+        tq = time.time() - t
+        K = MODES[a.mode]
+        cmd = [BIN["fe"], "search", tmp + "/db", a.outdir + "/db", a.hits, "--topk", str(K), "--max-out", str(min(K, 1000))] + FLAGS + \
+              ["--s1-extra", a.outdir + "/z3t.f16", tmp + "/z3q.f16", "--s1-bias", a.outdir + "/rt.f32", "--s1-bias-w", "0.5"]
+        if a.timing_json: cmd += ["--timing-json", a.timing_json]
+        t2 = time.time(); sh(cmd, a.threads); ts = time.time() - t2
+    print(f"zerop_fe search: query preparation {tq:.1f} s, search {ts:.1f} s ({a.mode}, K={K}) -> {a.hits}")
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    s = p.add_subparsers(dest="cmd", required=True)
+    b = s.add_parser("build"); b.add_argument("fsdb"); b.add_argument("outdir"); b.add_argument("--w", type=float, default=0.5)
+    b.add_argument("--csls-k", type=int, default=50); b.add_argument("--threads", type=int, default=16)
+    q = s.add_parser("search"); q.add_argument("query_fsdb"); q.add_argument("outdir"); q.add_argument("hits")
+    q.add_argument("--mode", choices=list(MODES), default="default"); q.add_argument("--threads", type=int, default=16)
+    q.add_argument("--timing-json", default="")
+    a = p.parse_args()
+    build(a) if a.cmd == "build" else search(a)
