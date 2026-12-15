@@ -107,6 +107,9 @@ r_t from a sample: CSLS uses the mean of the 5 largest similarities to a fixed r
 | t0@500000 family | | 9.3% | 0.594 / 0.740 / 0.839 | 0.630 / 0.744 / 0.839 |
 | t0@500000 superfamily | | 9.3% | 0.288 / 0.492 / 0.644 | 0.325 / 0.498 / 0.644 |
 | t0@500000 fold | | 9.3% | 0.043 / 0.194 / 0.371 | 0.054 / 0.202 / 0.371 |
+| t0@all family | | 28.4% | 0.412 / 0.587 / 0.691 | 0.512 / 0.628 / 0.691 |
+| t0@all superfamily | | 28.4% | 0.128 / 0.287 / 0.419 | 0.217 / 0.326 / 0.419 |
+| t0@all fold | | 28.4% | 0.005 / 0.046 / 0.125 | 0.010 / 0.061 / 0.125 |
 
 End to end, `sum0.5+csls@500000` (shortlist K, then 0p alignment + 3D rescoring; recall in the final top 100 / 300 / 1000):
 - K = 1000: family 0.750 / 0.820 / 0.856; superfamily 0.447 / 0.580 / 0.648; fold 0.077 / 0.182 / 0.314
@@ -139,9 +142,10 @@ pending
 Gate: one design at ≤ 128 B/entry whose recall at 5 M distractors (budget 1000) is at least stock 0p's recall on
 plain SCOPe40 (TEST: 0.924/0.773/0.583). **Failed by every design, also at budget 5000 and with full-precision
 vectors**: best ≤ 128 B design (PCA-128 int8 + CSLS) at 5 M: 0.730/0.409/0.152 @1000, 0.837/0.592/0.336 @5000;
-full summed vector + CSLS (1,280 B): 0.758/0.415/0.125 @1000. The contamination check does not rescue it: only
-9-13 % of the AFDB entries in a top-1000 list are likely homologs (TM ≥ 0.5, all pairs aligned by 0p), and
-removing them raises recall by at most 0.02. Extrapolated to 54 M (linear in log N), superfamily recall @1000
+full summed vector + CSLS (1,280 B): 0.758/0.415/0.125 @1000. The contamination check does not rescue it: at 0.5 M,
+9-13 % of the AFDB entries in a top-1000 list are likely homologs (TM ≥ 0.5, all pairs aligned by 0p) and removing
+them raises recall@1000 by at most 0.02; at 7.5 M the share grows (t0: 28 %) and removing them raises 0p's
+superfamily recall@1000 from 0.287 to 0.326, still far below 0.773. Extrapolated to 54 M (linear in log N), superfamily recall @1000
 would be about 0.18 for the summed vector and 0.11 for 0p's vector.
 
 What does survive: at every N our Stage 1 keeps clearly more positives than 0p's (superfamily @1000: +0.15 at
