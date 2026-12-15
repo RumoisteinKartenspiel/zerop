@@ -130,7 +130,8 @@ show(f"With Stage 1 = 0p vector + 0.5 x DEV-fitted 3Di vector, shortlist 500, ga
     md("### Table 1b. SCOPe40 TEST folds (7,814 queries never used for fitting)\n\n*Status: preliminary (Stage-1 and gate "
        "settings were chosen on all queries before the split evaluation existed; to be re-frozen on DEV). 95 % CIs: "
        "10,000-replicate fold-cluster bootstrap; Δ = paired difference.*"),
-    code("""h = rd('tab4_scope_test_headline.csv')
+    code("""h = pd.concat([rd('tab4_scope_test_headline.csv'), rd('tab4b_scope_test_foldseek.csv')])
+h = h.drop_duplicates(['setting','metric'])
 lv = ['family','superfamily','fold']
 tab = []
 for t in h.setting.unique():
@@ -223,6 +224,12 @@ display(c[c.metric.str.contains('B_per_res|ROC5|rmsd', regex=True)].head(40))"""
 supp = [
     md("# Supplementary material\n\n*Built from `paper/data/*.csv`.*"),
     SETUP,
+    md("## Table S4. SCOPe40 TEST folds, inclusive positives (superfamily includes family, fold includes superfamily)\n\n"
+       "*Status: preliminary. Same runs and bootstrap as Table 1b.*"),
+    code("""h = rd('tabS4_scope_test_inclusive.csv')
+t = h[h.metric.str.startswith('ROC5_incl')].copy(); t['level'] = t.metric.str.replace('ROC5_incl_','')
+t['cell'] = t.apply(lambda r: f"{r.value:.3f} [{r.ci_lo:.3f}, {r.ci_hi:.3f}]", axis=1)
+t.pivot_table(index='setting', columns='level', values='cell', aggfunc='first')[['family','superfamily','fold']]"""),
     md("## Table S1. GPU baseline of 0p on an A40 (SCOPe40, stock engine)\n\n*Status: preliminary (SCOPe40 11,211, "
        "harness evaluator, all queries and the 2,000-query subset; stock compact-store engine = upstream engine).* "
        "Time is linear in the shortlist size; 3D rescoring is two thirds of the GPU time and half of it recomputes "
