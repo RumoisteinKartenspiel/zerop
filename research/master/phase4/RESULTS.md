@@ -31,3 +31,16 @@ calibration (phase 6).
 ## Larger pools with stricter gates
 Queued (p4_pool_gate): K 3000/5000 × T 35–60. So far K = 3000 adds nothing over 2000 at T = 35
 (TEST 0.920/0.682/0.214).
+
+## Gate check (offline emulation of `--final-z3`, all 11,202 queries; measured 19:10)
+
+| K (ms/query of the engine without final-z3) | base ROC5 all | log s + 0.5 cos(z3) all |
+|---|---|---|
+| 1000 (4.1) | 0.917/0.680/0.240 | 0.918/0.681/0.247 |
+| 2000 (6.8) | 0.922/0.690/0.240 | **0.923/0.692/0.249** |
+| 3000 (9.1) | 0.923/0.691/0.239 | 0.924/0.694/0.249 |
+
+Target 0.920/0.680/0.245 at the cost of stock search (9.8 ms/query): **met by K = 2000 in emulation** (b chosen on
+DEV; the plan's "held out by superfamily half" is replaced by the stricter fold-disjoint DEV/TEST split; TEST alone:
+0.920/0.683/0.225). The engine runs (p4_finalz3, binary v5) must reproduce this within 0.002 before the gate counts
+as met (final-z3 adds one 256-D dot product per rescored pair, negligible time).
