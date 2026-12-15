@@ -23,4 +23,4 @@ Same procedure for the fast (K = 500) and sensitive (K = 2000) lists (each refit
 | K 1000 | 0.87 / 4.33 / 8.27 % | 1.01 / 4.22 / 6.93 % |
 | K 2000 | 0.89 / 4.22 / 8.02 % | 1.04 / 4.28 / 6.99 % |
 
-All within the factor-1.5 gate; the tool ships the K = 1000 model for every mode (the per-mode fits barely differ).
+All within the factor-1.5 gate. The tool currently ships the K = 1000 model for every mode; applying it unchanged to the K = 500 / 2000 lists is not yet tested (open).
