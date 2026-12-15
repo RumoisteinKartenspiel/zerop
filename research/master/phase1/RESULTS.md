@@ -104,6 +104,9 @@ r_t from a sample: CSLS uses the mean of the 5 largest similarities to a fixed r
 | sum0.5+csls@500000 family | | 12.5% | 0.707 / 0.856 / 0.925 | 0.749 / 0.867 / 0.925 |
 | sum0.5+csls@500000 superfamily | | 12.5% | 0.395 / 0.648 / 0.803 | 0.443 / 0.665 / 0.803 |
 | sum0.5+csls@500000 fold | | 12.5% | 0.066 / 0.314 / 0.551 | 0.080 / 0.328 / 0.551 |
+| sum0.5+csls@all family | | 36.1% | 0.466 / 0.702 / 0.817 | 0.611 / 0.761 / 0.817 |
+| sum0.5+csls@all superfamily | | 36.1% | 0.185 / 0.393 / 0.559 | 0.301 / 0.454 / 0.559 |
+| sum0.5+csls@all fold | | 36.1% | 0.010 / 0.073 / 0.216 | 0.019 / 0.093 / 0.216 |
 | t0@500000 family | | 9.3% | 0.594 / 0.740 / 0.839 | 0.630 / 0.744 / 0.839 |
 | t0@500000 superfamily | | 9.3% | 0.288 / 0.492 / 0.644 | 0.325 / 0.498 / 0.644 |
 | t0@500000 fold | | 9.3% | 0.043 / 0.194 / 0.371 | 0.054 / 0.202 / 0.371 |
@@ -144,8 +147,8 @@ plain SCOPe40 (TEST: 0.924/0.773/0.583). **Failed by every design, also at budge
 vectors**: best ≤ 128 B design (PCA-128 int8 + CSLS) at 5 M: 0.730/0.409/0.152 @1000, 0.837/0.592/0.336 @5000;
 full summed vector + CSLS (1,280 B): 0.758/0.415/0.125 @1000. The contamination check does not rescue it: at 0.5 M,
 9-13 % of the AFDB entries in a top-1000 list are likely homologs (TM ≥ 0.5, all pairs aligned by 0p) and removing
-them raises recall@1000 by at most 0.02; at 7.5 M the share grows (t0: 28 %) and removing them raises 0p's
-superfamily recall@1000 from 0.287 to 0.326, still far below 0.773. Extrapolated to 54 M (linear in log N), superfamily recall @1000
+them raises recall@1000 by at most 0.02; at 7.5 M the share grows (t0: 28 %, ours: 36 %) and removing them raises superfamily recall@1000 from
+0.287 to 0.326 (0p) and from 0.393 to 0.454 (ours), still far below 0.773. Extrapolated to 54 M (linear in log N), superfamily recall @1000
 would be about 0.18 for the summed vector and 0.11 for 0p's vector.
 
 What does survive: at every N our Stage 1 keeps clearly more positives than 0p's (superfamily @1000: +0.15 at
