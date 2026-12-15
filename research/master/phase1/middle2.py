@@ -16,6 +16,7 @@ W = "/home/noahh/frontier_testbed/zerop_master"; D = "/home/noahh/frontier_testb
 ENG = W + "/bin_fe/zerop_fe_gpu_v5"; SDB = "/home/noahh/frontier_testbed/data/prep/db/scope40"
 STOCK = ["--cos-scale", "55", "--cos-shift", "-20", "--gap-open", "21", "--gap-extend", "2.1", "--csls", "0", "--aa-weight", "1.4", "--rev", "--comp-bias"]
 z = np.load(W + f"/phase1/contam/{tag}.npz"); qsel, top = z["qsel"], z["top"][:, :K1]
+PAD = -(1 << 40)   # padding of union candidate lists (make_union_dump.py): skipped everywhere
 names = V.scope_names(); keys = np.load(D + "/vec/afdb.z3i8.keys.npy")
 want = set(int(keys[r]) for r in np.unique(top[top >= 0])); k2n = {}; La = {}
 for l in open(D + "/fsdb/afdb50.lookup"):
@@ -46,14 +47,14 @@ for part, db, sel in (("scope", SDB, lambda r: r < 0), ("afdb", ADB, lambda r: r
         with open(cf + ".tmp", "w") as f:
             for qi, q in enumerate(qn):
                 for r in top[qi]:
-                    if sel(r): f.write(f"{q}\t{tname(r)}\n")
+                    if r != PAD and sel(r): f.write(f"{q}\t{tname(r)}\n")
         os.replace(cf + ".tmp", cf)
     tim[part] = engine(cf, db, f"{S}/{key}_{part}.swall.tsv", False, K1, f"{S}/{key}_{part}.swall.timing.json")
     sw.update(read(f"{S}/{key}_{part}.swall.tsv"))
 res["stage2_timing"] = {p: {k: t.get(k) for k in ("total_pairs", "total_cells", "gcups", "stage2_s", "wall_s")} for p, t in tim.items()}
 picks = {}
 for qi, q in enumerate(qn):
-    ts = [tname(r) for r in top[qi]]; n = len(ts)
+    ts = [tname(r) for r in top[qi] if r != PAD]; n = len(ts)
     s_raw = np.array([sw.get((q, t), -1e9) for t in ts]); s_n = s_raw / np.sqrt([min(L[q], L[t]) for t in ts])
     rv = np.arange(n)
     def rank(x): r = np.empty(n, np.int64); r[np.argsort(-x, kind="stable")] = np.arange(n); return r

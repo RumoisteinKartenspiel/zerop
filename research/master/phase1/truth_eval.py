@@ -80,7 +80,7 @@ for f in sorted(glob.glob(W + "/phase1/multivec_*_tops.npz")):
     z = np.load(f)
     for k in ("global_top", "multi_top"): lists[f"{os.path.basename(f)[:-9]} {k}"] = {qn[i]: [tn(r) for r in z[k][i, :1000]] for i in range(len(qn))}
 FSD = "/dev/shm/zerop_master/fs_fixed" if glob.glob("/dev/shm/zerop_master/fs_fixed/fs_*_500000.tsv") else "/dev/shm/zerop_master/fs_scale"   # fs_fixed: AFDB names corrected (phase8/fs_fix_names.py)
-for f in sorted(glob.glob(FSD + "/fs_*_500000.tsv")):
+for f in sorted(glob.glob(FSD + "/fs_*_500000.tsv") + glob.glob("/dev/shm/zerop_master/fs_fixed/fsgpu_*_500000.tsv")):
     H = {}
     for l in open(f):
         p = l.split("\t"); H.setdefault(p[0].replace(".pdb", ""), []).append((float(p[2]), p[1].replace(".pdb", "")))
@@ -94,10 +94,12 @@ for f in sorted(glob.glob("/dev/shm/zerop_master/p1f/*_K*_scope.r3d.tsv")):
 res = {"n_queries": len(qn), "mean_truth_size": float(np.mean([len(truth[q]) for q in qn])), "truth_note": "union of TM >= 0.5 pairs from: exhaustive SCOPe 0p run, exhaustive 0.5 M run (SW top 3000 rescored), and every pair aligned + rescored by any evaluated pipeline", "mean_truth_added_by_pipelines": float(np.mean([len(truth[q]) for q in qn]) - np.mean([len(dense_only[q]) for q in qn])), "mean_truth_afdb": float(np.mean([sum(t.startswith("AF-") for t in truth[q]) for q in qn])),
        "dense_truth_file": DT, "foldseek_lists": FSD, "queries_with_truth_in_last_500_sw_ranks": int(sum(1 for q in qn if dense_pos_tail.get(q, 0) > 0)), "mean_tm05_in_last_500_sw_ranks": float(np.mean([dense_pos_tail.get(q, 0) for q in qn])), "methods": {}}
 for m, L in lists.items():
-    r = {}
-    for nm, T in (("scope_sf_labels", sfpos), ("structure_tm0.5", truth)):
-        for b in (100, 1000):
+    r = {"mean_list_len": float(np.mean([len(L[q]) for q in qn]))}
+    # three truths: SCOPe labels; structure union (dense SW-ranked exhaustive run + every aligned list); structure dense-only
+    # (the exhaustive 0p run alone: independent of which methods returned which lists)
+    for nm, T in (("scope_sf_labels", sfpos), ("structure_tm0.5", truth), ("structure_dense_only", dense_only)):
+        for b in (100, 300, 1000):
             v = [len(set(L[q][:b]) & T[q]) / len(T[q]) for q in qn if T[q]]; r[f"{nm}@{b}"] = float(np.mean(v))
-        v = [len(set(L[q][:100]) & T[q]) / max(1, min(100, len(L[q]))) for q in qn if T[q]]; r[f"{nm}_precision@100"] = float(np.mean(v))
+            v = [len(set(L[q][:b]) & T[q]) / b for q in qn if T[q]]; r[f"{nm}_precision@{b}"] = float(np.mean(v))   # fixed denominator b: short lists are not rewarded
     res["methods"][m] = r; print(m, {k: round(v, 3) for k, v in r.items()}, flush=True)
 json.dump(res, open(out, "w"), indent=1)

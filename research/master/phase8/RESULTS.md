@@ -146,3 +146,14 @@ preparation (~9 s per 11,211 queries, CPU) are excluded and listed in `phase8/re
 
 Recall equals the lane run (superfamily 0.418 / 0.597 / 0.737). Corrected estimate for 54 M: ~2 + 26 + 16 ≈ 44 ms/query
 (the earlier ~31 ms assumed the 4 ms 3D cost of SCOPe-sized, gated lists).
+
+## Middle stage at 5 M, per stage on GPU 6 alone (22:24-22:32, `jobs/p8_mid5M_gpu6.sh`, 300 TEST queries, ours sum+CSLS)
+
+| Stage | time / query | note |
+|---|---|---|
+| Stage-1 scan, 5 M | 0.17-0.19 ms (phase 3); 55 M measured 1.4-1.7 ms | |
+| SW over the vector top 10k (int8, 42 GCUPS) | 26.2 ms | 0.97 G cells / query |
+| final 1000: SW + 3D (stage 2 + 3 compute) | 8.3 ms | engine-internal incl. DB open and TSV write: 18.8 ms |
+
+Recall equals the lane run (superfamily @1000: plain 0.433, middle 0.484). Per-query stage costs do not depend on N
+(they depend on K1 and entry length); only the scan grows with N.

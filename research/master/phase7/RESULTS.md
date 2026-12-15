@@ -35,3 +35,21 @@ Against the summed-vector tool (2.78 / 4.17 / 6.79 ms; TEST 0.904/0.653/0.218, 0
 WCCN is as fast and better on TEST at every K (largest at K500: +0.011 / +0.017 / +0.004). Wall time per run including
 query preparation (9 s for 11,211 queries) and process start: 40 / 56 / 82 s. Unit tests and the end-to-end test
 (300-entry subset, `ZEROP_FE_IT`) pass with the new default. `--metric sum` keeps the old behaviour.
+
+## Held-out CATH S40 in the final tool configuration (measured 2026-12-15 22:33, GPU 6 alone; `jobs/p7_cath_tool.sh`)
+
+Engine v6, gate 35, tm-fast1, final-z3 1.0 on the original z3 vectors; 1,000 queries; exclusive ROC5; Δ with 95 % CI from a
+10,000-replicate paired topology bootstrap against 0p default (K1000, +sequence) and 0p exhaustive (dense, +sequence, 140 ms).
+
+| Stage 1 | K | ms/query | Homology | Topology | Δ H vs 0p default | Δ H vs 0p exhaustive | Δ T vs 0p exhaustive |
+|---|---|---|---|---|---|---|---|
+| summed vector | 500 | 3.20 | 0.682 | 0.136 | +0.029 [+0.018, +0.045] | -0.049 [-0.067, -0.027] | -0.013 [-0.026, -0.002] |
+| WCCN (default) | 500 | 3.19 | 0.699 | 0.142 | +0.047 [+0.034, +0.062] | -0.031 [-0.047, -0.011] | -0.007 [-0.020, +0.005] |
+| summed vector | 1000 | 4.62 | 0.708 | 0.148 | +0.056 [+0.045, +0.066] | -0.023 [-0.035, -0.008] | -0.001 [-0.008, +0.007] |
+| WCCN (default) | 1000 | 4.45 | 0.721 | 0.154 | +0.069 [+0.056, +0.081] | -0.009 [-0.019, +0.003] | +0.005 [-0.001, +0.012] |
+| summed vector | 2000 | 7.12 | 0.725 | 0.152 | +0.072 [+0.057, +0.085] | -0.006 [-0.015, +0.003] | +0.003 [-0.004, +0.009] |
+| WCCN (default) | 2000 | 6.93 | 0.732 | 0.155 | +0.080 [+0.064, +0.093] | +0.001 [-0.005, +0.010] | +0.006 [+0.001, +0.012] |
+
+On data never used for any choice, the default tool (WCCN, K1000) beats 0p's default by +0.069 homology ROC5 at 4.5 ms,
+and the sensitive mode (K2000, 6.9 ms) matches 0p's exhaustive search on homology and exceeds it on topology
+(+0.006 [+0.001, +0.012]) at 1/20 of its time.
