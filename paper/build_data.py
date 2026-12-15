@@ -140,6 +140,26 @@ def recall_rows():
     write("tab1_stage1_recall.csv", rows)
 
 
+def cath_ours():
+    rows = []
+    for p in sorted(glob.glob(str(WORK / "phase2/cath_runs/eval*_fe3_cath_*.json"))):
+        d = json.load(open(p)); name = Path(p).name; tag = name.split("_", 1)[1][:-5]
+        rec = WORK / f"phase2/cath_runs/{tag}.json"; wall = json.load(open(rec))["wall_s"] if rec.exists() else None
+        base = dict(benchmark="CATH S40", method="ours", version="zerop_fe_gpu (frontier-engine)", setting=tag, hardware=A40,
+                    date="2026-12-15", run_record=f"zerop_master/phase2/cath_runs/{name}")
+        if name.startswith("eval_"):
+            if wall: rows.append(dict(base, metric="ms_per_query", value=wall))
+            for mode in ("excl", "incl"):
+                for k, v in d[mode].items():
+                    rows.append(dict(base, metric=f"{k}_{mode}", value=v["value"], ci_lo=v["ci_lo"], ci_hi=v["ci_hi"]))
+            for k, v in d["sens_at_fdr"].items(): rows.append(dict(base, metric=k, value=v))
+        for ref, dd in d.get("paired", {}).items():
+            rn = Path(ref).stem
+            for lv, v in dd.items():
+                rows.append(dict(base, metric=f"diff_vs_{rn}_{lv}", value=v["diff"], ci_lo=v["ci_lo"], ci_hi=v["ci_hi"]))
+    write("tab3_cath_ours.csv", rows)
+
+
 def zeval_rows(base, z):
     rows = []
     for mode in ("excl", "incl"):
@@ -188,5 +208,6 @@ if __name__ == "__main__":
     copy_csv(WORK / "h_aln/aln_baselines.csv", "tab0_aln_baselines.csv")
     engine_runs("phase2/runs/*.json", "ours", "zerop_fe_gpu (frontier-engine)", "tab2_engine_scope.csv")
     recall_rows()
+    cath_ours()
     copy_csv(WORK / "h_codec/paper_rows.csv", "tab5_codec.csv")
     phase_rows()

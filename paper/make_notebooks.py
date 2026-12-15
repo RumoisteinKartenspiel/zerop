@@ -127,6 +127,26 @@ show(f"With Stage 1 = 0p vector + 0.5 x DEV-fitted 3Di vector, shortlist 500, ga
      f"{val(u, setting='up_gpu_all_k1000_r3d1_aa1.4_1', metric='ROC5_family'):.3f}/{val(u, setting='up_gpu_all_k1000_r3d1_aa1.4_1', metric='ROC5_superfamily'):.3f}/{val(u, setting='up_gpu_all_k1000_r3d1_aa1.4_1', metric='ROC5_fold'):.3f} for 0p's default; "
      f"shortlist 2000 reaches {val(e, setting='fe3_all_k2000_sx0.5_g35_tmf', metric='ROC5_family'):.3f}/{val(e, setting='fe3_all_k2000_sx0.5_g35_tmf', metric='ROC5_superfamily'):.3f}/{val(e, setting='fe3_all_k2000_sx0.5_g35_tmf', metric='ROC5_fold'):.3f} "
      f"at {val(e, setting='fe3_all_k2000_sx0.5_g35_tmf', metric='ms_per_query'):.1f} ms (0p exhaustive: {val(u, setting='up_gpu_all_dense_r3d1_aa1.4', metric='ROC5_superfamily'):.3f} superfamily at {val(u, setting='up_gpu_all_dense_r3d1_aa1.4', metric='ms_per_query'):.0f} ms).")"""),
+    md("### Table 2. Held-out benchmark: CATH S40 (nothing tuned on CATH)\n\n*Status: preliminary (settings chosen on "
+       "SCOPe40 before CATH was run; our 1,000-query panel; 95 % CIs from a 10,000-replicate topology bootstrap).*"),
+    code("""co = rd('tab3_cath_ours.csv'); cb = rd('tab0_cath_baselines.csv')
+rows = []
+for t in ['fe3_cath_k500_sx0.5_cs0.5k50_g35_tmf','fe3_cath_k1000_sx0.5_cs0.5k50_g35_tmf','fe3_cath_k2000_sx0.5_cs0.5k50_g35_tmf']:
+    q = co[co.setting==t]
+    g = lambda m: q[q.metric==m]
+    rows.append(dict(method='ours', setting=t.replace('fe3_cath_','').replace('_sx0.5_cs0.5k50_g35_tmf',' (3Di vector + CSLS, gate 35, fast TM)'),
+                     ms_per_query=val(q, metric='ms_per_query'),
+                     H=val(q, metric='Homology_roc5_excl'), H_ci=f"[{g('Homology_roc5_excl').ci_lo.iloc[0]:.3f}, {g('Homology_roc5_excl').ci_hi.iloc[0]:.3f}]",
+                     T=val(q, metric='Topology_roc5_excl'), T_ci=f"[{g('Topology_roc5_excl').ci_lo.iloc[0]:.3f}, {g('Topology_roc5_excl').ci_hi.iloc[0]:.3f}]",
+                     dH_vs_0p_default=val(q, metric='diff_vs_gpu_top1000_r3d_aa14_Homology'), dT_vs_0p_default=val(q, metric='diff_vs_gpu_top1000_r3d_aa14_Topology')))
+T2 = pd.DataFrame(rows); display(T2.round(3))
+k2 = co[co.setting=='fe3_cath_k2000_sx0.5_cs0.5k50_g35_tmf']; k1 = co[co.setting=='fe3_cath_k1000_sx0.5_cs0.5k50_g35_tmf']
+def d(q, m): r = q[q.metric==m]; return f"{r.value.iloc[0]:+.3f} [{r.ci_lo.iloc[0]:+.3f}, {r.ci_hi.iloc[0]:+.3f}]"
+show(f"On CATH S40, which played no part in any choice, the shortlist of 1,000 improves homology ROC5 over 0p's default by "
+     f"{d(k1,'diff_vs_gpu_top1000_r3d_aa14_Homology')} and topology by {d(k1,'diff_vs_gpu_top1000_r3d_aa14_Topology')} "
+     f"at {val(k1, metric='ms_per_query'):.1f} ms per query; with 2,000 it is indistinguishable from 0p's exhaustive search "
+     f"(homology {d(k2,'diff_vs_gpu_dense_r3d_aa14_Homology')}, topology {d(k2,'diff_vs_gpu_dense_r3d_aa14_Topology')}) at "
+     f"{val(k2, metric='ms_per_query'):.1f} ms instead of 140 ms.")"""),
     md("### Fig. 4 / Table 3. Database size (preliminary)\n\n*Status: preliminary (phase 5 codec; models fitted on DEV "
        "domains and on AFDB entries disjoint from the AFDB test set).*"),
     code("""c = rd('tab5_codec.csv')

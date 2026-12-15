@@ -7,3 +7,5 @@ for w in 0.5 1.0; do [ -s $S/p2/s1x_w$w.t.f16 ] || $P $W/phase2/make_s1x.py $S/p
 [ -s $S/p2/cands_sum0.5_k1000.tsv ] || OMP_NUM_THREADS=16 $P $W/phase2/make_cands.py $S/p2/cands_sum0.5_k1000.tsv 1000 0.5
 for k in 50 200; do [ -s $S/p2/rt_w0.5_k$k.f32 ] || OMP_NUM_THREADS=16 $P $W/phase2/make_bias.py $S/p2/rt_w0.5_k$k.f32 0.5 $k; done
 [ -s $S/p2/rt_w0_k50.f32 ] || OMP_NUM_THREADS=16 $P $W/phase2/make_bias.py $S/p2/rt_w0_k50.f32 0 50
+[ -s $S/p2/cath_rt_w0.5_k50.f32 ] || OMP_NUM_THREADS=16 $P $W/phase2/make_cath_inputs.py $S/p2 0.5
+[ -s $S/p2/rt_w1.0_k50.f32 ] || OMP_NUM_THREADS=16 $P $W/phase2/make_bias.py $S/p2/rt_w1.0_k50.f32 1.0 50
