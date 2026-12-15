@@ -1,4 +1,4 @@
-# Phase 1: does the shortlist survive scale? (status: DRAFT 19:20, 7.5 M / clusters / contamination pending)
+# Phase 1: does the shortlist survive scale? (status: gate FAILED, decided 20:15; 7.5 M / clusters / big budgets / two-level numbers being added)
 
 All numbers measured on SCOPe40 TEST-fold queries (7,814), recall of exclusive SCOPe positives (family / superfamily
 excl. family / fold excl. superfamily) within the top B of the Stage-1 ranking. Distractors: nested random subsets
@@ -107,6 +107,16 @@ r_t from a sample: CSLS uses the mean of the 5 largest similarities to a fixed r
 | t0@500000 family | | 9.3% | 0.594 / 0.740 / 0.839 | 0.630 / 0.744 / 0.839 |
 | t0@500000 superfamily | | 9.3% | 0.288 / 0.492 / 0.644 | 0.325 / 0.498 / 0.644 |
 | t0@500000 fold | | 9.3% | 0.043 / 0.194 / 0.371 | 0.054 / 0.202 / 0.371 |
+
+End to end, `sum0.5+csls@500000` (shortlist K, then 0p alignment + 3D rescoring; recall in the final top 100 / 300 / 1000):
+- K = 1000: family 0.750 / 0.820 / 0.856; superfamily 0.447 / 0.580 / 0.648; fold 0.077 / 0.182 / 0.314
+- K = 2000: family 0.748 / 0.832 / 0.878; superfamily 0.436 / 0.594 / 0.695; fold 0.074 / 0.192 / 0.370
+- K = 5000: family 0.755 / 0.849 / 0.913; superfamily 0.429 / 0.601 / 0.740; fold 0.057 / 0.169 / 0.397
+
+End to end, `t0@500000` (shortlist K, then 0p alignment + 3D rescoring; recall in the final top 100 / 300 / 1000):
+- K = 1000: family 0.678 / 0.728 / 0.740; superfamily 0.378 / 0.463 / 0.492; fold 0.056 / 0.127 / 0.194
+- K = 2000: family 0.703 / 0.757 / 0.780; superfamily 0.392 / 0.495 / 0.546; fold 0.055 / 0.146 / 0.254
+- K = 5000: family 0.722 / 0.798 / 0.835; superfamily 0.407 / 0.537 / 0.622; fold 0.055 / 0.156 / 0.291
 <!--/TABLE_1C-->
 
 ## Fallbacks
@@ -124,6 +134,30 @@ pending
   construction, while it can help the real use case (finding domain homologs inside long AFDB entries). It is
   deferred until an AFDB-homolog recall metric exists (1c labels), not tested here.
 
-## Gate decision
+## Gate decision (20:15)
 
-GATE
+Gate: one design at ≤ 128 B/entry whose recall at 5 M distractors (budget 1000) is at least stock 0p's recall on
+plain SCOPe40 (TEST: 0.924/0.773/0.583). **Failed by every design, also at budget 5000 and with full-precision
+vectors**: best ≤ 128 B design (PCA-128 int8 + CSLS) at 5 M: 0.730/0.409/0.152 @1000, 0.837/0.592/0.336 @5000;
+full summed vector + CSLS (1,280 B): 0.758/0.415/0.125 @1000. The contamination check does not rescue it: only
+9-13 % of the AFDB entries in a top-1000 list are likely homologs (TM ≥ 0.5, all pairs aligned by 0p), and
+removing them raises recall by at most 0.02. Extrapolated to 54 M (linear in log N), superfamily recall @1000
+would be about 0.18 for the summed vector and 0.11 for 0p's vector.
+
+What does survive: at every N our Stage 1 keeps clearly more positives than 0p's (superfamily @1000: +0.15 at
+0.5 M, +0.14 at 2 M, +0.11 at 5 M), and end to end (shortlist + 0p alignment and rescoring, 300 TEST queries,
+0.5 M distractors) ours puts more positives in the final top 100 at K = 1000: 0.750/0.447/0.077 vs
+0.678/0.378/0.056 for 0p. The end-to-end recall at K = 1000 equals the shortlist recall at 1000, i.e. the
+alignment stage ranks almost every shortlisted positive above the distractors; the loss is entirely in Stage 1.
+
+Plan adaptation (PROGRESS.md):
+1. Index design: two-level (64 B sign codes + r_t over all entries, full vectors for the top 0.1 %), as the plan's
+   fallback; the ≤ 128 B target holds for the in-memory index, the full vectors (1.28 kB/entry) live on disk.
+   Its recall equals the full vector's (p1d_twolevel), so the recall statement is the full vector's.
+2. Scale claims are made relative to 0p and Foldseek on the same distractor sets (Foldseek at 0.5 M and 7.5 M:
+   p8_fs_scale), not against plain-SCOPe recall. The search paper states the Stage-1 recall loss at scale as a
+   limitation shared with 0p and quantifies it (Fig. 2).
+3. Sensitive mode at scale = larger shortlist (budgets to 50k measured in p1b_big_budgets).
+4. Most valuable next step: a learned Stage-1 embedding (trained fold-disjoint on DEV, e.g. contrastive on 0p's
+   per-residue features), since every hand-built vector loses positives at the same log-linear rate.
+5. Multi-vector (per window): not tested; cannot help this metric by construction (see Fallbacks).
