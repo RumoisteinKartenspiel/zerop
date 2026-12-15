@@ -12,7 +12,7 @@
 - `search` builds the query DB and vectors, then runs `cpp/zerop_fe_gpu.cu` with Stage 1 = cos(t0) + 0.5 cos(z3)
   − 0.5 r_t, shortlist 500 / 1000 / 2000 (fast / default / sensitive), rescoring gate 35, fast TM.
 - `--calibrate` appends P(true homolog) and the estimated FDR of the list cut at each hit (phase 6 model).
-- Tests: `tests/test_zerop_fe.py` (8 unit tests pass: r_t against brute force, mode/flag forwarding, calibration
+- Tests: `tests/test_zerop_z3.py` (C++ 3Di vectors = Python reference, cosine > 0.999 on 500 entries) and `tests/test_zerop_fe.py` (8 unit tests pass: r_t against brute force, mode/flag forwarding, calibration
   columns, Foldseek length reader; one end-to-end test on 300 SCOPe entries runs in the queue job p7_tool_test).
 
 Open: end-to-end timing and accuracy per mode from p7_tool_test (pending); CPU-only search path (the upstream CPU
