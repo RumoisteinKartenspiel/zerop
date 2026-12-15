@@ -147,8 +147,9 @@ would be about 0.18 for the summed vector and 0.11 for 0p's vector.
 What does survive: at every N our Stage 1 keeps clearly more positives than 0p's (superfamily @1000: +0.15 at
 0.5 M, +0.14 at 2 M, +0.11 at 5 M), and end to end (shortlist + 0p alignment and rescoring, 300 TEST queries,
 0.5 M distractors) ours puts more positives in the final top 100 at K = 1000: 0.750/0.447/0.077 vs
-0.678/0.378/0.056 for 0p. The end-to-end recall at K = 1000 equals the shortlist recall at 1000, i.e. the
-alignment stage ranks almost every shortlisted positive above the distractors; the loss is entirely in Stage 1.
+0.678/0.378/0.056 for 0p. Alignment + rescoring moves shortlisted positives up (0p, family: 0.594 in the
+Stage-1 top 100 → 0.678 in the final top 100), and a longer shortlist is recovered almost fully by it (0p, final
+top 1000 from K = 5000: 0.835/0.622/0.291 vs 0.740/0.492/0.194 from K = 1000): the loss is in Stage 1.
 
 Plan adaptation (PROGRESS.md):
 1. Index design: two-level (64 B sign codes + r_t over all entries, full vectors for the top 0.1 %), as the plan's
