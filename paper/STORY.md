@@ -36,15 +36,24 @@ coordinate codec). All fitted parts are trained on SCOPe40 folds disjoint from t
 4. **A small fitted addition repairs the shortlist.** A 256-D 3Di k-mer vector fitted on DEV folds, added to 0p's
    vector, plus a database-internal hubness term (CSLS), raises TEST recall@1000 on SCOPe to 0.971/0.886/0.763
    (from 0.924/0.773/0.583); 64-byte sign codes keep almost all of it (0.969/0.879/0.761). Scale results pending.
-5. **The engine can be faster and more accurate at the same time.** With that Stage 1, a rescoring gate and fast TM,
-   K = 500 runs at 2.85 ms/query with 0.893/0.633/0.226 (0p default: 9.8 ms, 0.887/0.622/0.204); K = 2000 reaches
-   0.919/0.684/0.239 at 6.9 ms, matching 0p exhaustive (62 ms) on superfamily and beating it on fold.
-6. **The database can be 1.8 B/res.** Closed-loop Cα codec with integer decoder (CPU = GPU byte-exact): 1.79 B/res at
-   L = 268 including amino acids, names and a 128 B index, ROC5 change within -0.002 on TEST. Open: decoding
-   shortlisted entries per query is still ~4× too slow for search-from-store.
+5. **The engine can be faster and more accurate at the same time (TEST folds, Table 1b).** With that Stage 1, a
+   rescoring gate and fast TM, K = 1000 runs at 4.1 ms/query and beats 0p's default (9.8 ms) by +0.031 / +0.055 /
+   +0.036 ROC5 (family / superfamily / fold, all 95 % CIs exclude 0); K = 2000 (6.8 ms) equals 0p's exhaustive search
+   (62 ms) on family and superfamily and is +0.007 [0.000, 0.015] on fold. On held-out CATH, K = 1000 beats 0p's
+   default by +0.055 H / +0.026 T and Foldseek exhaustive by +0.028 H / +0.036 T.
+6. **One more term reaches the accuracy target.** Adding 0.5 · cos(3Di vector) to the log of the final score (weight
+   chosen on DEV) lifts fold ROC5 by +0.009 on TEST and gives 0.923/0.692/0.249 on all queries at K = 2000, at
+   two-thirds of stock 0p's time (emulation; engine run pending). A fitted logistic fusion did not survive DEV.
+7. **Scores are calibrated.** An isotonic map of score/√min length, fitted on DEV, gives FDR estimates within
+   0.69–1.01× of the observed FDR on TEST and on CATH (Table 6).
+8. **The database can be 1.8 B/res.** Closed-loop Cα codec with integer decoder (CPU = GPU byte-exact): 1.79 B/res at
+   L = 268 including amino acids, names and a 128 B index, ROC5 change within -0.002 on TEST. Open: decoding and
+   featurising shortlisted entries per query is the remaining cost of search-from-store (device-resident
+   descriptor-only path being measured).
 
-Open threats to the claim: fold-level target 0.245 not yet reached; all SCOPe settings so far chosen on all queries
-(to be re-chosen on DEV and reported on TEST); CATH and scale results for our engine not yet run.
+Open threats to the claim: Stage-1 recall at millions of entries falls steeply (superfamily recall@1000 0.886 →
+0.415 at 5 M) and must be separated from AFDB homologs that count as misses (phase 1c); several settings were
+chosen on all queries before the split existed (CSLS and b re-checked on DEV; gate threshold not yet).
 
 ## Evidence rules
 - Exclusive positives (as 0p's paper), inclusive in the supplement; every difference with a 95 % CI from a
