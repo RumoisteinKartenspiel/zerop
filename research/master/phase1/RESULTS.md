@@ -558,3 +558,8 @@ at 0.5 M is significant for all variants.)
 fast K500 P@100 0.860 / P@1000 0.260 (22 ms engine); sensitive K2000 0.895 / 0.505 (38 ms); WCCN 5k + GPU prefilter 10k,
 3D 5k 0.944 / 0.752 (186 ms engine) vs 20k union 0.945 / 0.759 (218 ms). Foldseek-GPU default 0.861 / 0.524 at 98 ms:
 our sensitive mode beats it at 38 ms (+ scan).
+
+### 3D on 10k at 5 M (`jobs/p1r3_wide5M_10k.sh`, 04:44-05:06)
+GPU-prefilter union 20k, 3D on the top 10k: P@100 0.933, P@1000 0.713 (3D 5k: 0.933 / 0.710), SCOPe sf 0.393. Minus
+Foldseek exhaustive @1000 +0.022 [+0.000, +0.044] (fold-cluster bootstrap): doubling the 3D budget adds +0.003 at 5 M
+(+0.006 at 0.5 M) and brings the GPU-prefilter union to the edge of significance. Not worth the extra 3D time as default.
