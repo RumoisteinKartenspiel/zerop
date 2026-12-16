@@ -34,9 +34,9 @@ paper = [
        "label-free variant reaches 0.922 / 0.687 / 0.247 on all queries. On held-out CATH S40 the sensitive mode equals 0p's "
        "exhaustive search on homology and exceeds it on topology at 1/20 of its time. The database takes 1.8 bytes per residue. "
        "At 0.5 to 7.5 million entries, measured against a structure truth that no method's list feeds, the tool is the most "
-       "accurate up to ~60 ms per query; combined with Foldseek's own prefilter candidates and 3D-rescoring of the top 5,000 it "
-       "exceeds Foldseek's exhaustive search at every depth (precision@1000 0.767 vs 0.746 at 7.5 M) at 1/17 to 1/24 of its time. "
-       "*Draft: 0.5 M times measured end to end; confirmed on a held-out query set; larger-size engine times being measured.*"),
+       "accurate up to ~100 ms per query; combined with Foldseek's own prefilter candidates and 3D-rescoring of the top 5,000 it "
+       "exceeds Foldseek's exhaustive search at every depth (precision@1000 0.767 vs 0.746 at 7.5 M) at 1/7 (0.5 M) to 1/31 (7.5 M) of its time. "
+       "*Draft: times measured at each size; result confirmed on a held-out query set and without SCOPe labels.*"),
     md("## Introduction (claims only)\n\n1. Structure search at AlphaFold-database scale is limited at once by what "
        "the prefilter loses, by the bytes stored per residue and by the cost of each alignment.\n2. A zero-parameter "
        "method (0p) excludes fitted components by design. We test whether fitted components trained on folds disjoint "
@@ -240,7 +240,7 @@ k = d[(d.setting == 'ours + GPU prefilter union + middle 20k, 3D on 5k minus Fol
 if len(k): show(f"On the held-out queries the union pipeline with 3D on the top 5,000 exceeds Foldseek's exhaustive search by {k.value.iloc[0]:+.3f} "
                 f"structure precision@1000 (95 % CI {k.ci_lo.iloc[0]:+.3f} to {k.ci_hi.iloc[0]:+.3f}).")"""),
     md("### Fig. 5 / Table 12. Accuracy versus time at database scale on two truths (0.5 M, 5 M and 7.5 M entries)\n\n*Status: measured "
-       "accuracy; times from measured stage costs (end-to-end runs in progress). Structure truth: 0p TM >= 0.5 from exhaustive runs only "
+       "accuracy; times measured (engine end to end at 0.5 M and, streamed, at 5 / 7.5 M; scan and prefilter at each size; rows marked estimate in `version` otherwise). Structure truth: 0p TM >= 0.5 from exhaustive runs only "
        "(no method's list contributes); precision with a fixed denominator. SCOPe: superfamily recall@1000. 300 TEST queries.*"),
     code("""l = rd('tab12_two_truths_curve.csv')
 c = l.pivot_table(index=['benchmark','method','setting','version'], columns='metric', values='value', aggfunc='first').reset_index()

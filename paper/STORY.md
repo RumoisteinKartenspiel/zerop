@@ -46,17 +46,17 @@ coordinate codec). All fitted parts are trained on SCOPe40 folds disjoint from t
    within 0.004 of the DEV fit on structure truth; it is the fully held-out option.
 4b. **At scale, two truths, and where each tool wins (Fig. 5, Table 12).** Accuracy is reported on SCOPe labels and on a
    structure truth that no method's list feeds (0p TM ≥ 0.5 from exhaustive runs: 5,265 / 51,300 / 76,900 neighbours per
-   query at 0.5 / 5 / 7.5 M). Up to ~60 ms/query ours wins on both: at 5 M, WCCN + a middle stage (vector top 10k → int8 SW
-   → top 1000 by SW/√min L → 3D, 35 ms) has structure precision@1000 0.538 vs 0.466 for Foldseek-GPU default (74 ms) and
-   0.474 for Foldseek default (268 ms, 16 threads), and 2–3× their SCOPe recall. At equal time (100–350 ms) a union of our
+   query at 0.5 / 5 / 7.5 M). Up to ~100 ms/query ours wins on both: at 5 M, WCCN + a middle stage (vector top 10k → int8 SW
+   → top 1000 by SW/√min L → 3D, 81 ms) has structure precision@1000 0.538 vs 0.466 for Foldseek-GPU default (74 ms) and
+   0.474 for Foldseek default (255 ms, 16 threads), and 2–3× their SCOPe recall. At equal time (100–350 ms) a union of our
    vectors with Foldseek's own prefilter candidates, scored by our middle stage, matches or beats Foldseek --max-seqs 10000
    (5 M: 0.650 vs 0.617) and has the highest precision@100 of all methods. The remaining depth gap to Foldseek exhaustive
    was a scoring budget, not a candidate problem: the missing neighbours are mostly domains inside 3× longer proteins, 64 %
    were already among the union's candidates but ranked 1k–5k by SW/√min L (median 2,556). Sending the top 5,000 instead of
    1,000 to 3D (final list still 1,000) closes it at every size: structure precision@1000 0.372 / 0.717 / 0.767 vs 0.360 /
    0.691 / 0.746 for Foldseek exhaustive at 0.5 / 5 / 7.5 M, precision@100 0.782 / 0.935 / 0.948 vs 0.739 / 0.910 / 0.923,
-   at 116 ms (0.5 M, measured end to end with the GPU prefilter) to ~0.4 s (5 M, k-mer prefilter, stages summed) against
-   2.7–9.1 s. The budgets were chosen on these queries; on 300 further TEST queries (hold-out B, nothing re-chosen) the
+   with the GPU prefilter at 116 / 250 / 289 ms per query (prefilter, scan and engine measured at each size) against
+   0.78 / 6.6 / 9.1 s for Foldseek exhaustive (16 threads), i.e. 1/7 to 1/31 of its time. The budgets were chosen on these queries; on 300 further TEST queries (hold-out B, nothing re-chosen) the
    same pipeline beats Foldseek exhaustive by +0.028 precision@1000 [95 % CI +0.017, +0.040] and +0.048 @100, and so does
    the label-free version (no SCOPe label anywhere): +0.026 [+0.015, +0.038] @1000 (Table 12b; at 5 M 0.714 vs 0.691).
    0p's vector shortlist is lowest everywhere (5 M precision@1000 0.250).
@@ -79,10 +79,10 @@ coordinate codec). All fitted parts are trained on SCOPe40 folds disjoint from t
 
 Open threats to the claim: Stage-1 recall at millions of entries falls steeply on SCOPe labels (AFDB homologs count as
 misses), so every scale result is also on structure truth. The best deep-list pipeline borrows Foldseek's prefilter
-candidates (our vectors alone stay below Foldseek exhaustive at depth 1000: 0.648 vs 0.746 at 7.5 M). Times at 0.5 M are
-measured end to end inside the engine (borrowed A40, machine load ~75); at 5 / 7.5 M the N-dependent stages (scan,
-prefilter) are measured at that size and added to the N-independent engine time. Foldseek CPU times are on a shared
-machine (repeats agree within 10 %). WCCN uses SCOPe DEV labels (TEST-only headline, cross-fitting, CATH and the
+candidates (our vectors alone stay below Foldseek exhaustive at depth 1000: 0.648 vs 0.746 at 7.5 M). Times are measured: the engine at
+each size (at 5 / 7.5 M it streams candidates from host memory and is 2–3× slower than at 0.5 M), prefilter and scan at
+each size (fast / sensitive modes at 5 / 7.5 M still use the 0.5 M engine time). Foldseek CPU times are on a shared
+machine; the curve takes the fastest of repeated runs. WCCN uses SCOPe DEV labels (TEST-only headline, cross-fitting, CATH and the
 label-free fit address this).
 
 ## Evidence rules
