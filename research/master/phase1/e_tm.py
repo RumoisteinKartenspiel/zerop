@@ -8,6 +8,7 @@ the verifier's tables (verify/ind*/tm_*.tsv) are read as well.
                                   E3: pooled top-1000 of all compared lists per scale (05A, 5M, 75M, 05B) -> TM-align of
                                   every pooled pair -> P@100/300/1000 under TM(shorter) >= 0.5 and TM(query) >= 0.5, paired
                                   fold-cluster and per-query bootstrap (10,000) vs the baselines. Lists missing are skipped."""
+import shutil
 import sys, os, re, glob, json, subprocess, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import vecs as V
 W = "/home/noahh/frontier_testbed/zerop_master"; SH = "/dev/shm/zerop_master"; C = W + "/e_review/tmcache"; os.makedirs(C, exist_ok=True)
@@ -52,7 +53,7 @@ def compute(pairs, threads, tag):
                   [FS, "tmalign", SDB, T, f"{X}/pref", f"{X}/aln", "--threads", str(threads), "--tmalign-fast", "0", "-a", "1", "-v", "1"],
                   [FS, "convertalis", SDB, T, f"{X}/aln", f"{X}/tm.tsv", "--format-output", FMT, "--threads", str(threads), "-v", "1"]):
             subprocess.run(["nice", "-n", "10"] + c, check=True, env=env)
-        out = f"{C}/part_{tag}_{part}_{os.getpid()}.tsv"; os.replace(f"{X}/tm.tsv", out + ".tmp"); os.replace(out + ".tmp", out)
+        out = f"{C}/part_{tag}_{part}_{os.getpid()}.tsv"; shutil.move(f"{X}/tm.tsv", out + ".tmp"); os.replace(out + ".tmp", out)
         subprocess.run(["rm", "-rf", f"{X}/pref", f"{X}/aln"] + glob.glob(f"{X}/pref.*") + glob.glob(f"{X}/aln.*") + glob.glob(f"{X}/pref_*"), check=False)
     subprocess.run(["rm", "-rf", X], check=False)
     print(tag, "pairs without a unique DB key (counted false):", nskip, flush=True)
