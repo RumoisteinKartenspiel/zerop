@@ -26,7 +26,8 @@ with open('paper_rows/tab12b_holdout.csv', 'w', newline='') as f:
         r = m[k]
         for mt, key in (("struct_P@100", "structure_tm0.5_precision@100"), ("struct_P@300", "structure_tm0.5_precision@300"), ("struct_P@1000", "structure_tm0.5_precision@1000"), ("scope_sf_R@1000", "scope_sf_labels@1000")):
             w.writerow(["hold-out B, 0.5 M (300 further TEST queries)", "foldseek" if lab.startswith("Foldseek") else "ours", "", lab, mt, round(r[key], 4), "", "", "A40 (borrowed GPU 2) / 8 CPU threads", datetime.date.today().isoformat(), "phase1/holdB_eval.py"])
-    for k, v in d["paired_bootstrap"].items():
-        a, b = k.rsplit(" @", 1)[0].split(" - "); bb = k.rsplit("@", 1)[1]
-        if a in pick and b in pick: w.writerow(["hold-out B, 0.5 M (300 further TEST queries)", "paired difference", "", f"{pick[a]} minus {pick[b]}", f"struct_P@{bb} difference", round(v[0], 4), round(v[1], 4), round(v[2], 4), "", datetime.date.today().isoformat(), "phase1/holdB_eval.py (2,000 query resamples)"])
+    for bk, note in (("paired_cluster_bootstrap", "10,000 replicates, clusters = query SCOPe fold (protocol C4)"), ("paired_bootstrap", "10,000 per-query replicates")):
+        for k, v in d.get(bk, {}).items():
+            a, b = k.rsplit(" @", 1)[0].split(" - "); bb = k.rsplit("@", 1)[1]
+            if a in pick and b in pick: w.writerow(["hold-out B, 0.5 M (300 further TEST queries)", "paired difference" if bk == "paired_cluster_bootstrap" else "paired difference (query bootstrap)", "", f"{pick[a]} minus {pick[b]}", f"struct_P@{bb} difference", round(v[0], 4), round(v[1], 4), round(v[2], 4), "", datetime.date.today().isoformat(), f"phase1/holdB_eval.py ({note})"])
 print("rows written")

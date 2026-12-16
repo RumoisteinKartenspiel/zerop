@@ -230,15 +230,15 @@ show(f"Scanning 55 M entries costs {b[b.setting.str.startswith('bits512')].value
      "with the full vectors streamed from host memory: the scan is not the bottleneck at AFDB scale.")"""),
     md("### Table 12b. Hold-out query set B (choices made on set A, nothing re-chosen)\n\n*Status: measured. The union budget and the "
        "number of entries sent to 3D were chosen on the 300 TEST queries of Table 12 (set A). Set B: 300 further TEST queries, disjoint "
-       "from A, 0.5 M AFDB + SCOPe40, structure truth from exhaustive 0p runs of B. Paired bootstrap over queries (2,000 resamples).*"),
+       "from A, 0.5 M AFDB + SCOPe40, structure truth from exhaustive 0p runs of B. Paired cluster bootstrap, 10,000 replicates, clusters = SCOPe fold of the query (156 folds); per-query bootstrap rows labelled.*"),
     code("""h = rd('tab12b_holdout.csv')
 v = h[~h.metric.str.endswith('difference')].pivot_table(index='setting', columns='metric', values='value', aggfunc='first').reset_index()
 display(v.sort_values('struct_P@1000').round(3))
-d = h[h.metric.str.endswith('difference')][['setting','metric','value','ci_lo','ci_hi']]
+d = h[h.metric.str.endswith('difference') & (h.method == 'paired difference')][['setting','metric','value','ci_lo','ci_hi']]
 display(d.round(3))
 k = d[(d.setting == 'ours + GPU prefilter union + middle 20k, 3D on 5k minus Foldseek exhaustive') & (d.metric == 'struct_P@1000 difference')]
 if len(k): show(f"On the held-out queries the union pipeline with 3D on the top 5,000 exceeds Foldseek's exhaustive search by {k.value.iloc[0]:+.3f} "
-                f"structure precision@1000 (95 % CI {k.ci_lo.iloc[0]:+.3f} to {k.ci_hi.iloc[0]:+.3f}).")"""),
+                f"structure precision@1000 (95 % cluster-bootstrap CI {k.ci_lo.iloc[0]:+.3f} to {k.ci_hi.iloc[0]:+.3f}).")"""),
     md("### Fig. 5 / Table 12. Accuracy versus time at database scale on two truths (0.5 M, 5 M and 7.5 M entries)\n\n*Status: measured "
        "accuracy; times measured (engine end to end at 0.5 M and, streamed, at 5 / 7.5 M; scan and prefilter at each size; rows marked estimate in `version` otherwise). Structure truth: 0p TM >= 0.5 from exhaustive runs only "
        "(no method's list contributes); precision with a fixed denominator. SCOPe: superfamily recall@1000. 300 TEST queries.*"),

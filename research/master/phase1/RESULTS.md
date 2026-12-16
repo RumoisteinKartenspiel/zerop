@@ -531,3 +531,10 @@ WCCN 10k + Foldseek k-mer prefilter 10k, 3D on 3k / 5k: P@100 0.798 / 0.799, P@3
 GPU-prefilter union 20k, 0.5 M. Set A structure P@1000 by 3D budget: 2k 0.348, 3k 0.361, 5k 0.370, 10k 0.376 (P@100 flat
 0.779-0.781). Hold-out B: 5k 0.359, 10k 0.365; minus Foldseek exhaustive +0.034 [+0.023, +0.046] @1000. The gain keeps
 growing but flattens (+0.006 for doubling 5k -> 10k, at roughly +30 ms/query of 3D at 0.5 M); 5k stays the default deep setting.
+
+### Hold-out B CIs under protocol C4 (04:58)
+`holdB_eval.py` now runs 10,000 replicates and resamples query clusters (SCOPe fold of the query, 156 folds); the per-query
+bootstrap is kept. Minus Foldseek exhaustive @1000, cluster CI: GPU union 3D 5k +0.028 [+0.013, +0.046]; engine run of the
+same +0.029 [+0.014, +0.047]; k-mer union 3D 5k +0.031 [+0.016, +0.050]; label-free union 3D 5k +0.026 [+0.011, +0.044];
+GPU union 3D 10k +0.034 [+0.019, +0.051]; GPU union 3D 3k +0.019 [+0.005, +0.036]. @100: GPU union 3D 5k +0.048
+[+0.033, +0.067]. Every union setting stays above zero with fold clustering; the CIs widen by about a third.

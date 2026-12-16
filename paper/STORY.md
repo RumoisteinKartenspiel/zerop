@@ -57,8 +57,9 @@ coordinate codec). All fitted parts are trained on SCOPe40 folds disjoint from t
    0.691 / 0.746 for Foldseek exhaustive at 0.5 / 5 / 7.5 M, precision@100 0.782 / 0.935 / 0.948 vs 0.739 / 0.910 / 0.923,
    with the GPU prefilter at 116 / 239 / 289 ms per query (prefilter, scan and engine measured at each size) against
    0.78 / 6.6 / 9.1 s for Foldseek exhaustive (16 threads), i.e. 1/7 to 1/31 of its time. The budgets were chosen on these queries; on 300 further TEST queries (hold-out B, nothing re-chosen) the
-   same pipeline beats Foldseek exhaustive by +0.028 precision@1000 [95 % CI +0.017, +0.040] and +0.048 @100, and so does
-   the label-free version (no SCOPe label anywhere): +0.026 [+0.015, +0.038] @1000 (Table 12b; at 5 M 0.714 vs 0.691).
+   same pipeline beats Foldseek exhaustive by +0.028 precision@1000 [95 % fold-cluster bootstrap CI +0.013, +0.046] and +0.048 @100 [+0.033, +0.067], also when run as
+   one engine call (+0.029) and with a CPU k-mer prefilter (+0.031); so does the label-free version (no SCOPe label
+   anywhere): +0.026 [+0.011, +0.044] @1000 (Table 12b), 0.714 vs 0.691 at 5 M and 0.764 vs 0.746 at 7.5 M.
    0p's vector shortlist is lowest everywhere (5 M precision@1000 0.250).
 5. **The engine can be faster and more accurate at the same time (TEST folds, Table 1b).** With that Stage 1, a
    rescoring gate and fast TM, K = 1000 runs at 4.1 ms/query and beats 0p's default (9.8 ms) by +0.031 / +0.055 /
