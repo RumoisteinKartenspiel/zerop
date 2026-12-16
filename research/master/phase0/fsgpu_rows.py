@@ -54,6 +54,16 @@ for p in sorted(glob.glob(W + "/h_cath/records/eval_fsgpu_*_cath.json")):
     s = d.get("sens_at_fdr", {})
     for k, v in (s.items() if isinstance(s, dict) else []):
         if not isinstance(v, (dict, list)): rows.append(base + [f"sens_at_fdr_{k}", v, "", "", "", DATE, f"h_cath/records/eval_{tag}.json"])
+for k in (1000, 2000):   # our CATH runs (WCCN Stage 1, K1 1000 / 2000) paired against Foldseek-GPU on the same topology draws
+    p = f"{O}/cath_ours_k{k}_vs_fsgpu.json"
+    if not os.path.exists(p): continue
+    d = json.load(open(p)); base = ["CATH S40 (1,000 q)", "ours", "engine v5, WCCN Stage 1", f"fe5_cath_k{k}_wccn (K1 {k})"]
+    for lv in ("S35", "Homology", "Topology"):
+        e = d["excl"].get(f"{lv}_roc5")
+        if e: rows.append(base + [f"ROC5_excl_{lv}", e["value"], e["ci_lo"], e["ci_hi"], "A40 GPU 6", DATE, p])
+    for ref, dd in d.get("paired", {}).items():
+        for lv in ("Homology", "Topology"):
+            rows.append(base + [f"diff_vs[{os.path.basename(ref)[:-4]}]_{lv}", dd[lv]["diff"], dd[lv]["ci_lo"], dd[lv]["ci_hi"], "", DATE, p])
 os.makedirs(W + "/phase0/paper_rows", exist_ok=True)
 with open(W + "/phase0/paper_rows/tab2_head_to_head.csv", "w", newline="") as f:
     w = csv.writer(f); w.writerow(H); w.writerows(rows)

@@ -95,3 +95,27 @@ Timing: query vectors precomputed (in the DB) for every run, 0p and ours alike; 
 | fe3_all_k1000_sx0.5_cs0.5k50_g35_tmf | 0.914 [0.896, 0.932] | 0.673 [0.605, 0.740] | 0.216 [0.170, 0.272] | +0.031 [+0.022, +0.041] / +0.055 [+0.044, +0.067] / +0.036 [+0.014, +0.067] |
 
 Inclusive-positive version of the headline table: `zerop_master/paper_tables/scope_test_headline_incl.md` (paper Table S4).
+
+## Foldseek-GPU as a first-class Foldseek row (owner 08:10; `jobs/p0_fsgpu_bench.sh`, GPU 6, 08:03-09:06 UTC)
+Official foldseek-gpu da3e122 (`foldfusion_master/tools/bin/foldseek-gpu`). Database GPU-resident via `foldseek-gpu
+gpuserver <db>_pad_ss --max-seqs M` and searches with `--gpu 1 --gpu-server 1 --threads 16 -a` (exact command line in each
+record `phase0/foldseek_gpu/*_r?.json`). The ungapped 3Di+AA prefilter runs on the GPU, the gapped alignment
+(`structurealign`) on 16 CPU threads. Timed repeats only while GPU 6 was idle (utilisation <= 2 %); a FoldFusion CPU-bound
+job held an idle 530 MiB context on GPU 6 throughout (recorded as other_gpu6_procs_end = 1); host load 75-91 of 192 cores.
+
+| Benchmark | Setting | ms/query (3 reps) | ROC5 | sens@FDR 1/5/10 % |
+|---|---|---|---|---|
+| SCOPe40 TEST (fam / sf / fold) | default | 6.43 / 6.57 / 6.74 | 0.879 / 0.573 / 0.125 | 0.216 / 0.356 / 0.406 |
+| | default -e inf | 10.5 (median) | 0.880 / 0.574 / 0.125 | same |
+| | --max-seqs 11211 -e inf (all targets) | 56.2 (median) | 0.897 / 0.602 / 0.136 | 0.214 / 0.356 / 0.411 |
+| CATH S40 (S35 / H / T) | default | 7.44 (r1) | 0.983 / 0.627 / 0.092 | 0.097 / 0.329 / 0.388 |
+| | default -e inf | 11.2 | 0.983 / 0.628 / 0.093 | |
+| | --max-seqs 30744 -e inf | 141.3 | 0.992 / 0.680 / 0.111 | 0.096 / 0.356 / 0.437 |
+
+Paired differences (ours minus Foldseek-GPU; fold-cluster resp. topology-cluster bootstrap, 10,000 replicates):
+SCOPe40 TEST, our tool default: vs default +0.040 [+0.029, +0.054] / +0.108 [+0.087, +0.130] / +0.100 [+0.076, +0.130];
+vs max-seqs-all -e inf +0.023 [+0.014, +0.033] / +0.079 [+0.061, +0.098] / +0.089 [+0.066, +0.119]. Foldseek-GPU at its
+largest setting equals Foldseek CPU exhaustive (Δ <= 0.001). CATH, ours K1 1000 (0.721 / 0.153): vs default +0.094
+[+0.074, +0.116] H / +0.061 [+0.040, +0.092] T; vs max-seqs-all +0.041 [+0.026, +0.060] / +0.041 [+0.027, +0.064].
+At 1 % FDR Foldseek-GPU's sensitivity is slightly higher than ours on SCOPe40 TEST (0.216 vs 0.206).
+Rows: `phase0/paper_rows/tab2_head_to_head.csv` (`phase0/fsgpu_rows.py`); notebook Table 2a and Fig. 3 points.

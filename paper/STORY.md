@@ -21,6 +21,24 @@ threads for Foldseek-GPU, 16 CPU threads for Foldseek CPU (d609cff) and one A40 
 reference in every table where Foldseek appears (Table 2a, Tables 9 / 12), with the same `-e` / max-seqs settings as the
 protocol and the exact command lines recorded.
 
+**Foldseek-GPU head to head (Table 2a; GPU 6, database GPU-resident via gpuserver, 3 timed repeats, wall time incl. the
+16-thread gapped alignment; machine load 75-91 of 192 cores recorded; exact command lines in the table).**
+- SCOPe40 TEST folds (7,814 queries), ROC5 family / superfamily / fold: Foldseek-GPU default 0.879 / 0.573 / 0.125 at
+  6.6 ms/query; with `--max-seqs 11211 -e inf` (all targets, the largest setting) 0.897 / 0.602 / 0.136 at 56 ms, identical
+  to Foldseek CPU exhaustive (Δ <= 0.001). Our tool default 0.920 / 0.681 / 0.225 at 4.1 ms/query (engine, GPU 6 alone):
+  +0.040 [+0.029, +0.054] / +0.108 [+0.087, +0.130] / +0.100 [+0.076, +0.130] vs Foldseek-GPU default and +0.023
+  [+0.014, +0.033] / +0.079 [+0.061, +0.098] / +0.089 [+0.066, +0.119] vs its largest setting (paired fold-cluster
+  bootstrap). sens@FDR is close: 1 % 0.206 (ours) vs 0.216 (Foldseek-GPU default) / 0.214 (max), 5 % 0.366 vs 0.356, 10 %
+  0.428 vs 0.406 / 0.411; at 1 % FDR Foldseek-GPU is ahead.
+- CATH S40 (1,000 queries, nothing tuned on CATH), ROC5 homology / topology: Foldseek-GPU default 0.627 / 0.092 at 7.4 ms;
+  `--max-seqs 30744 -e inf` 0.680 / 0.111 at 141 ms (= Foldseek CPU exhaustive 0.680 / 0.111 at 129 ms). Ours K1 1000
+  0.721 / 0.153 at ~5 ms: +0.094 [+0.074, +0.116] / +0.061 [+0.040, +0.092] vs Foldseek-GPU default and +0.041
+  [+0.026, +0.060] / +0.041 [+0.027, +0.064] vs its largest setting (topology-cluster bootstrap).
+- Time split (fair comparison): Foldseek-GPU = ungapped prefilter on the GPU + gapped alignment on 16 CPU threads; ours =
+  all stages on the GPU; our ms are engine-internal (DB open excluded), Foldseek's are process wall times with a resident
+  GPU database. On SCOPe40 Foldseek-GPU default is no faster than Foldseek CPU default (6.6 vs 6.8 ms): the CPU alignment
+  stage dominates at this size.
+
 ## Argument in order (figures and tables)
 | # | Question | Item | Status |
 |---|---|---|---|
@@ -30,7 +48,7 @@ protocol and the exact command lines recorded.
 | F3 | Can the GPU engine be both faster and as accurate? | Fig. 3: ms/query vs ROC5 for 0p, Foldseek, ours (gate, single SW, cascade) | preliminary (SCOPe all queries; settings not frozen) |
 | F4 | How small can the database be without losing accuracy? | Fig. 4: bytes/residue vs ROC5 loss (codec rates, AFDB and SCOPe) | preliminary table (codec helper) |
 | F5 | Are the scores calibrated? | Fig. 5: reported vs observed FDR on held-out folds and CATH | planned (phase 6) |
-| T2 | The head-to-head | Table 2 / 2a: ms/query (GPU, 16-thread CPU), ROC5 and sens@FDR with paired cluster-bootstrap CIs vs 0p, Foldseek CPU and Foldseek-GPU, on SCOPe40-test, CATH S40; AFDB scale in Tables 9 / 12 | Foldseek-GPU rows running on GPU 6 (p0_fsgpu_bench) |
+| T2 | The head-to-head | Table 2 / 2a: ms/query (GPU, 16-thread CPU), ROC5 and sens@FDR with paired cluster-bootstrap CIs vs 0p, Foldseek CPU and Foldseek-GPU, on SCOPe40-test, CATH S40; AFDB scale in Tables 9 / 12 | measured: Table 2a (SCOPe40 TEST + CATH S40, Foldseek-GPU first-class); scale in Tables 9 / 12 |
 
 ## What the data say so far (preliminary, development numbers)
 1. **The baselines are measured correctly.** Upstream 0p on the A40 reproduces our earlier reference exactly

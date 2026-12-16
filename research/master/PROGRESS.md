@@ -642,3 +642,10 @@ From here on times come from `date`.
 - Still running (cron queues finish them): cpu2 p8_fs_exh_einf (7.5 M then 5 M with -e inf; ~1.5-2.5 h), cpu
   p8_zz_cpu16_quiet (waits for load < 24; may not start while the machine is busy). After they finish: truth5M_eval.py for
   5000000 and all (needs fs_exhinf_* added to its list globs), curve, make_paper.sh.
+
+## 09:40 owner 08:10: Foldseek-GPU first-class (done)
+- p0_fsgpu_bench (GPU 6, gpuserver-resident DB, 3 reps, idle-GPU check): SCOPe40 TEST default 0.879/0.573/0.125 at 6.6 ms;
+  max-seqs-all -e inf 0.897/0.602/0.136 at 56 ms (= Foldseek CPU exhaustive). CATH default 0.627/0.092 at 7.4 ms; max-all
+  0.680/0.111 at 141 ms. Ours beats both on SCOPe40 TEST and CATH (all paired CIs exclude 0); at 1 % FDR Foldseek-GPU slightly
+  ahead on SCOPe (0.216 vs 0.206). Table 2a + Fig. 3 points + STORY/abstract (Foldseek-GPU named main competitor; GPU/CPU split
+  stated). Scale curve: x_FoldseekGPU time columns.

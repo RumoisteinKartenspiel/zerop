@@ -4,14 +4,15 @@
 # and the gapped 3Di+AA alignment (structurealign) on the CPU (16 threads). DB GPU-resident via `foldseek-gpu gpuserver`
 # (one server per DB and max-seqs; searches with --gpu 1 --gpu-server 1). Settings: default; default -e inf; --max-seqs
 # = number of targets (largest that fits; fallback 10000) -e inf. 3 timed repeats each, list from repeat 1. Before each
-# timed repeat wait until no other process uses GPU 6. Exact command lines, load and GPU recorded in the JSON records.
+# timed repeat wait until GPU 6 is idle (utilisation <= 2 %); other GPU-6 processes and CPU load are recorded. Exact command lines, load and GPU recorded in the JSON records.
 export TMPDIR=/dev/shm/zerop_master/tmp
 W=/home/noahh/frontier_testbed/zerop_master; FG=/home/noahh/frontier_testbed/foldfusion_master/tools/bin/foldseek-gpu; P=/home/noahh/frontier_testbed/env/bin/python
 O=$W/phase0/foldseek_gpu; G=$W/scratch/fsgpu_bench; mkdir -p $O $G
 SDB=/dev/shm/zerop_master/fs_scope/db; H=$W/h_cath; CDB=$H/data/fsdb/cath40; CQ=/dev/shm/zerop_master/h_cath/fs/q1000; CR=/dev/shm/zerop_master/h_cath/runs
 nvidia-smi --query-gpu=index,name,uuid,driver_version --format=csv > $O/gpu.csv; echo "CUDA_VISIBLE_DEVICES=$CUDA_VISIBLE_DEVICES" >> $O/gpu.csv; $FG version > $O/version.txt
-gpu_free() {  # no compute process on physical GPU 6 other than our gpuserver ($SRV)
-  local u; u=$(nvidia-smi -i 6 --query-compute-apps=pid --format=csv,noheader | grep -v "^${SRV:-x}$" | wc -l); [ "$u" -eq 0 ]; }
+gpu_free() {  # GPU 6 idle: utilisation <= 2 % in 10 samples 1 s apart (a FoldFusion CPU-bound job keeps an idle GPU context
+  # on GPU 6 for hours: 0 % utilisation, 530 MiB; its presence is recorded in each JSON as other_gpu6_procs_end)
+  local i u; for i in 1 2 3 4 5 6 7 8 9 10; do u=$(nvidia-smi -i 6 --query-gpu=utilization.gpu --format=csv,noheader,nounits | tr -d ' '); [ "$u" -le 2 ] || return 1; sleep 1; done; return 0; }
 for db in scope cath; do
   if [ $db = scope ]; then T=$SDB; Q=$SDB; NT=11211; NQ=11211; else T=$CDB; Q=$CQ; NT=30744; NQ=1000; fi
   [ -s $G/${db}_pad.done ] || { rm -rf $G/${db}_pad*; $FG makepaddedseqdb $T $G/${db}_pad --threads 16 > $G/${db}_pad.log 2>&1 && echo ok > $G/${db}_pad.done || exit 1; }

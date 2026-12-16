@@ -7510,7 +7510,7 @@ a.anchor-link {
 <!-- End of mermaid configuration --></head>
 <body class="jp-Notebook" data-jp-theme-light="true" data-jp-theme-name="JupyterLab Light">
 <main>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=b9cb2502">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=cbe24c9e">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7520,7 +7520,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=72f95549">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=1d36aaa1">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7546,18 +7546,18 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=338170de">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=40ce72ee">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="Abstract-(draft,-2026-12-16;-numbers-are-computed-in-the-cells-below)">Abstract (draft, 2026-12-16; numbers are computed in the cells below)<a class="anchor-link" href="#Abstract-(draft,-2026-12-16;-numbers-are-computed-in-the-cells-below)">¶</a></h2><p>Structure search at AlphaFold-database scale is limited by what the prefilter loses, by the bytes stored per residue and by the cost of each alignment. We add a small fitted prefilter vector (0p's vector plus a 256-D 3Di k-mer vector, whitened, with a hubness correction), a rescoring gate and fast TM-scoring to the zero-parameter method 0p, and store coordinates with a closed-loop codec. On SCOPe40 test folds the default mode runs at 4.1 ms per query on one A40 and improves on 0p's default by +0.04 / +0.06 / +0.05 ROC5 (family / superfamily / fold; 95 % CIs exclude 0); a label-free variant reaches 0.922 / 0.687 / 0.247 on all queries. On held-out CATH S40 the sensitive mode equals 0p's exhaustive search on homology and exceeds it on topology at 1/20 of its time. The database takes 1.8 bytes per residue. At 0.5 to 7.5 million entries, measured against a structure truth that no method's list feeds, the tool is the most accurate up to ~100 ms per query. Combined with Foldseek's own prefilter candidates (half of the candidate list; our vectors alone do not suffice) and 3D-rescoring of the top 5,000, it is better than Foldseek's exhaustive search at the top of the list and equal at depth 1,000 (0.5 M, 300 held-out queries: precision@100 +0.033, fold-cluster 95 % CI +0.021 to +0.045; @1000 -0.002, CI -0.012 to +0.008; also ahead on an independent TM-align truth) at 1/7 of its time. <em>Draft: final 0.5 M times on GPU 6; at 5 / 7.5 M (1/27 to 1/34 of Foldseek's time) the accuracy comparison is provisional until Foldseek exhaustive is rerun with -e inf; the truth is 0p TM-score &gt;= 0.5 from exhaustive 0p runs.</em></p>
+<h2 id="Abstract-(draft,-2026-12-16;-numbers-are-computed-in-the-cells-below)">Abstract (draft, 2026-12-16; numbers are computed in the cells below)<a class="anchor-link" href="#Abstract-(draft,-2026-12-16;-numbers-are-computed-in-the-cells-below)">¶</a></h2><p>Structure search at AlphaFold-database scale is limited by what the prefilter loses, by the bytes stored per residue and by the cost of each alignment. We add a small fitted prefilter vector (0p's vector plus a 256-D 3Di k-mer vector, whitened, with a hubness correction), a rescoring gate and fast TM-scoring to the zero-parameter method 0p, and store coordinates with a closed-loop codec. On SCOPe40 test folds the default mode runs at 4.1 ms per query on one A40 and improves on 0p's default by +0.04 / +0.06 / +0.05 ROC5 (family / superfamily / fold; 95 % CIs exclude 0); a label-free variant reaches 0.922 / 0.687 / 0.247 on all queries. On held-out CATH S40 the sensitive mode equals 0p's exhaustive search on homology and exceeds it on topology at 1/20 of its time. Against the official Foldseek-GPU, the main Foldseek competitor, the default mode is more accurate on SCOPe40 test folds (+0.040 / +0.108 / +0.100 ROC5) and CATH S40 (+0.094 homology, +0.061 topology) at similar or lower time per query (4-5 vs 7 ms), and stays ahead of Foldseek-GPU's most sensitive setting (all targets, -e inf) at 1/14 to 1/28 of its time. The database takes 1.8 bytes per residue. At 0.5 to 7.5 million entries, measured against a structure truth that no method's list feeds, the tool is the most accurate up to ~100 ms per query. Combined with Foldseek's own prefilter candidates (half of the candidate list; our vectors alone do not suffice) and 3D-rescoring of the top 5,000, it is better than Foldseek's exhaustive search at the top of the list and equal at depth 1,000 (0.5 M, 300 held-out queries: precision@100 +0.033, fold-cluster 95 % CI +0.021 to +0.045; @1000 -0.002, CI -0.012 to +0.008; also ahead on an independent TM-align truth) at 1/7 of its time. <em>Draft: final 0.5 M times on GPU 6; at 5 / 7.5 M (1/27 to 1/34 of Foldseek's time) the accuracy comparison is provisional until Foldseek exhaustive is rerun with -e inf; the truth is 0p TM-score &gt;= 0.5 from exhaustive 0p runs.</em></p>
 </div>
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=aecbb326">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=af87ba10">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7571,7 +7571,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=084a65ed">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=ec65b18d">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7581,7 +7581,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=bc902c88">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=37bff775">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7783,7 +7783,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=6c3ba422">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c168f013">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7816,7 +7816,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=6232bb38">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=a2249115">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7826,7 +7826,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=93793194">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=f95f0593">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7868,7 +7868,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=a096730b">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=67528f76">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7878,7 +7878,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=f9ebc3f6">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=a9931195">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8248,7 +8248,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=ad62c62a">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=a292b924">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8258,7 +8258,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=ad289dfd">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=2be0931f">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8274,7 +8274,17 @@ a.anchor-link {
     <span class="n">pv</span> <span class="o">=</span> <span class="n">pv</span><span class="o">.</span><span class="n">dropna</span><span class="p">(</span><span class="n">subset</span><span class="o">=</span><span class="p">[</span><span class="s1">'ms_per_query'</span><span class="p">,</span><span class="s1">'ROC5_superfamily'</span><span class="p">])</span>
     <span class="k">if</span> <span class="n">meth</span> <span class="o">==</span> <span class="s1">'0p'</span><span class="p">:</span> <span class="n">pv</span> <span class="o">=</span> <span class="n">pv</span><span class="p">[[(</span><span class="s1">'r3d1'</span> <span class="ow">in</span> <span class="n">i</span><span class="p">)</span> <span class="ow">and</span> <span class="p">(</span><span class="s1">'cpu'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">pv</span><span class="o">.</span><span class="n">index</span><span class="p">]]</span>
     <span class="n">ax</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span><span class="n">pv</span><span class="o">.</span><span class="n">ms_per_query</span><span class="p">,</span> <span class="n">pv</span><span class="o">.</span><span class="n">ROC5_superfamily</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">style</span><span class="o">.</span><span class="n">color</span><span class="p">(</span><span class="n">meth</span><span class="p">),</span> <span class="n">marker</span><span class="o">=</span><span class="n">style</span><span class="o">.</span><span class="n">marker</span><span class="p">(</span><span class="n">meth</span><span class="p">),</span> <span class="n">label</span><span class="o">=</span><span class="n">style</span><span class="o">.</span><span class="n">label</span><span class="p">(</span><span class="n">meth</span><span class="p">),</span> <span class="n">s</span><span class="o">=</span><span class="mi">14</span><span class="p">)</span>
-<span class="n">ax</span><span class="o">.</span><span class="n">set_xscale</span><span class="p">(</span><span class="s1">'log'</span><span class="p">);</span> <span class="kn">from</span> <span class="nn">matplotlib.ticker</span> <span class="kn">import</span> <span class="n">ScalarFormatter</span><span class="p">,</span> <span class="n">NullFormatter</span><span class="p">;</span> <span class="n">ax</span><span class="o">.</span><span class="n">xaxis</span><span class="o">.</span><span class="n">set_major_formatter</span><span class="p">(</span><span class="n">ScalarFormatter</span><span class="p">());</span> <span class="n">ax</span><span class="o">.</span><span class="n">xaxis</span><span class="o">.</span><span class="n">set_minor_formatter</span><span class="p">(</span><span class="n">NullFormatter</span><span class="p">());</span> <span class="n">ax</span><span class="o">.</span><span class="n">set_xticks</span><span class="p">([</span><span class="mi">3</span><span class="p">,</span><span class="mi">5</span><span class="p">,</span><span class="mi">10</span><span class="p">,</span><span class="mi">20</span><span class="p">,</span><span class="mi">50</span><span class="p">]);</span> <span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s1">'ms per query (A40)'</span><span class="p">);</span> <span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s1">'ROC5 superfamily'</span><span class="p">);</span> <span class="n">ax</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">frameon</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="n">h2</span> <span class="o">=</span> <span class="n">rd</span><span class="p">(</span><span class="s1">'tab2_head_to_head.csv'</span><span class="p">);</span> <span class="n">g2</span> <span class="o">=</span> <span class="n">h2</span><span class="p">[(</span><span class="n">h2</span><span class="o">.</span><span class="n">method</span><span class="o">==</span><span class="s1">'Foldseek-GPU'</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">h2</span><span class="o">.</span><span class="n">benchmark</span><span class="o">==</span><span class="s1">'SCOPe40 all (11,211 q)'</span><span class="p">)]</span>
+    <span class="k">for</span> <span class="n">st</span> <span class="ow">in</span> <span class="n">g2</span><span class="o">.</span><span class="n">setting</span><span class="o">.</span><span class="n">unique</span><span class="p">():</span>
+        <span class="n">q</span> <span class="o">=</span> <span class="n">g2</span><span class="p">[</span><span class="n">g2</span><span class="o">.</span><span class="n">setting</span><span class="o">==</span><span class="n">st</span><span class="p">];</span> <span class="n">ms</span> <span class="o">=</span> <span class="n">q</span><span class="p">[</span><span class="n">q</span><span class="o">.</span><span class="n">metric</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'ms_per_query'</span><span class="p">)]</span><span class="o">.</span><span class="n">value</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">median</span><span class="p">();</span> <span class="n">y</span> <span class="o">=</span> <span class="n">q</span><span class="p">[</span><span class="n">q</span><span class="o">.</span><span class="n">metric</span><span class="o">==</span><span class="s1">'ROC5_excl_superfamily'</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">y</span><span class="p">)</span> <span class="ow">and</span> <span class="n">ms</span> <span class="o">==</span> <span class="n">ms</span><span class="p">:</span> <span class="n">ax</span><span class="o">.</span><span class="n">scatter</span><span class="p">([</span><span class="n">ms</span><span class="p">],</span> <span class="p">[</span><span class="n">y</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">]],</span> <span class="n">color</span><span class="o">=</span><span class="s1">'#e67e22'</span><span class="p">,</span> <span class="n">marker</span><span class="o">=</span><span class="s1">'D'</span><span class="p">,</span> <span class="n">s</span><span class="o">=</span><span class="mi">18</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'Foldseek-GPU'</span> <span class="k">if</span> <span class="n">st</span> <span class="o">==</span> <span class="n">g2</span><span class="o">.</span><span class="n">setting</span><span class="o">.</span><span class="n">unique</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="n">f0</span> <span class="o">=</span> <span class="n">fs</span><span class="p">[</span><span class="n">fs</span><span class="o">.</span><span class="n">benchmark</span><span class="o">==</span><span class="s1">'SCOPe40 11,202, all queries'</span><span class="p">]</span><span class="o">.</span><span class="n">pivot_table</span><span class="p">(</span><span class="n">index</span><span class="o">=</span><span class="s1">'setting'</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="s1">'metric'</span><span class="p">,</span> <span class="n">values</span><span class="o">=</span><span class="s1">'value'</span><span class="p">,</span> <span class="n">aggfunc</span><span class="o">=</span><span class="s1">'first'</span><span class="p">)</span>
+    <span class="n">f1</span> <span class="o">=</span> <span class="n">fs</span><span class="p">[(</span><span class="n">fs</span><span class="o">.</span><span class="n">benchmark</span><span class="o">==</span><span class="s1">'SCOPe40'</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">fs</span><span class="o">.</span><span class="n">metric</span><span class="o">==</span><span class="s1">'ms_per_query'</span><span class="p">)]</span><span class="o">.</span><span class="n">set_index</span><span class="p">(</span><span class="s1">'setting'</span><span class="p">)</span><span class="o">.</span><span class="n">value</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">f0</span> <span class="o">=</span> <span class="n">f0</span><span class="p">[[(</span><span class="s1">'_aa'</span> <span class="ow">in</span> <span class="n">i</span><span class="p">)</span> <span class="ow">and</span> <span class="p">(</span><span class="s1">'rep1'</span> <span class="ow">in</span> <span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">f0</span><span class="o">.</span><span class="n">index</span><span class="p">]]</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">f1</span><span class="o">.</span><span class="n">rename</span><span class="p">(</span><span class="s1">'ms'</span><span class="p">),</span> <span class="n">how</span><span class="o">=</span><span class="s1">'inner'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">f0</span><span class="p">):</span> <span class="n">ax</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span><span class="n">f0</span><span class="o">.</span><span class="n">ms</span><span class="p">,</span> <span class="n">f0</span><span class="o">.</span><span class="n">ROC5_excl_superfamily</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'#c0392b'</span><span class="p">,</span> <span class="n">marker</span><span class="o">=</span><span class="s1">'s'</span><span class="p">,</span> <span class="n">s</span><span class="o">=</span><span class="mi">14</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'Foldseek CPU (16 thr.)'</span><span class="p">)</span>
+<span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">ex</span><span class="p">:</span> <span class="nb">print</span><span class="p">(</span><span class="s1">'Foldseek points skipped:'</span><span class="p">,</span> <span class="n">ex</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_xscale</span><span class="p">(</span><span class="s1">'log'</span><span class="p">);</span> <span class="kn">from</span> <span class="nn">matplotlib.ticker</span> <span class="kn">import</span> <span class="n">ScalarFormatter</span><span class="p">,</span> <span class="n">NullFormatter</span><span class="p">;</span> <span class="n">ax</span><span class="o">.</span><span class="n">xaxis</span><span class="o">.</span><span class="n">set_major_formatter</span><span class="p">(</span><span class="n">ScalarFormatter</span><span class="p">());</span> <span class="n">ax</span><span class="o">.</span><span class="n">xaxis</span><span class="o">.</span><span class="n">set_minor_formatter</span><span class="p">(</span><span class="n">NullFormatter</span><span class="p">());</span> <span class="n">ax</span><span class="o">.</span><span class="n">set_xticks</span><span class="p">([</span><span class="mi">3</span><span class="p">,</span><span class="mi">5</span><span class="p">,</span><span class="mi">10</span><span class="p">,</span><span class="mi">20</span><span class="p">,</span><span class="mi">50</span><span class="p">,</span><span class="mi">100</span><span class="p">,</span><span class="mi">300</span><span class="p">]);</span> <span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s1">'ms per query (A40; Foldseek: 16 CPU threads, GPU prefilter)'</span><span class="p">);</span> <span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s1">'ROC5 superfamily'</span><span class="p">);</span> <span class="n">ax</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">frameon</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 <span class="n">style</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">fig</span><span class="p">,</span> <span class="s1">'fig3_speed_accuracy'</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 <span class="n">best</span> <span class="o">=</span> <span class="n">e</span><span class="o">.</span><span class="n">pivot_table</span><span class="p">(</span><span class="n">index</span><span class="o">=</span><span class="s1">'setting'</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="s1">'metric'</span><span class="p">,</span> <span class="n">values</span><span class="o">=</span><span class="s1">'value'</span><span class="p">,</span> <span class="n">aggfunc</span><span class="o">=</span><span class="s1">'first'</span><span class="p">)</span>
 <span class="n">show</span><span class="p">(</span><span class="sa">f</span><span class="s2">"With Stage 1 = 0p vector + 0.5 x DEV-fitted 3Di vector, shortlist 500, gate 35 and fast TM: "</span>
@@ -8302,7 +8312,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=92fa5673">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=e25af5c6">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8312,7 +8322,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=38112006">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=ccb0923c">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8503,7 +8513,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=daa8a62c">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=166be16e">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8513,7 +8523,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=09a11180">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=33e59250">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8662,7 +8672,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=f16dacc7">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=ccae9d15">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8672,7 +8682,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=9fdf3edf">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=a4c86375">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8861,7 +8871,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=8242be47">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=bf07d6dc">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8871,7 +8881,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=32b0afff">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=75e362fc">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8981,7 +8991,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=bb251205">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=39d7ad32">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8991,7 +9001,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c73be79c">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=ceffb407">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9273,7 +9283,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=df9384d0">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=583056c9">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9283,7 +9293,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=36311dac">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=b60bff2c">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9509,7 +9519,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=b7083bac">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=83a43aea">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9519,7 +9529,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=1dd43914">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=ff0a5505">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9627,7 +9637,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=3e211164">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=7c0c2297">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9637,7 +9647,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=99a13688">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=dcb32d5d">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -10068,7 +10078,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=9e3b1872">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=1aa012f7">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -10078,7 +10088,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=0e4baa8c">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=2be9cc52">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -10749,7 +10759,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=411bc1af">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=84d9d580">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -10759,7 +10769,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=2b37f950">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=1d031b95">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -10877,7 +10887,904 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=dcc498e0">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=2a740c89">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<h3 id="Table-2a.-Head-to-head-with-the-official-Foldseek-GPU-(main-Foldseek-competitor)">Table 2a. Head to head with the official Foldseek-GPU (main Foldseek competitor)<a class="anchor-link" href="#Table-2a.-Head-to-head-with-the-official-Foldseek-GPU-(main-Foldseek-competitor)">¶</a></h3><p><em>Status: measured on GPU 6 (foldseek-gpu da3e122; the ungapped 3Di+AA prefilter runs on the GPU with the database GPU-resident via gpuserver, the gapped alignment stage runs on 16 CPU threads; 3 timed repeats, load recorded). SCOPe40 TEST folds: ROC5 exclusive with 10,000-replicate fold-cluster bootstrap CIs and paired differences on the same draws. Exact command lines in the setting column.</em></p>
+</div>
+</div>
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=d5640d8e">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [17]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="cm-editor cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="k">try</span><span class="p">:</span>
+    <span class="n">h2</span> <span class="o">=</span> <span class="n">rd</span><span class="p">(</span><span class="s1">'tab2_head_to_head.csv'</span><span class="p">)</span>
+<span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">ex</span><span class="p">:</span>
+    <span class="n">h2</span> <span class="o">=</span> <span class="kc">None</span><span class="p">;</span> <span class="nb">print</span><span class="p">(</span><span class="s1">'tab2_head_to_head.csv missing:'</span><span class="p">,</span> <span class="n">ex</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">h2</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">t</span> <span class="o">=</span> <span class="n">h2</span><span class="p">[</span><span class="n">h2</span><span class="o">.</span><span class="n">benchmark</span><span class="o">==</span><span class="s1">'SCOPe40 TEST (7,814 q)'</span><span class="p">];</span> <span class="n">out</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">st</span> <span class="ow">in</span> <span class="n">t</span><span class="o">.</span><span class="n">setting</span><span class="o">.</span><span class="n">unique</span><span class="p">():</span>
+        <span class="n">q</span> <span class="o">=</span> <span class="n">t</span><span class="p">[</span><span class="n">t</span><span class="o">.</span><span class="n">setting</span><span class="o">==</span><span class="n">st</span><span class="p">];</span> <span class="n">r</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'method'</span><span class="p">:</span> <span class="n">q</span><span class="o">.</span><span class="n">method</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="s1">'setting'</span><span class="p">:</span> <span class="n">st</span><span class="p">[:</span><span class="mi">90</span><span class="p">]}</span>
+        <span class="n">ms</span> <span class="o">=</span> <span class="n">q</span><span class="p">[</span><span class="n">q</span><span class="o">.</span><span class="n">metric</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'ms_per_query'</span><span class="p">)]</span><span class="o">.</span><span class="n">value</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
+        <span class="n">r</span><span class="p">[</span><span class="s1">'ms/query (median of 3)'</span><span class="p">]</span> <span class="o">=</span> <span class="n">ms</span><span class="o">.</span><span class="n">median</span><span class="p">()</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">ms</span><span class="p">)</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
+        <span class="k">for</span> <span class="n">l</span> <span class="ow">in</span> <span class="p">[</span><span class="s1">'family'</span><span class="p">,</span><span class="s1">'superfamily'</span><span class="p">,</span><span class="s1">'fold'</span><span class="p">]:</span>
+            <span class="n">x</span> <span class="o">=</span> <span class="n">q</span><span class="p">[</span><span class="n">q</span><span class="o">.</span><span class="n">metric</span><span class="o">==</span><span class="sa">f</span><span class="s1">'ROC5_excl_</span><span class="si">{</span><span class="n">l</span><span class="si">}</span><span class="s1">'</span><span class="p">]</span>
+            <span class="n">r</span><span class="p">[</span><span class="n">l</span><span class="p">]</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">float</span><span class="p">(</span><span class="n">x</span><span class="o">.</span><span class="n">value</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> [</span><span class="si">{</span><span class="nb">float</span><span class="p">(</span><span class="n">x</span><span class="o">.</span><span class="n">ci_lo</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="nb">float</span><span class="p">(</span><span class="n">x</span><span class="o">.</span><span class="n">ci_hi</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">]"</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="k">else</span> <span class="s1">''</span>
+        <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">[</span><span class="s1">'sens_at_fdr1'</span><span class="p">,</span><span class="s1">'sens_at_fdr5'</span><span class="p">]:</span>
+            <span class="n">x</span> <span class="o">=</span> <span class="n">q</span><span class="p">[</span><span class="n">q</span><span class="o">.</span><span class="n">metric</span><span class="o">==</span><span class="n">k</span><span class="p">];</span> <span class="n">r</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">x</span><span class="o">.</span><span class="n">value</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="mi">3</span><span class="p">)</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
+        <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">r</span><span class="p">)</span>
+    <span class="n">display</span><span class="p">(</span><span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">out</span><span class="p">))</span>
+    <span class="n">dd</span> <span class="o">=</span> <span class="n">t</span><span class="p">[</span><span class="n">t</span><span class="o">.</span><span class="n">metric</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'diff_vs'</span><span class="p">)][[</span><span class="s1">'setting'</span><span class="p">,</span><span class="s1">'metric'</span><span class="p">,</span><span class="s1">'value'</span><span class="p">,</span><span class="s1">'ci_lo'</span><span class="p">,</span><span class="s1">'ci_hi'</span><span class="p">]]</span><span class="o">.</span><span class="n">copy</span><span class="p">();</span> <span class="n">dd</span><span class="p">[</span><span class="s1">'setting'</span><span class="p">]</span> <span class="o">=</span> <span class="n">dd</span><span class="o">.</span><span class="n">setting</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">slice</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">40</span><span class="p">)</span>
+    <span class="n">display</span><span class="p">(</span><span class="n">dd</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">3</span><span class="p">))</span>
+    <span class="n">c</span> <span class="o">=</span> <span class="n">h2</span><span class="p">[</span><span class="n">h2</span><span class="o">.</span><span class="n">benchmark</span><span class="o">==</span><span class="s1">'CATH S40 (1,000 q)'</span><span class="p">]</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">c</span><span class="p">):</span> <span class="n">display</span><span class="p">(</span><span class="n">c</span><span class="p">[[</span><span class="s1">'setting'</span><span class="p">,</span><span class="s1">'metric'</span><span class="p">,</span><span class="s1">'value'</span><span class="p">,</span><span class="s1">'ci_lo'</span><span class="p">,</span><span class="s1">'ci_hi'</span><span class="p">]]</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">3</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell-outputWrapper">
+<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
+</div>
+<div class="jp-OutputArea jp-Cell-outputArea">
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output" data-mime-type="text/html" tabindex="0">
+<div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>method</th>
+<th>setting</th>
+<th>ms/query (median of 3)</th>
+<th>family</th>
+<th>superfamily</th>
+<th>fold</th>
+<th>sens_at_fdr1</th>
+<th>sens_at_fdr5</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>0</th>
+<td>Foldseek-GPU</td>
+<td>fsgpu_default_einf_scope: foldseek-gpu search ...</td>
+<td>10.506962</td>
+<td>0.880 [0.855, 0.905]</td>
+<td>0.574 [0.509, 0.643]</td>
+<td>0.125 [0.095, 0.161]</td>
+<td>0.216</td>
+<td>0.356</td>
+</tr>
+<tr>
+<th>1</th>
+<td>Foldseek-GPU</td>
+<td>fsgpu_default_scope: foldseek-gpu search db sc...</td>
+<td>6.566697</td>
+<td>0.879 [0.854, 0.904]</td>
+<td>0.573 [0.508, 0.642]</td>
+<td>0.125 [0.095, 0.161]</td>
+<td>0.216</td>
+<td>0.356</td>
+</tr>
+<tr>
+<th>2</th>
+<td>Foldseek-GPU</td>
+<td>fsgpu_maxall_einf_scope: foldseek-gpu search d...</td>
+<td>56.209540</td>
+<td>0.897 [0.874, 0.919]</td>
+<td>0.602 [0.534, 0.672]</td>
+<td>0.136 [0.103, 0.176]</td>
+<td>0.214</td>
+<td>0.356</td>
+</tr>
+<tr>
+<th>3</th>
+<td>ours</td>
+<td>ours tool default</td>
+<td>NaN</td>
+<td>0.920 [0.903, 0.937]</td>
+<td>0.681 [0.613, 0.749]</td>
+<td>0.225 [0.176, 0.285]</td>
+<td>0.206</td>
+<td>0.366</td>
+</tr>
+<tr>
+<th>4</th>
+<td>ours</td>
+<td>ours tool sensitive</td>
+<td>NaN</td>
+<td>0.921 [0.904, 0.938]</td>
+<td>0.686 [0.618, 0.752]</td>
+<td>0.225 [0.177, 0.283]</td>
+<td>0.208</td>
+<td>0.370</td>
+</tr>
+<tr>
+<th>5</th>
+<td>Foldseek</td>
+<td>Foldseek CPU exhaustive -e inf (3Di+AA)</td>
+<td>NaN</td>
+<td>0.897 [0.875, 0.920]</td>
+<td>0.602 [0.535, 0.673]</td>
+<td>0.136 [0.103, 0.175]</td>
+<td>0.214</td>
+<td>0.356</td>
+</tr>
+<tr>
+<th>6</th>
+<td>0p</td>
+<td>0p default K1000</td>
+<td>NaN</td>
+<td>0.883 [0.860, 0.905]</td>
+<td>0.618 [0.555, 0.683]</td>
+<td>0.180 [0.143, 0.221]</td>
+<td>0.230</td>
+<td>0.381</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output" data-mime-type="text/html" tabindex="0">
+<div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>setting</th>
+<th>metric</th>
+<th>value</th>
+<th>ci_lo</th>
+<th>ci_hi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>4</th>
+<td>fsgpu_default_einf_scope: foldseek-gpu s</td>
+<td>diff_vs[ours tool default]_family</td>
+<td>-0.040</td>
+<td>-0.052</td>
+<td>-0.028</td>
+</tr>
+<tr>
+<th>5</th>
+<td>fsgpu_default_einf_scope: foldseek-gpu s</td>
+<td>diff_vs[ours tool sensitive]_family</td>
+<td>-0.041</td>
+<td>-0.053</td>
+<td>-0.030</td>
+</tr>
+<tr>
+<th>6</th>
+<td>fsgpu_default_einf_scope: foldseek-gpu s</td>
+<td>diff_vs[Foldseek CPU exhaustive -e inf (3Di+AA...</td>
+<td>-0.017</td>
+<td>-0.022</td>
+<td>-0.013</td>
+</tr>
+<tr>
+<th>7</th>
+<td>fsgpu_default_einf_scope: foldseek-gpu s</td>
+<td>diff_vs[0p default K1000]_family</td>
+<td>-0.003</td>
+<td>-0.014</td>
+<td>0.009</td>
+</tr>
+<tr>
+<th>9</th>
+<td>fsgpu_default_einf_scope: foldseek-gpu s</td>
+<td>diff_vs[ours tool default]_superfamily</td>
+<td>-0.107</td>
+<td>-0.129</td>
+<td>-0.086</td>
+</tr>
+<tr>
+<th>10</th>
+<td>fsgpu_default_einf_scope: foldseek-gpu s</td>
+<td>diff_vs[ours tool sensitive]_superfamily</td>
+<td>-0.111</td>
+<td>-0.133</td>
+<td>-0.091</td>
+</tr>
+<tr>
+<th>11</th>
+<td>fsgpu_default_einf_scope: foldseek-gpu s</td>
+<td>diff_vs[Foldseek CPU exhaustive -e inf (3Di+AA...</td>
+<td>-0.028</td>
+<td>-0.035</td>
+<td>-0.022</td>
+</tr>
+<tr>
+<th>12</th>
+<td>fsgpu_default_einf_scope: foldseek-gpu s</td>
+<td>diff_vs[0p default K1000]_superfamily</td>
+<td>-0.044</td>
+<td>-0.061</td>
+<td>-0.026</td>
+</tr>
+<tr>
+<th>14</th>
+<td>fsgpu_default_einf_scope: foldseek-gpu s</td>
+<td>diff_vs[ours tool default]_fold</td>
+<td>-0.100</td>
+<td>-0.131</td>
+<td>-0.076</td>
+</tr>
+<tr>
+<th>15</th>
+<td>fsgpu_default_einf_scope: foldseek-gpu s</td>
+<td>diff_vs[ours tool sensitive]_fold</td>
+<td>-0.100</td>
+<td>-0.129</td>
+<td>-0.077</td>
+</tr>
+<tr>
+<th>16</th>
+<td>fsgpu_default_einf_scope: foldseek-gpu s</td>
+<td>diff_vs[Foldseek CPU exhaustive -e inf (3Di+AA...</td>
+<td>-0.011</td>
+<td>-0.018</td>
+<td>-0.006</td>
+</tr>
+<tr>
+<th>17</th>
+<td>fsgpu_default_einf_scope: foldseek-gpu s</td>
+<td>diff_vs[0p default K1000]_fold</td>
+<td>-0.055</td>
+<td>-0.073</td>
+<td>-0.035</td>
+</tr>
+<tr>
+<th>25</th>
+<td>fsgpu_default_scope: foldseek-gpu search</td>
+<td>diff_vs[ours tool default]_family</td>
+<td>-0.040</td>
+<td>-0.054</td>
+<td>-0.029</td>
+</tr>
+<tr>
+<th>26</th>
+<td>fsgpu_default_scope: foldseek-gpu search</td>
+<td>diff_vs[ours tool sensitive]_family</td>
+<td>-0.042</td>
+<td>-0.054</td>
+<td>-0.031</td>
+</tr>
+<tr>
+<th>27</th>
+<td>fsgpu_default_scope: foldseek-gpu search</td>
+<td>diff_vs[Foldseek CPU exhaustive -e inf (3Di+AA...</td>
+<td>-0.018</td>
+<td>-0.024</td>
+<td>-0.013</td>
+</tr>
+<tr>
+<th>28</th>
+<td>fsgpu_default_scope: foldseek-gpu search</td>
+<td>diff_vs[0p default K1000]_family</td>
+<td>-0.003</td>
+<td>-0.015</td>
+<td>0.009</td>
+</tr>
+<tr>
+<th>30</th>
+<td>fsgpu_default_scope: foldseek-gpu search</td>
+<td>diff_vs[ours tool default]_superfamily</td>
+<td>-0.108</td>
+<td>-0.130</td>
+<td>-0.087</td>
+</tr>
+<tr>
+<th>31</th>
+<td>fsgpu_default_scope: foldseek-gpu search</td>
+<td>diff_vs[ours tool sensitive]_superfamily</td>
+<td>-0.112</td>
+<td>-0.134</td>
+<td>-0.092</td>
+</tr>
+<tr>
+<th>32</th>
+<td>fsgpu_default_scope: foldseek-gpu search</td>
+<td>diff_vs[Foldseek CPU exhaustive -e inf (3Di+AA...</td>
+<td>-0.029</td>
+<td>-0.036</td>
+<td>-0.023</td>
+</tr>
+<tr>
+<th>33</th>
+<td>fsgpu_default_scope: foldseek-gpu search</td>
+<td>diff_vs[0p default K1000]_superfamily</td>
+<td>-0.045</td>
+<td>-0.062</td>
+<td>-0.027</td>
+</tr>
+<tr>
+<th>35</th>
+<td>fsgpu_default_scope: foldseek-gpu search</td>
+<td>diff_vs[ours tool default]_fold</td>
+<td>-0.100</td>
+<td>-0.130</td>
+<td>-0.076</td>
+</tr>
+<tr>
+<th>36</th>
+<td>fsgpu_default_scope: foldseek-gpu search</td>
+<td>diff_vs[ours tool sensitive]_fold</td>
+<td>-0.100</td>
+<td>-0.128</td>
+<td>-0.077</td>
+</tr>
+<tr>
+<th>37</th>
+<td>fsgpu_default_scope: foldseek-gpu search</td>
+<td>diff_vs[Foldseek CPU exhaustive -e inf (3Di+AA...</td>
+<td>-0.011</td>
+<td>-0.017</td>
+<td>-0.005</td>
+</tr>
+<tr>
+<th>38</th>
+<td>fsgpu_default_scope: foldseek-gpu search</td>
+<td>diff_vs[0p default K1000]_fold</td>
+<td>-0.055</td>
+<td>-0.072</td>
+<td>-0.035</td>
+</tr>
+<tr>
+<th>46</th>
+<td>fsgpu_maxall_einf_scope: foldseek-gpu se</td>
+<td>diff_vs[ours tool default]_family</td>
+<td>-0.023</td>
+<td>-0.033</td>
+<td>-0.014</td>
+</tr>
+<tr>
+<th>47</th>
+<td>fsgpu_maxall_einf_scope: foldseek-gpu se</td>
+<td>diff_vs[ours tool sensitive]_family</td>
+<td>-0.025</td>
+<td>-0.034</td>
+<td>-0.016</td>
+</tr>
+<tr>
+<th>48</th>
+<td>fsgpu_maxall_einf_scope: foldseek-gpu se</td>
+<td>diff_vs[Foldseek CPU exhaustive -e inf (3Di+AA...</td>
+<td>-0.001</td>
+<td>-0.002</td>
+<td>-0.000</td>
+</tr>
+<tr>
+<th>49</th>
+<td>fsgpu_maxall_einf_scope: foldseek-gpu se</td>
+<td>diff_vs[0p default K1000]_family</td>
+<td>0.014</td>
+<td>0.003</td>
+<td>0.026</td>
+</tr>
+<tr>
+<th>51</th>
+<td>fsgpu_maxall_einf_scope: foldseek-gpu se</td>
+<td>diff_vs[ours tool default]_superfamily</td>
+<td>-0.079</td>
+<td>-0.098</td>
+<td>-0.061</td>
+</tr>
+<tr>
+<th>52</th>
+<td>fsgpu_maxall_einf_scope: foldseek-gpu se</td>
+<td>diff_vs[ours tool sensitive]_superfamily</td>
+<td>-0.084</td>
+<td>-0.103</td>
+<td>-0.066</td>
+</tr>
+<tr>
+<th>53</th>
+<td>fsgpu_maxall_einf_scope: foldseek-gpu se</td>
+<td>diff_vs[Foldseek CPU exhaustive -e inf (3Di+AA...</td>
+<td>-0.001</td>
+<td>-0.003</td>
+<td>0.000</td>
+</tr>
+<tr>
+<th>54</th>
+<td>fsgpu_maxall_einf_scope: foldseek-gpu se</td>
+<td>diff_vs[0p default K1000]_superfamily</td>
+<td>-0.017</td>
+<td>-0.033</td>
+<td>0.001</td>
+</tr>
+<tr>
+<th>56</th>
+<td>fsgpu_maxall_einf_scope: foldseek-gpu se</td>
+<td>diff_vs[ours tool default]_fold</td>
+<td>-0.089</td>
+<td>-0.119</td>
+<td>-0.066</td>
+</tr>
+<tr>
+<th>57</th>
+<td>fsgpu_maxall_einf_scope: foldseek-gpu se</td>
+<td>diff_vs[ours tool sensitive]_fold</td>
+<td>-0.089</td>
+<td>-0.117</td>
+<td>-0.067</td>
+</tr>
+<tr>
+<th>58</th>
+<td>fsgpu_maxall_einf_scope: foldseek-gpu se</td>
+<td>diff_vs[Foldseek CPU exhaustive -e inf (3Di+AA...</td>
+<td>0.000</td>
+<td>-0.000</td>
+<td>0.000</td>
+</tr>
+<tr>
+<th>59</th>
+<td>fsgpu_maxall_einf_scope: foldseek-gpu se</td>
+<td>diff_vs[0p default K1000]_fold</td>
+<td>-0.044</td>
+<td>-0.062</td>
+<td>-0.024</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output" data-mime-type="text/html" tabindex="0">
+<div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>setting</th>
+<th>metric</th>
+<th>value</th>
+<th>ci_lo</th>
+<th>ci_hi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>174</th>
+<td>fsgpu_default_cath: foldseek-gpu search q1000 ...</td>
+<td>ms_per_query_run1</td>
+<td>7.440</td>
+<td>NaN</td>
+<td>NaN</td>
+</tr>
+<tr>
+<th>175</th>
+<td>fsgpu_default_cath: foldseek-gpu search q1000 ...</td>
+<td>ms_per_query_run2</td>
+<td>7.355</td>
+<td>NaN</td>
+<td>NaN</td>
+</tr>
+<tr>
+<th>176</th>
+<td>fsgpu_default_cath: foldseek-gpu search q1000 ...</td>
+<td>ms_per_query_run3</td>
+<td>7.609</td>
+<td>NaN</td>
+<td>NaN</td>
+</tr>
+<tr>
+<th>177</th>
+<td>fsgpu_default_cath: foldseek-gpu search q1000 ...</td>
+<td>ROC5_excl_S35</td>
+<td>0.983</td>
+<td>0.964</td>
+<td>1.000</td>
+</tr>
+<tr>
+<th>178</th>
+<td>fsgpu_default_cath: foldseek-gpu search q1000 ...</td>
+<td>ROC5_excl_Homology</td>
+<td>0.627</td>
+<td>0.578</td>
+<td>0.691</td>
+</tr>
+<tr>
+<th>179</th>
+<td>fsgpu_default_cath: foldseek-gpu search q1000 ...</td>
+<td>ROC5_excl_Topology</td>
+<td>0.092</td>
+<td>0.064</td>
+<td>0.131</td>
+</tr>
+<tr>
+<th>180</th>
+<td>fsgpu_default_cath: foldseek-gpu search q1000 ...</td>
+<td>diff_vs[0p exhaustive]_Homology</td>
+<td>-0.104</td>
+<td>-0.123</td>
+<td>-0.084</td>
+</tr>
+<tr>
+<th>181</th>
+<td>fsgpu_default_cath: foldseek-gpu search q1000 ...</td>
+<td>diff_vs[0p exhaustive]_Topology</td>
+<td>-0.057</td>
+<td>-0.085</td>
+<td>-0.039</td>
+</tr>
+<tr>
+<th>182</th>
+<td>fsgpu_default_cath: foldseek-gpu search q1000 ...</td>
+<td>sens_at_fdr_sens_at_fdr1</td>
+<td>0.097</td>
+<td>NaN</td>
+<td>NaN</td>
+</tr>
+<tr>
+<th>183</th>
+<td>fsgpu_default_cath: foldseek-gpu search q1000 ...</td>
+<td>sens_at_fdr_sens_at_fdr5</td>
+<td>0.329</td>
+<td>NaN</td>
+<td>NaN</td>
+</tr>
+<tr>
+<th>184</th>
+<td>fsgpu_default_cath: foldseek-gpu search q1000 ...</td>
+<td>sens_at_fdr_sens_at_fdr10</td>
+<td>0.388</td>
+<td>NaN</td>
+<td>NaN</td>
+</tr>
+<tr>
+<th>185</th>
+<td>fsgpu_default_einf_cath: foldseek-gpu search q...</td>
+<td>ms_per_query_run1</td>
+<td>11.201</td>
+<td>NaN</td>
+<td>NaN</td>
+</tr>
+<tr>
+<th>186</th>
+<td>fsgpu_default_einf_cath: foldseek-gpu search q...</td>
+<td>ms_per_query_run2</td>
+<td>11.065</td>
+<td>NaN</td>
+<td>NaN</td>
+</tr>
+<tr>
+<th>187</th>
+<td>fsgpu_default_einf_cath: foldseek-gpu search q...</td>
+<td>ms_per_query_run3</td>
+<td>11.170</td>
+<td>NaN</td>
+<td>NaN</td>
+</tr>
+<tr>
+<th>188</th>
+<td>fsgpu_default_einf_cath: foldseek-gpu search q...</td>
+<td>ROC5_excl_S35</td>
+<td>0.983</td>
+<td>0.964</td>
+<td>1.000</td>
+</tr>
+<tr>
+<th>189</th>
+<td>fsgpu_default_einf_cath: foldseek-gpu search q...</td>
+<td>ROC5_excl_Homology</td>
+<td>0.628</td>
+<td>0.579</td>
+<td>0.692</td>
+</tr>
+<tr>
+<th>190</th>
+<td>fsgpu_default_einf_cath: foldseek-gpu search q...</td>
+<td>ROC5_excl_Topology</td>
+<td>0.093</td>
+<td>0.065</td>
+<td>0.132</td>
+</tr>
+<tr>
+<th>191</th>
+<td>fsgpu_default_einf_cath: foldseek-gpu search q...</td>
+<td>diff_vs[0p exhaustive]_Homology</td>
+<td>-0.103</td>
+<td>-0.122</td>
+<td>-0.083</td>
+</tr>
+<tr>
+<th>192</th>
+<td>fsgpu_default_einf_cath: foldseek-gpu search q...</td>
+<td>diff_vs[0p exhaustive]_Topology</td>
+<td>-0.056</td>
+<td>-0.084</td>
+<td>-0.038</td>
+</tr>
+<tr>
+<th>193</th>
+<td>fsgpu_default_einf_cath: foldseek-gpu search q...</td>
+<td>sens_at_fdr_sens_at_fdr1</td>
+<td>0.097</td>
+<td>NaN</td>
+<td>NaN</td>
+</tr>
+<tr>
+<th>194</th>
+<td>fsgpu_default_einf_cath: foldseek-gpu search q...</td>
+<td>sens_at_fdr_sens_at_fdr5</td>
+<td>0.329</td>
+<td>NaN</td>
+<td>NaN</td>
+</tr>
+<tr>
+<th>195</th>
+<td>fsgpu_default_einf_cath: foldseek-gpu search q...</td>
+<td>sens_at_fdr_sens_at_fdr10</td>
+<td>0.388</td>
+<td>NaN</td>
+<td>NaN</td>
+</tr>
+<tr>
+<th>196</th>
+<td>fsgpu_maxall_einf_cath: foldseek-gpu search q1...</td>
+<td>ms_per_query_run1</td>
+<td>137.109</td>
+<td>NaN</td>
+<td>NaN</td>
+</tr>
+<tr>
+<th>197</th>
+<td>fsgpu_maxall_einf_cath: foldseek-gpu search q1...</td>
+<td>ms_per_query_run2</td>
+<td>141.325</td>
+<td>NaN</td>
+<td>NaN</td>
+</tr>
+<tr>
+<th>198</th>
+<td>fsgpu_maxall_einf_cath: foldseek-gpu search q1...</td>
+<td>ms_per_query_run3</td>
+<td>144.153</td>
+<td>NaN</td>
+<td>NaN</td>
+</tr>
+<tr>
+<th>199</th>
+<td>fsgpu_maxall_einf_cath: foldseek-gpu search q1...</td>
+<td>ROC5_excl_S35</td>
+<td>0.992</td>
+<td>0.969</td>
+<td>1.000</td>
+</tr>
+<tr>
+<th>200</th>
+<td>fsgpu_maxall_einf_cath: foldseek-gpu search q1...</td>
+<td>ROC5_excl_Homology</td>
+<td>0.680</td>
+<td>0.632</td>
+<td>0.743</td>
+</tr>
+<tr>
+<th>201</th>
+<td>fsgpu_maxall_einf_cath: foldseek-gpu search q1...</td>
+<td>ROC5_excl_Topology</td>
+<td>0.111</td>
+<td>0.077</td>
+<td>0.157</td>
+</tr>
+<tr>
+<th>202</th>
+<td>fsgpu_maxall_einf_cath: foldseek-gpu search q1...</td>
+<td>diff_vs[0p exhaustive]_Homology</td>
+<td>-0.051</td>
+<td>-0.065</td>
+<td>-0.037</td>
+</tr>
+<tr>
+<th>203</th>
+<td>fsgpu_maxall_einf_cath: foldseek-gpu search q1...</td>
+<td>diff_vs[0p exhaustive]_Topology</td>
+<td>-0.038</td>
+<td>-0.057</td>
+<td>-0.025</td>
+</tr>
+<tr>
+<th>204</th>
+<td>fsgpu_maxall_einf_cath: foldseek-gpu search q1...</td>
+<td>sens_at_fdr_sens_at_fdr1</td>
+<td>0.096</td>
+<td>NaN</td>
+<td>NaN</td>
+</tr>
+<tr>
+<th>205</th>
+<td>fsgpu_maxall_einf_cath: foldseek-gpu search q1...</td>
+<td>sens_at_fdr_sens_at_fdr5</td>
+<td>0.356</td>
+<td>NaN</td>
+<td>NaN</td>
+</tr>
+<tr>
+<th>206</th>
+<td>fsgpu_maxall_einf_cath: foldseek-gpu search q1...</td>
+<td>sens_at_fdr_sens_at_fdr10</td>
+<td>0.437</td>
+<td>NaN</td>
+<td>NaN</td>
+</tr>
+<tr>
+<th>207</th>
+<td>fe5_cath_k1000_wccn (K1 1000)</td>
+<td>ROC5_excl_S35</td>
+<td>0.990</td>
+<td>0.980</td>
+<td>1.000</td>
+</tr>
+<tr>
+<th>208</th>
+<td>fe5_cath_k1000_wccn (K1 1000)</td>
+<td>ROC5_excl_Homology</td>
+<td>0.721</td>
+<td>0.671</td>
+<td>0.786</td>
+</tr>
+<tr>
+<th>209</th>
+<td>fe5_cath_k1000_wccn (K1 1000)</td>
+<td>ROC5_excl_Topology</td>
+<td>0.153</td>
+<td>0.108</td>
+<td>0.214</td>
+</tr>
+<tr>
+<th>210</th>
+<td>fe5_cath_k1000_wccn (K1 1000)</td>
+<td>diff_vs[fsgpu_default_cath]_Homology</td>
+<td>0.094</td>
+<td>0.074</td>
+<td>0.116</td>
+</tr>
+<tr>
+<th>211</th>
+<td>fe5_cath_k1000_wccn (K1 1000)</td>
+<td>diff_vs[fsgpu_default_cath]_Topology</td>
+<td>0.061</td>
+<td>0.040</td>
+<td>0.092</td>
+</tr>
+<tr>
+<th>212</th>
+<td>fe5_cath_k1000_wccn (K1 1000)</td>
+<td>diff_vs[fsgpu_maxall_einf_cath]_Homology</td>
+<td>0.041</td>
+<td>0.026</td>
+<td>0.060</td>
+</tr>
+<tr>
+<th>213</th>
+<td>fe5_cath_k1000_wccn (K1 1000)</td>
+<td>diff_vs[fsgpu_maxall_einf_cath]_Topology</td>
+<td>0.041</td>
+<td>0.027</td>
+<td>0.064</td>
+</tr>
+<tr>
+<th>214</th>
+<td>fe5_cath_k2000_wccn (K1 2000)</td>
+<td>ROC5_excl_S35</td>
+<td>0.990</td>
+<td>0.980</td>
+<td>1.000</td>
+</tr>
+<tr>
+<th>215</th>
+<td>fe5_cath_k2000_wccn (K1 2000)</td>
+<td>ROC5_excl_Homology</td>
+<td>0.731</td>
+<td>0.684</td>
+<td>0.792</td>
+</tr>
+<tr>
+<th>216</th>
+<td>fe5_cath_k2000_wccn (K1 2000)</td>
+<td>ROC5_excl_Topology</td>
+<td>0.153</td>
+<td>0.109</td>
+<td>0.214</td>
+</tr>
+<tr>
+<th>217</th>
+<td>fe5_cath_k2000_wccn (K1 2000)</td>
+<td>diff_vs[fsgpu_default_cath]_Homology</td>
+<td>0.104</td>
+<td>0.083</td>
+<td>0.124</td>
+</tr>
+<tr>
+<th>218</th>
+<td>fe5_cath_k2000_wccn (K1 2000)</td>
+<td>diff_vs[fsgpu_default_cath]_Topology</td>
+<td>0.061</td>
+<td>0.041</td>
+<td>0.091</td>
+</tr>
+<tr>
+<th>219</th>
+<td>fe5_cath_k2000_wccn (K1 2000)</td>
+<td>diff_vs[fsgpu_maxall_einf_cath]_Homology</td>
+<td>0.051</td>
+<td>0.036</td>
+<td>0.068</td>
+</tr>
+<tr>
+<th>220</th>
+<td>fe5_cath_k2000_wccn (K1 2000)</td>
+<td>diff_vs[fsgpu_maxall_einf_cath]_Topology</td>
+<td>0.042</td>
+<td>0.028</td>
+<td>0.064</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=dc65cac4">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -10887,12 +11794,12 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=efed7718">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=7436c9f7">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [17]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [18]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">c</span> <span class="o">=</span> <span class="n">rd</span><span class="p">(</span><span class="s1">'tab5_codec.csv'</span><span class="p">)</span>
@@ -11509,7 +12416,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=177497bc">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=6b4c4f43">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -11523,7 +12430,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=3b214631">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=b3799d44">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>

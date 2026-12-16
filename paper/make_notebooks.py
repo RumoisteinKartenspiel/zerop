@@ -32,7 +32,10 @@ paper = [
        "coordinates with a closed-loop codec. On SCOPe40 test folds the default mode runs at 4.1 ms per query on one A40 and "
        "improves on 0p's default by +0.04 / +0.06 / +0.05 ROC5 (family / superfamily / fold; 95 % CIs exclude 0); a "
        "label-free variant reaches 0.922 / 0.687 / 0.247 on all queries. On held-out CATH S40 the sensitive mode equals 0p's "
-       "exhaustive search on homology and exceeds it on topology at 1/20 of its time. The database takes 1.8 bytes per residue. "
+       "exhaustive search on homology and exceeds it on topology at 1/20 of its time. Against the official Foldseek-GPU, the main Foldseek competitor, "
+       "the default mode is more accurate on SCOPe40 test folds (+0.040 / +0.108 / +0.100 ROC5) and CATH S40 (+0.094 homology, +0.061 topology) "
+       "at similar or lower time per query (4-5 vs 7 ms), and stays ahead of Foldseek-GPU's most sensitive setting (all targets, -e inf) at 1/14 to 1/28 of its time. "
+       "The database takes 1.8 bytes per residue. "
        "At 0.5 to 7.5 million entries, measured against a structure truth that no method's list feeds, the tool is the most "
        "accurate up to ~100 ms per query. Combined with Foldseek's own prefilter candidates (half of the candidate list; our vectors alone do not suffice) "
        "and 3D-rescoring of the top 5,000, it is better than Foldseek's exhaustive search at the top of the list and equal at depth 1,000 "
@@ -135,8 +138,9 @@ try:
         q = g2[g2.setting==st]; ms = q[q.metric.str.startswith('ms_per_query')].value.astype(float).median(); y = q[q.metric=='ROC5_excl_superfamily'].value.astype(float)
         if len(y) and ms == ms: ax.scatter([ms], [y.iloc[0]], color='#e67e22', marker='D', s=18, label='Foldseek-GPU' if st == g2.setting.unique()[0] else None)
     f0 = fs[fs.benchmark=='SCOPe40 11,202, all queries'].pivot_table(index='setting', columns='metric', values='value', aggfunc='first')
-    f0 = f0[[('_aa' in i) and ('rep1' in i) for i in f0.index]]
-    if len(f0): ax.scatter(f0.ms_per_query, f0.ROC5_excl_superfamily, color='#c0392b', marker='s', s=14, label='Foldseek CPU (16 thr.)')
+    f1 = fs[(fs.benchmark=='SCOPe40') & (fs.metric=='ms_per_query')].set_index('setting').value.astype(float)
+    f0 = f0[[('_aa' in i) and ('rep1' in i) for i in f0.index]].join(f1.rename('ms'), how='inner')
+    if len(f0): ax.scatter(f0.ms, f0.ROC5_excl_superfamily, color='#c0392b', marker='s', s=14, label='Foldseek CPU (16 thr.)')
 except Exception as ex: print('Foldseek points skipped:', ex)
 ax.set_xscale('log'); from matplotlib.ticker import ScalarFormatter, NullFormatter; ax.xaxis.set_major_formatter(ScalarFormatter()); ax.xaxis.set_minor_formatter(NullFormatter()); ax.set_xticks([3,5,10,20,50,100,300]); ax.set_xlabel('ms per query (A40; Foldseek: 16 CPU threads, GPU prefilter)'); ax.set_ylabel('ROC5 superfamily'); ax.legend(frameon=False)
 style.save(fig, 'fig3_speed_accuracy'); plt.show()
