@@ -609,3 +609,18 @@ From here on times come from `date`.
 - 04:50 shm 143->137 GB: zstd'd runs/fe5_all_*.tsv (finished p2 lists; decompress with zstd -d).
 - 05:02 fold-cluster bootstrap at 5/7.5 M: @100 significant for all unions; @1000 significant only for k-mer union (GPU-prefilter CI includes 0). Abstract softened.
 - 05:09 x1/x3 left idle on purpose: x0 runs the v10 7.5 M timing (p8_eng_scale3_75M); extra host load would perturb it, and no remaining job fits before 05:35.
+
+## 05:33 state of the depth-gap work (coordinator 05:31: GPU 6 STOP lifted; x lanes close 05:50)
+- Gap closed on accuracy: union (our vectors 10k + Foldseek prefilter 10k) -> middle stage (SW over 20k, top by SW/sqrt(min L))
+  -> 3D on the top 5k beats Foldseek exhaustive on the method-independent structure truth at 0.5 / 5 / 7.5 M
+  (P@1000 0.372 / 0.717 / 0.767 k-mer, 0.370 / 0.710 / 0.759 GPU prefilter, vs 0.360 / 0.691 / 0.746; P@100 0.948 vs 0.923 at 7.5 M).
+- Statistics (10,000-replicate fold-cluster bootstrap): significant at @100 at every size; at @1000 significant on
+  hold-out B (all unions, e.g. +0.028 [+0.013, +0.046]) and at 5 / 7.5 M for the k-mer union only; GPU-prefilter union
+  @1000 at scale +0.019 / +0.013 with CI including 0 ("equal or better"). 3D on 10k: +0.003 (5 M), not worth it.
+- Label-free (wtm) union: same picture (hold-out +0.026 [+0.011, +0.044]; 7.5 M 0.764).
+- Time (borrowed A40s, measured at each size): 116 / 239 / 267 ms per query vs Foldseek exhaustive 0.78 / 6.6 / 9.1 s.
+  Streaming of candidates from host memory costs ~37 ms at 0.5 M (forced) and more at scale; v10 threaded gather -5..-12 %,
+  v11 threaded 3D gather no gain (serial chunk pipeline is the cost).
+- Now on GPU 6 (lane zerop, in order): p8_e2e_gpu6 (all 0.5 M modes, 2 reps), p8_eng_scale_gpu6_5M, p8_eng_scale_gpu6_75M
+  (v10, eight pipelines), p8_fsgpu75M_gpu6 (Foldseek-GPU timing). These replace the borrowed-GPU times in Tables 12/2.
+  CPU: p8_zz_cpu16_quiet running (quiet-machine CPU timings).
