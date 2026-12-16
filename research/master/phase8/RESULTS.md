@@ -226,3 +226,16 @@ Engine times are 1.0-1.6x the summed stage estimates (candidate-file parsing and
 time). The union wall time is dominated by python glue (reading the prefilter TSV, name lookups over the 7.5 M-entry index,
 writing candidate files: ~50 s of 87 s); in a tool the prefilter hands candidates over in memory. The curve uses engine
 times where measured; at 5 M / 7.5 M it adds the measured scan / prefilter at that N to the N-independent engine time.
+
+## Foldseek timing repeats (measured 01:54-02:21, 16 threads, shared machine, load 73-97; `jobs/p8_fs_reps*.sh`)
+ms/query, repeat 1 / repeat 2 (first runs used in the curve in brackets):
+
+| | 0.5 M | 5 M | 7.5 M |
+|---|---|---|---|
+| Foldseek default | 44 / 45 (37) | 255 / 262 (268) | 422 / 379 (364) |
+| Foldseek -s 9.5 --max-seqs 10000 -e 10 | 95 / 96 (81) | 378 / 358 (346) | 508 / 456 (439) |
+| k-mer prefilter only (max-seqs 20000) | 32 / 31 (38) | 266 / 247 (295) | 386 / 401 |
+| Foldseek-GPU default / ms10k (borrowed A40 GPU 3) | (23 / 82) | (74 / 168) | 98-99 / 208-218 |
+
+Spread between repeats 2-11 %; between first runs and repeats up to 18 % at 0.5 M (load). The curve keeps the first runs;
+ratios quoted in STORY carry this ~15 % uncertainty.

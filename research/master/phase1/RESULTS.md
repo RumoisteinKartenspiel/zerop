@@ -438,3 +438,20 @@ exhaustive at every depth on the 0.5 M structure truth (P@1000 0.361-0.372 vs 0.
 At 5 M the union pipeline with 3D on the top 3-5k exceeds Foldseek exhaustive at every depth on structure truth
 (P@1000 0.717 vs 0.691, P@100 0.935 vs 0.910) and keeps 1.4x its SCOPe recall. GPU-prefilter version with wide 3D and the
 7.5 M versions are running. The label-free metric in the same union (wtm 10k + k-mer 10k): 0.648, same as WCCN (0.650).
+
+### Wide 3D at 7.5 M (measured 02:08, `jobs/p1r3_wide75M.sh`; truth 76,900 neighbours per query)
+| Pipeline | P@100 | P@300 | P@1000 | SCOPe sf R@1000 |
+|---|---|---|---|---|
+| WCCN middle 10k, 3D on 1k / 3k / 5k | 0.916 / 0.917 / 0.917 | 0.829 / 0.833 / 0.833 | 0.594 / 0.645 / 0.648 | 0.418 / 0.410 / 0.411 |
+| WCCN 10k + k-mer 10k, 3D on 1k / 3k / 5k | 0.945 / 0.947 / **0.948** | 0.892 / 0.897 / **0.898** | 0.706 / 0.761 / **0.767** | 0.356 / 0.331 / 0.331 |
+| WCCN 10k + GPU prefilter 10k, 3D on 1k | 0.943 | | 0.701 | 0.356 |
+| Foldseek exhaustive | 0.923 | 0.866 | 0.746 | 0.214 |
+| Foldseek max-seqs 100k | 0.914 | 0.855 | 0.723 | 0.201 |
+| Foldseek-GPU default / max-seqs 10k (new, x3 = GPU 3) | 0.861 / 0.898 | | 0.524 / 0.662 | 0.135 / 0.183 |
+
+**The depth gap is closed at all three sizes** for the union pipeline with 3D on the top 5k (0.5 M 0.372 vs 0.360, 5 M
+0.717 vs 0.691, 7.5 M 0.767 vs 0.746 structure P@1000), with higher P@100 / P@300 and 1.5x the SCOPe recall of Foldseek
+exhaustive. Our vectors alone (WCCN middle, 3D on 5k) stay below Foldseek exhaustive deep in the list (0.648 vs 0.746 at
+7.5 M) but above Foldseek default, max-seqs 10k and Foldseek-GPU at < 50 ms. Caveat: the 3D budget and the union budget
+were chosen on these 300 TEST queries; the disjoint hold-out set B (`jobs/p1_holdB.sh`) checks the 0.5 M result.
+SCOPe sf recall drops as more AFDB structural neighbours enter the final 1000 (they count as misses on labels).

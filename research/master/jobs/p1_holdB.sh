@@ -15,6 +15,7 @@ V=dump50kB.sum0.5-wccn0.1+csls@500000
 $P holdB_prep.py $V $MD > $H/prep.log 2>&1 || exit 1; QDB=$MD/qB
 # Foldseek query DB of B (every component subset explicitly: createsubdb links headers otherwise)
 for e in "" _ss _ca _h; do [ -s $MD/fq$e.dbtype ] || $FS createsubdb $MD/queries.keys $QF$e $MD/fq$e --subdb-mode 1 >> $H/prep.log 2>&1 || exit 1; done
+if [ -L $MD/fq_h.index ]; then rm -f $MD/fq_h $MD/fq_h.index $MD/fq_h.dbtype; $FS createsubdb $MD/queries.keys ${QF}_h $MD/fq_h --subdb-mode 1 >> $H/prep.log 2>&1 || exit 1; fi
 [ $(wc -l < $MD/fq.index) = 300 ] && [ $(wc -l < $MD/fq_h.index) = 300 ] || { echo "bad query DB"; exit 1; }
 # 1. structure truth: exhaustive dense 0p over the 0.5 M AFDB set (TM >= 0.4 rows kept)
 if [ ! -s $H/dense_B.tm04.tsv ]; then
