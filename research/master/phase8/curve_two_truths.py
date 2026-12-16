@@ -12,10 +12,14 @@ def fswall(t):
     if t.startswith("fsgpu_") and t.endswith("_all"):
         fs = glob.glob(f"{W}/phase8/fs_gpu_xlane/{t}_r*.time.json")
         return float(np.median([json.load(open(f))["wall_s"] for f in fs])) * 1000 / 300 if fs else None
+    # Foldseek CPU: fastest of the first run and the timing repeats (phase8/fs_reps; shared machine -> favour the competitor)
+    v = []
     for d in ("fs_scale", "fs_gpu"):
         f = f"{W}/phase8/{d}/{t}.time.json"
-        if os.path.exists(f): return json.load(open(f))["wall_s"] * 1000 / 300
-    return None
+        if os.path.exists(f): v.append(json.load(open(f))["wall_s"]); break
+    rt = t.replace("fs_s9.5ms10k_", "fs_ms10k_")
+    v += [json.load(open(f))["wall_s"] for f in glob.glob(f"{W}/phase8/fs_reps/{rt}_r*.time.json")]
+    return min(v) * 1000 / 300 if v else None
 scan = {"05": 0.02, "5": 0.18}           # Stage-1 scan (phase 3, measured on GPU 6; 5 M: 0.17-0.19)
 K1000, K500, K2000 = 8.3, 4.2, 11.0      # final SW + 3D per query: 1000 measured at 5 M on GPU 6; 500 / 2000 estimated (linear)
 MID10, MID20 = 26.2, 49.1                # SW over 10k (GPU 6, measured at 5 M) / 20k candidates (borrowed GPU 1, measured at 0.5 M)
@@ -24,6 +28,8 @@ KMER = {"05": json.load(open(W + "/phase1/kmer20k_500000.time.json"))["prefilter
         "5": json.load(open(W + "/phase1/kmer20k_5000000.time.json"))["prefilter_wall_s"] * 1000 / 300}
 SZ = {"05": ("500000", "0.5 M"), "5": ("5000000", "5 M"), "75": ("all", "7.5 M")}
 scan["75"] = 0.25                        # 7.5 M scan: interpolated between 5 M (0.18) and 55 M (1.4-1.7) measurements (estimate)
+_f = W + "/phase3/s1_scan_timing_75M.json"   # measured at 7.5 M (p3_scan75M, borrowed A40): replaces the interpolation
+if os.path.exists(_f) and "fp16_768_N7503768_B512_thresh" in json.load(open(_f)): scan["75"] = json.load(open(_f))["fp16_768_N7503768_B512_thresh"]["ms_per_query"]
 for s_ in ("75",):
     f = W + "/phase1/kmer20k_all.time.json"
     KMER[s_] = json.load(open(f))["prefilter_wall_s"] * 1000 / 300 if os.path.exists(f) else None
@@ -80,6 +86,24 @@ for s_ in ("5", "75"):   # engine stages after Stage 1 do not depend on N (they 
         if eng_ms(e): MEAS[(lab, s_)] = eng_ms(e) + scan[s_] - scan["05"]
     if eng_ms("union_gp20k_w5k") and GPREF.get(s_): MEAS[("ours + GPU prefilter union + middle 20k, 3D on 5k", s_)] = eng_ms("union_gp20k_w5k") + GPREF[s_] + scan[s_] - scan["05"]
     if eng_ms("union_gp20k_w3k") and GPREF.get(s_): MEAS[("ours + GPU prefilter union + middle 20k, 3D on 3k", s_)] = eng_ms("union_gp20k_w3k") + GPREF[s_] + scan[s_] - scan["05"]
+for s_, sz in (("05", "500000"), ("5", "5000000"), ("75", "all")):   # k-mer prefilter: fastest of first run and repeats
+    rep = [json.load(open(f))["wall_s"] * 1000 / 300 for f in glob.glob(f"{W}/phase8/fs_reps/kmer20k_{sz}_r*.time.json")]
+    if rep: KMER[s_] = min([KMER[s_]] + rep) if KMER.get(s_) else min(rep)
+def eng_scale_ms(name, sz):   # engine at 5 M / 7.5 M (p8_eng_scale*: candidates streamed from host, v8 int16 kernel), excl. DB open
+    v = []
+    for r in (1, 2):
+        fs = [f"{W}/phase8/eng_scale/{name}_{sz}_v8_r{r}_{p}.timing.json" for p in ("scope", "afdb")]
+        if all(os.path.exists(f) for f in fs): v.append(sum(json.load(open(f))["internal_total_s"] - json.load(open(f))["db_load_s"] for f in fs) * 1000 / 300)
+    return float(np.mean(v)) if v else None
+SRC = {}
+for s_, sz in (("5", "5000000"), ("75", "all")):
+    for lab, e, pre in (("ours default (WCCN K1000)", "default", None), ("ours + middle 10k", "middle10k", None), ("ours + middle 10k, 3D on 3k", "middle10k_w3k", None),
+                        ("ours + GPU prefilter union + middle 20k, 3D on 3k", "union_gp20k_w3k", "gp"), ("ours + GPU prefilter union + middle 20k, 3D on 5k", "union_gp20k_w5k", "gp")):
+        m = eng_scale_ms(e, sz)
+        if m is None:   # not measured at this size: 0.5 M engine time is a lower bound (resident DB), mark as estimate
+            if (lab, s_) in MEAS and MEAS[(lab, s_)] is not None: SRC[(lab, s_)] = "estimate: engine time of 0.5 M (resident DB; lower bound) + scan / prefilter measured at N"
+            continue
+        MEAS[(lab, s_)] = m + scan[s_] + (GPREF.get(s_, 0) if pre else 0); SRC[(lab, s_)] = "engine measured at N (streamed candidates) + scan / prefilter measured at N"
 tab = []
 for lab, fam, kf, tf in rows:
     for s_, (T, st) in TT.items():
@@ -87,7 +111,7 @@ for lab, fam, kf, tf in rows:
         if k is None or k not in T: continue
         v = T[k]; t = tf(s_); tm = MEAS.get((lab, s_))
         if tm: t = tm
-        tab.append({"pipeline": lab, "family": fam, "size": SZ[s_][1], "ms_per_query": round(t, 1) if t else None, "time_source": ("measured end-to-end in the engine (excl. DB open)" if s_ == "05" else "engine measured at 0.5 M (N-independent) + scan / prefilter measured at N") if tm else ("measured (Foldseek wall / 300)" if fam in ("fs", "fsg") else "sum of measured stages"),
+        tab.append({"pipeline": lab, "family": fam, "size": SZ[s_][1], "ms_per_query": round(t, 1) if t else None, "time_source": ("measured end-to-end in the engine (excl. DB open)" if s_ == "05" else SRC.get((lab, s_), "estimate: engine time of 0.5 M (resident DB; lower bound) + scan / prefilter measured at N")) if tm else ("measured (Foldseek wall / 300)" if fam in ("fs", "fsg") else "sum of measured stages"),
                     "struct_P@100": round(v[st + "_precision@100"], 3), "struct_P@1000": round(v[st + "_precision@1000"], 3),
                     "struct_R@1000": round(v[st + "@1000"], 4), "scope_sf_R@1000": round(v["scope_sf_labels@1000"], 3), "list_len": round(v["mean_list_len"])})
 os.makedirs(out, exist_ok=True)
