@@ -1,3 +1,16 @@
+## 05:20 state (borrowed lanes end 06:00; GPU 6 lane still STOPped)
+Done since 03:40: tool modes measured at 5 / 7.5 M (sensitive 0.505 P@1000 at 38 ms engine at 7.5 M vs Foldseek-GPU default
+0.524 at 98 ms); hold-out B for every engine mode, k-mer union and 3D 10k; protocol-C4 statistics (10,000-replicate fold-
+cluster bootstrap) on hold-out B and at 5 / 7.5 M: union beats Foldseek exhaustive significantly at @100 everywhere and at
+@1000 on hold-out B (all unions) and at scale for the k-mer union only (GPU-prefilter @1000 CI includes 0 at 5 / 7.5 M);
+abstract/STORY say so. Engine v10 (threaded stage-2 gather, -5..-12 % at 5 M) and v11 (threaded 3D gather, no gain:
+negative result). Four-GPU timing spread <= 10 %.
+Open protocol items: final timings on quiet GPU 6 / 7 (all timings so far on borrowed A40s 0-3; same-day Foldseek CPU
+timings on this host); Table 2 head-to-head on CATH at scale; AFDB Clusters 2.0M scale set (we use an AFDB50 sample).
+Most valuable next step: overlap gather/upload with kernels across candidate chunks (double buffering) and reuse the
+stage-2 pack for 3D (streaming costs ~37 ms/query at 0.5 M forced, ~100 ms at 7.5 M); then the in-tool prefilter hand-off.
+When GPU 6 STOP is lifted: rerun p8_e2e_engine + p8_eng_scale3(_75) + Foldseek reps on GPU 6 for the final tables.
+
 ## 03:40 state
 Done tonight: depth gap closed (union + 3D on top 5k beats Foldseek exhaustive at 0.5 / 5 / 7.5 M; confirmed on hold-out
 query set B with CI excluding 0, and label-free); engine v7 (--rescore-topn, middle stage in the engine) and v8

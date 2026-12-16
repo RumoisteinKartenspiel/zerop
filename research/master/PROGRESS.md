@@ -604,3 +604,8 @@ From here on times come from `date`.
 - 02:59 HOLD-OUT B (300 new TEST queries): union+3D5k − Foldseek exh = +0.028 [0.017, 0.040] P@1000, +0.048 P@100. Gate met.
 - 03:17 7.5 M scan measured: 0.276 ms/q (B512 thresh; estimate was 0.25). p3_scan75M then failed on the irrelevant argpartition upper-bound config (bad_alloc).
 - 03:35 hold-out B label-free union+3D5k − Foldseek exh = +0.026 [0.015, 0.038] @1000. Label-free at 5 M 0.714 > 0.691.
+- 03:57 plan debug: at 5 M the candidate DB needs ~57 GB packed > 47 GB VRAM: streaming intrinsic. Cancelled the 5 M part of p8_plan_debug (killed while waiting).
+- 04:28 label-free union+3D5k at 7.5 M: P@1000 0.764 > Foldseek exh 0.746.
+- 04:50 shm 143->137 GB: zstd'd runs/fe5_all_*.tsv (finished p2 lists; decompress with zstd -d).
+- 05:02 fold-cluster bootstrap at 5/7.5 M: @100 significant for all unions; @1000 significant only for k-mer union (GPU-prefilter CI includes 0). Abstract softened.
+- 05:09 x1/x3 left idle on purpose: x0 runs the v10 7.5 M timing (p8_eng_scale3_75M); extra host load would perturb it, and no remaining job fits before 05:35.
