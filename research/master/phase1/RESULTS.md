@@ -521,3 +521,8 @@ sensitive K2000 0.675 / 0.426 / 0.179 (0.773); middle 10k 0.730 / 0.504 / 0.241 
 (0.804); GPU-prefilter union 20k, 3D on 5k **0.798 / 0.598 / 0.360** (0.765). The in-engine middle stage reproduces the
 python middle2 lists (union 0.360 vs 0.359). Foldseek default / exhaustive on B: 0.674 / 0.445 / 0.198 (0.323) and
 0.750 / 0.553 / 0.332 (0.629).
+
+### Hold-out B, CPU k-mer union (measured 04:33-04:37, `jobs/p1_holdB_km.sh`)
+WCCN 10k + Foldseek k-mer prefilter 10k, 3D on 3k / 5k: P@100 0.798 / 0.799, P@300 0.598 / 0.601, P@1000 0.354 / **0.363**
+(SCOPe sf 0.766). Minus Foldseek exhaustive (3D 3k): +0.049 [+0.035, +0.065] @100, +0.045 [+0.033, +0.059] @300, +0.022
+[+0.012, +0.033] @1000. Both prefilters (GPU ungapped, CPU k-mer) give the same result on held-out queries.
