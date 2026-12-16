@@ -131,3 +131,7 @@ for sc, pf in (("0.5 M (set A)", "paired_05A.json"), ("0.5 M (hold-out B)", "pai
 f = R + "/e3/pooled_tm.json"
 L.append("\n## Independent TM-align truth (pooled): " + ("see TABLES.md" if os.path.exists(f) else "pending (e3_pooled_tm_final)"))
 o = R + "/SUMMARY.md"; open(o + ".tmp", "w").write("\n".join(L) + "\n"); os.replace(o + ".tmp", o); print("wrote", o)
+
+try:
+    import subprocess, sys as _s; subprocess.run([_s.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "s_summary.py")], check=False)
+except Exception: pass

@@ -179,6 +179,55 @@ def two_level(sel, coarse, fine, frac):
     return out, bpe + 4, M
 
 
+_BC = {}
+def build_cached(m, sel):
+    k = (m, len(sel), int(sel[:1].sum()) if len(sel) else -1)
+    if k not in _BC: _BC.clear(); _BC[k] = build(m, sel)
+    return _BC[k]
+
+
+def ivf_search(sel, nlist, nprobe, fine, size):
+    """S2 (owner 2026-12-16, scalability): inverted-file search. k-means (cosine, nlist lists, trained on <= 262,144 rows)
+    over the fine vectors of the whole database; a query scores the centroids, scans only the members of its nprobe best
+    lists (exact fine score - CSLS bias), and keeps the top KMAX. Returns top, bytes/entry, mean fraction of N scanned,
+    ms/query of the GPU search (python loop; a lower bound for an engine kernel is the scanned fraction x flat scan)."""
+    Q, X, bpe = build_cached(fine, sel); Qg = cp.asarray(Q.astype(np.float16)); Xg = cp.asarray(X); N = Xg.shape[0]
+    rs = np.random.default_rng(11); tr = cp.asarray(np.sort(rs.choice(N, min(N, 262144), replace=False)))
+    T = Xg[tr].astype(cp.float32); C = T[cp.asarray(rs.choice(T.shape[0], nlist, replace=False))].copy()
+    for it in range(15):
+        a_ = cp.empty(T.shape[0], cp.int64)
+        for c0 in range(0, T.shape[0], 65536): a_[c0:c0 + 65536] = cp.argmax(T[c0:c0 + 65536] @ C.T, axis=1)
+        Cn = cp.zeros_like(C); cp.add.at(Cn, a_, T); cnt = cp.bincount(a_, minlength=nlist)
+        emp = cnt == 0; Cn[emp] = C[emp]; C = Cn / cp.maximum(cp.linalg.norm(Cn, axis=1, keepdims=True), 1e-9)
+    Ch = C.astype(cp.float16); asg = cp.empty(N, cp.int64)
+    for c0 in range(0, N, 500000): asg[c0:c0 + 500000] = cp.argmax(Xg[c0:c0 + 500000] @ Ch.T, axis=1)
+    order = cp.argsort(asg); off = cp.concatenate([cp.zeros(1, cp.int64), cp.cumsum(cp.bincount(asg, minlength=nlist))])
+    offh = cp.asnumpy(off); orderh = order
+    bf = csls_bias(Xg) if "+csls" in fine else cp.zeros(N, cp.float32)
+    out = np.zeros((len(qidx), KMAX), np.int64); scanned = 0; cp.cuda.Device().synchronize(); t0_ = time.time()
+    CS = cp.asnumpy(cp.argsort(-(Qg @ Ch.T).astype(cp.float32), axis=1)[:, :nprobe])
+    for qi in range(len(qidx)):
+        ids = cp.concatenate([orderh[offh[l]:offh[l + 1]] for l in CS[qi]]); scanned += int(ids.shape[0])
+        sc = (Xg[ids] @ Qg[qi]).astype(cp.float32) - bf[ids]; k = min(KMAX, int(ids.shape[0]))
+        o = cp.argsort(-sc)[:k]; row = cp.asnumpy(ids[o]); out[qi, :k] = row
+        if k < KMAX: out[qi, k:] = -1   # padding; dumped as middle2's PAD
+    cp.cuda.Device().synchronize(); ms = 1000 * (time.time() - t0_) / len(qidx)
+    extra = {"nlist": nlist, "nprobe": nprobe, "scanned_frac": scanned / len(qidx) / N, "ms_per_query_python": ms,
+             "list_size_max": int((off[1:] - off[:-1]).max()), "list_size_mean": float(N / nlist)}
+    if os.environ.get("S2_DELTA") == "1":   # representative + member-delta layout, real compressed bytes (zstd -3)
+        import zstandard as zs
+        itq = V.ITQ(512).fit(np.asarray(Xg[tr[:65536]].astype(cp.float32).get()))
+        def code(Z): return np.packbits(itq.project(np.asarray(Z, np.float32)) > 0, axis=1)
+        cc = code(cp.asnumpy(C)); raw = 0; dz = 0; rz = 0; cz = zs.ZstdCompressor(level=3)
+        for c0 in range(0, N, 1000000):
+            ii = cp.asnumpy(order[c0:c0 + 1000000]); m_ = code(cp.asnumpy(Xg[cp.asarray(ii)].astype(cp.float32))); d_ = m_ ^ cc[cp.asnumpy(asg[cp.asarray(ii)])]
+            raw += m_.nbytes; rz += len(cz.compress(m_.tobytes())); dz += len(cz.compress(d_.tobytes()))
+        extra.update({"codes_raw_bytes_per_entry": raw / N, "codes_zstd_bytes_per_entry": rz / N, "delta_zstd_bytes_per_entry": dz / N,
+                      "centroid_code_bytes_per_entry": cc.nbytes / N})
+    del Qg, Xg, bf; cp.get_default_memory_pool().free_all_blocks()
+    return out, bpe + 4 + 8.0 / 8, extra
+
+
 def recall(top, chunk=1024):
     """vectorised: recall of exclusive positives within the first B rows of top (ids < NS are SCOPe entries)"""
     famc = np.unique(fam, return_inverse=True)[1]; sfc = np.unique(sf, return_inverse=True)[1]; foc = np.unique(fold, return_inverse=True)[1]
@@ -216,6 +265,18 @@ for size in a.sizes.split(","):
         tag = f"{m}@{size}"
         if tag in results["runs"]: continue
         t = time.time()
+        if m.startswith("ivf"):   # ivf<NLIST>p<NPROBE>:<FINE>, e.g. ivf16384p64:sum0.5+csls (S2)
+            spec, fine = m[3:].split(":", 1); nl, npb = spec.split("p")
+            top, bpe, ex = ivf_search(sel, int(nl), int(npb), fine, size); r = recall(top)
+            if a.dump_top:
+                qs = dump_qs(); rows = top[qs]; glob_ids = np.where(rows < NS, -1 - rows, sel[np.maximum(rows - NS, 0)])
+                glob_ids[rows < 0] = -(1 << 40)
+                np.savez(a.dump_top + f".{m}@{size}.npz", qsel=qidx[qs], top=glob_ids)
+            results["runs"][tag] = {"method": m, "size": size, "n_db": int(NS + len(sel)), "bytes_per_entry": bpe, "recall": r,
+                                    "secs": round(time.time() - t, 1), **ex}
+            print(tag, "N", NS + len(sel), ex, {lv: ["%.3f" % x for x in v] for lv, v in r.items()}, flush=True)
+            json.dump(results, open(a.out + ".tmp", "w"), indent=1); os.replace(a.out + ".tmp", a.out)
+            continue
         if m.startswith("2lvl:"):   # 2lvl:COARSE>FINE@FRAC, e.g. 2lvl:sum0.5-itq512a+csls>sum0.5+csls@0.001
             spec, frac = m[5:].split("@"); coarse, fine = spec.split(">")
             top, bpe, M = two_level(sel, coarse, fine, float(frac)); r = recall(top)
