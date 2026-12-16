@@ -411,3 +411,17 @@ too low before 3D). Experiment queued: 3D on the top 2k / 3k / 5k (p1r3_wide05, 
 P@100 / P@1000 / SCOPe sf R@1000: 0p K1000 0.743/0.286/0.287; ours WCCN default 0.879/0.422/0.422; WCCN + middle 10k
 0.916/0.594/0.418; two-level 64 B codes + middle 0.916/0.592/0.417 (same as exact); Foldseek default 0.870/0.533/0.143;
 max-seqs 10k 0.902/0.673/0.185; max-seqs 100k 0.914/0.723/0.201; exhaustive 0.923/0.746/0.214. Union at 7.5 M running.
+
+### Closing the depth gap at 0.5 M: 3D on more of the middle stage's list (measured 01:45, `jobs/p1r3_wide05.sh`)
+Final 3D rescoring on the top N by SW/sqrt(min L) instead of 1000 (final list = top 1000 by final score), dense-only truth:
+
+| Candidates | 3D on | P@100 | P@300 | P@1000 | SCOPe sf R@1000 |
+|---|---|---|---|---|---|
+| WCCN vector 10k | 1k / 2k / 3k / 5k | 0.722 / 0.723 / 0.723 / 0.723 | 0.508 / 0.515 / 0.517 / 0.518 | 0.246 / 0.277 / 0.284 / 0.287 | 0.744 / 0.764 / 0.765 / 0.765 |
+| WCCN 10k + GPU prefilter 10k | 1k / 2k / 3k / 5k | 0.776 / 0.779 / 0.780 / 0.781 | 0.582 / 0.593 / 0.597 / 0.599 | 0.302 / 0.348 / 0.361 / **0.370** | 0.717 / 0.729 / 0.733 / 0.731 |
+| WCCN 10k + k-mer 10k | 1k / 2k / 3k / 5k | 0.777 / 0.780 / 0.781 / 0.782 | 0.583 / 0.595 / 0.599 / 0.602 | 0.303 / 0.349 / 0.362 / **0.372** | 0.716 / 0.728 / 0.731 / 0.731 |
+| Foldseek exhaustive (reference) | | 0.739 | 0.572 | 0.360 | 0.624 |
+
+With Foldseek's prefilter candidates in the union and 3D on the top 3,000-5,000, our pipeline matches or exceeds Foldseek
+exhaustive at every depth on the 0.5 M structure truth (P@1000 0.361-0.372 vs 0.360) and keeps a higher SCOPe recall.
+5 M and 7.5 M versions running (p1r3_wide5M, p1r3_wide5M_gp, p1r3_wide75M).

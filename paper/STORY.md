@@ -1,6 +1,6 @@
 # STORY: the search paper (zerop frontier engine)
 
-Status 2026-12-15 21:45 (phases 0, 2, 4 gates met; phase 1 gate failed and replaced by the scale claim below; night runs for scale queued). Companion paper: FoldFusion (multiple structural alignment), written
+Status 2026-12-16 01:45 (phases 0, 2, 4, 7 gates met; phase 1 gate failed and replaced by the scale claim below; scale measured on two truths at 0.5 / 5 / 7.5 M). Companion paper: FoldFusion (multiple structural alignment), written
 separately; this paper stands alone and shares only benchmark definitions, terms and `style.py`.
 
 ## Claim (to be earned, not yet shown)
@@ -42,14 +42,19 @@ coordinate codec). All fitted parts are trained on SCOPe40 folds disjoint from t
    (from 0.924/0.773/0.583); 64-byte sign codes keep almost all of it (0.969/0.879/0.761). A linear whitening of the
    same vector (WCCN, fitted on DEV superfamilies) adds +0.045 superfamily recall@1000 at 0.5 M, +0.030 at 5 M and
    +0.027 at 7.5 M, and +0.013 [0.007, 0.019] homology ROC5 on held-out CATH. A label-free version (fitted on AFDB
-   pairs with TM ≥ 0.5 only) is being measured so the claim does not rest on SCOPe labels.
-4b. **At scale a middle stage buys recall for a fixed cost.** Vector top 10,000 → int8 SW → top 1,000 by
-   SW/√min L (chosen on DEV) → 3D: superfamily positives in the final top 1000 rise from 0.648 to 0.737 at 0.5 M and
-   from 0.433 to 0.484 at 5 M (0p with the same middle stage 0.406, 0p plain 0.321, Foldseek default 0.166 at 268 ms).
-   It costs 25 ms/query on one A40 regardless of N; estimated ~44 ms/query at 54 M (scan ~2 ms + SW 25.6 ms + 3D 15.5 ms, the last two measured).
-   On structure truth (TM ≥ 0.5 by 0p; Foldseek's lists now correctly named and aligned) the picture differs: Foldseek
-   with --max-seqs 10000 finds more structural neighbours in its top 1000 (0.246 vs 0.168) at 81 ms on 16 CPU threads, and
-   Foldseek exhaustive the most (0.323, 2.7 s); our middle stage at K1 50k ties Foldseek exhaustive on precision@100 (0.744).
+   pairs with TM ≥ 0.5 only, no SCOPe label anywhere) reaches 0.922/0.687/0.247 on all SCOPe queries at 4.1 ms and is
+   within 0.004 of the DEV fit on structure truth; it is the fully held-out option.
+4b. **At scale, two truths, and where each tool wins (Fig. 5, Table 12).** Accuracy is reported on SCOPe labels and on a
+   structure truth that no method's list feeds (0p TM ≥ 0.5 from exhaustive runs: 5,265 / 51,300 / 76,900 neighbours per
+   query at 0.5 / 5 / 7.5 M). Up to ~60 ms/query ours wins on both: at 5 M, WCCN + a middle stage (vector top 10k → int8 SW
+   → top 1000 by SW/√min L → 3D, 35 ms) has structure precision@1000 0.538 vs 0.466 for Foldseek-GPU default (74 ms) and
+   0.474 for Foldseek default (268 ms, 16 threads), and 2–3× their SCOPe recall. At equal time (100–350 ms) a union of our
+   vectors with Foldseek's own prefilter candidates, scored by our middle stage, matches or beats Foldseek --max-seqs 10000
+   (5 M: 0.650 vs 0.617) and has the highest precision@100 of all methods (0.932 vs 0.910 for exhaustive). Deep in the list
+   Foldseek exhaustive still leads (0.691 at 5 M, 0.746 at 7.5 M) at 20–190× our time. The missing neighbours are mostly
+   domains inside 3× longer proteins; for the union pipeline 64 % are already candidates and are lost by our SW ranking
+   before 3D (median rank 2,556), so the gap is a scoring/budget problem (3D on the top 3–5k is being measured).
+   0p's vector shortlist is lowest everywhere (5 M precision@1000 0.250).
 5. **The engine can be faster and more accurate at the same time (TEST folds, Table 1b).** With that Stage 1, a
    rescoring gate and fast TM, K = 1000 runs at 4.1 ms/query and beats 0p's default (9.8 ms) by +0.031 / +0.055 /
    +0.036 ROC5 (family / superfamily / fold, all 95 % CIs exclude 0); K = 2000 (6.8 ms) equals 0p's exhaustive search
@@ -67,10 +72,11 @@ coordinate codec). All fitted parts are trained on SCOPe40 folds disjoint from t
    featurising shortlisted entries per query is the remaining cost of search-from-store (device-resident
    descriptor-only path being measured).
 
-Open threats to the claim: Stage-1 recall at millions of entries falls steeply (superfamily recall@1000 0.886 →
-0.415 at 5 M); SCOPe labels count AFDB homologs as misses, so every scale result is also reported on structure truth
-(the structure truth is being made unbiased: Foldseek's lists and a 50k-deep exhaustive run are added to the union);
-WCCN uses SCOPe DEV labels (TEST-only headline, cross-fitting, CATH and a label-free fit address this).
+Open threats to the claim: Stage-1 recall at millions of entries falls steeply on SCOPe labels (AFDB homologs count as
+misses), so every scale result is also on structure truth; there Foldseek exhaustive still wins deep in the list. Times for
+the scale pipelines are summed from measured stages (end-to-end runs at 0.5 M in progress); Foldseek CPU times are on a
+shared machine (quiet repeat pending). WCCN uses SCOPe DEV labels (TEST-only headline, cross-fitting, CATH and the
+label-free fit address this).
 
 ## Evidence rules
 - Exclusive positives (as 0p's paper), inclusive in the supplement; every difference with a 95 % CI from a

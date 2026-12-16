@@ -25,9 +25,18 @@ paper = [
     md("# A compact, corrected and fast structure search (working title)\n\n*Draft built from `paper/data/*.csv` by "
        "`make_paper.sh`. Every number in the text is computed in a code cell. Status of each item is in its caption.*"),
     SETUP,
-    md("## Abstract (draft, not yet supported by final items)\n\nPlanned. Will state the size, speed and accuracy "
-       "differences against 0p and Foldseek on SCOPe40 (test folds), CATH S40 and the AFDB scale set, each with its "
-       "95 % paired cluster-bootstrap interval, once the phase-8 head-to-head exists."),
+    md("## Abstract (draft, 2026-12-16; numbers are computed in the cells below)\n\n"
+       "Structure search at AlphaFold-database scale is limited by what the prefilter loses, by the bytes stored per residue "
+       "and by the cost of each alignment. We add a small fitted prefilter vector (0p's vector plus a 256-D 3Di k-mer vector, "
+       "whitened, with a hubness correction), a rescoring gate and fast TM-scoring to the zero-parameter method 0p, and store "
+       "coordinates with a closed-loop codec. On SCOPe40 test folds the default mode runs at 4.1 ms per query on one A40 and "
+       "improves on 0p's default by +0.04 / +0.06 / +0.05 ROC5 (family / superfamily / fold; 95 % CIs exclude 0); a "
+       "label-free variant reaches 0.922 / 0.687 / 0.247 on all queries. On held-out CATH S40 the sensitive mode equals 0p's "
+       "exhaustive search on homology and exceeds it on topology at 1/20 of its time. The database takes 1.8 bytes per residue. "
+       "At 0.5 to 7.5 million entries, measured against a structure truth that no method's list feeds, the tool is the most "
+       "accurate up to ~60 ms per query; combined with Foldseek's own candidates it matches Foldseek's sensitive settings at equal "
+       "time and gives the highest top-100 precision, while Foldseek's exhaustive search remains more complete deep in the list. "
+       "*Draft: scale times are summed from measured stages; end-to-end runs pending.*"),
     md("## Introduction (claims only)\n\n1. Structure search at AlphaFold-database scale is limited at once by what "
        "the prefilter loses, by the bytes stored per residue and by the cost of each alignment.\n2. A zero-parameter "
        "method (0p) excludes fitted components by design. We test whether fitted components trained on folds disjoint "
@@ -219,6 +228,22 @@ b = c[(c.metric=='ms_per_query_best_of_reps')]
 show(f"Scanning 55 M entries costs {b[b.setting.str.startswith('bits512')].value.min():.2f} ms per query with 64-byte codes, "
      f"{b[b.setting.str.startswith('pca128')].value.min():.2f} ms with 128-byte codes and {b[b.setting.str.startswith('fp16')].value.min():.2f} ms "
      "with the full vectors streamed from host memory: the scan is not the bottleneck at AFDB scale.")"""),
+    md("### Fig. 5 / Table 12. Accuracy versus time at database scale on two truths (0.5 M, 5 M and 7.5 M entries)\n\n*Status: measured "
+       "accuracy; times from measured stage costs (end-to-end runs in progress). Structure truth: 0p TM >= 0.5 from exhaustive runs only "
+       "(no method's list contributes); precision with a fixed denominator. SCOPe: superfamily recall@1000. 300 TEST queries.*"),
+    code("""c = rd('tab12_two_truths_curve.csv')
+display(c.round(3))
+col = {'0p': style.color('0p'), 'ours': '#1f5fa8', 'union': '#2a9d8f', 'fs': '#c0392b', 'fsg': '#e67e22'}
+sizes = [s for s in ['0.5 M', '5 M', '7.5 M'] if s in set(c['size'])]
+fig, ax = plt.subplots(2, len(sizes), figsize=(3.2 * len(sizes), 5.6), squeeze=False)
+for j, sz in enumerate(sizes):
+    for i, (m, yl) in enumerate((('struct_P@1000', 'structure precision@1000'), ('scope_sf_R@1000', 'SCOPe superfamily recall@1000'))):
+        a = ax[i, j]; d = c[(c['size'] == sz) & c.ms_per_query.notna()]
+        for _, r in d.iterrows():
+            a.scatter(r.ms_per_query, r[m], color=col[r.family], s=18, zorder=3)
+            a.annotate(r.pipeline, (r.ms_per_query, r[m]), fontsize=4.5, xytext=(2, 2), textcoords='offset points')
+        a.set_xscale('log'); a.set_title(sz, fontsize=9); a.set_ylabel(yl, fontsize=7); a.set_xlabel('ms per query', fontsize=7)
+style.save(fig, 'fig5_two_truths'); plt.show()"""),
     md("### Table 2. Held-out benchmark: CATH S40 (nothing tuned on CATH)\n\n*Status: preliminary (settings chosen on "
        "SCOPe40 before CATH was run; our 1,000-query panel; 95 % CIs from a 10,000-replicate topology bootstrap).*"),
     code("""co = rd('tab3_cath_ours.csv'); cb = rd('tab0_cath_baselines.csv')

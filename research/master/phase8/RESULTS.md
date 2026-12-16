@@ -208,3 +208,21 @@ Where each wins (stated plainly):
 - SCOPe-label recall: ours leads at every size and time point.
 Caveats: the CPU k-mer prefilter time (295 ms at 5 M) dominates our union pipeline and was taken on a loaded machine;
 a GPU prefilter run (p1u_gpupref) is queued. Foldseek-CPU times are not quiet-machine times (repeat queued).
+
+## End-to-end timed runs in the engine (measured 01:47-01:52, borrowed A40 GPU 0 of lane x0; `jobs/p8_e2e_engine.sh`)
+Engine v7 adds `--rescore-topn N` (the middle stage inside one engine call: SW over all K1 candidates, 3D on the top N per
+query by SW/sqrt(min L), top 1000 out). 0.5 M + SCOPe, 300 TEST queries, 2 repeats, machine load 66-81. Engine-internal
+ms/query (SCOPe + AFDB part; DB open excluded, 0.7 s per run) and wall ms/query of the whole timed block:
+
+| Pipeline | engine ms/query | wall ms/query (incl. DB open, python glue) | summed stage estimate |
+|---|---|---|---|
+| default (K1 1000, 3D 1000) | 13.1 | 19.3 | 8.3 |
+| K1 3000, 3D 3000 | 28.5 | 33.1-36.5 | |
+| middle 10k (3D 1000) | 43.8 | 46.9-50.7 | 34.5 |
+| middle 10k, 3D on 3000 | 49.0 | 54.2-54.8 | 51.1 |
+| GPU prefilter (10.1) + union 20k + 3D on 3000 | 101 + 10 = 111 | 289-291 | 84 |
+
+Engine times are 1.0-1.6x the summed stage estimates (candidate-file parsing and per-call setup are inside the engine
+time). The union wall time is dominated by python glue (reading the prefilter TSV, name lookups over the 7.5 M-entry index,
+writing candidate files: ~50 s of 87 s); in a tool the prefilter hands candidates over in memory. The curve uses engine
+times where measured; at 5 M / 7.5 M it adds the measured scan / prefilter at that N to the N-independent engine time.

@@ -3,7 +3,8 @@
 P@100 / P@1000 (recall@1000 is tiny at 5 M because the truth has ~51k targets per query), and SCOPe superfamily recall@1000.
 Time per query (ms), one A40 unless stated, from measured stage times (sources in TIME_NOTE); Foldseek CPU: 16 threads on a
 shared machine (load 35-130), wall / 300 queries. usage: curve_two_truths.py OUTDIR"""
-import sys, os, json, csv
+import sys, os, json, csv, glob
+import numpy as np
 import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
 out = sys.argv[1]; W = "/home/noahh/frontier_testbed/zerop_master"
 T05 = json.load(open(W + "/phase1/truth/two_truths.json"))["methods"]; T5 = json.load(open(W + "/phase1/truth/two_truths_5M.json"))["methods"]
@@ -18,36 +19,74 @@ MID10, MID20 = 26.2, 49.1                # SW over 10k (GPU 6, measured at 5 M) 
 FSG10 = {"05": fswall("fsgpu_ms10k_500000"), "5": fswall("fsgpu_ms10k_5000000")}
 KMER = {"05": json.load(open(W + "/phase1/kmer20k_500000.time.json"))["prefilter_wall_s"] * 1000 / 300,
         "5": json.load(open(W + "/phase1/kmer20k_5000000.time.json"))["prefilter_wall_s"] * 1000 / 300}
-rows = [  # label, family, key 0.5 M, key 5 M, time(size)
- ("0p K1000", "0p", "middle2 dump50k.t0@500000_K10000_vec", "middle2 dump50k.t0@5000000_K10000_vec", lambda s: scan[s] + K1000),
- ("ours fast (WCCN K500)", "ours", "middle2 dump50k.sum0.5-wccn0.1+csls@500000_K500_vec", "middle2 dump50k.sum0.5-wccn0.1+csls@5000000_K500_vec", lambda s: scan[s] + K500),
- ("ours default (WCCN K1000)", "ours", "middle2 dump50k.sum0.5-wccn0.1+csls@500000_K10000_vec", "middle2 dump50k.sum0.5-wccn0.1+csls@5000000_K10000_vec", lambda s: scan[s] + K1000),
- ("ours sensitive (WCCN K2000)", "ours", "middle2 dump50k.sum0.5-wccn0.1+csls@500000_K2000_sw", "middle2 dump50k.sum0.5-wccn0.1+csls@5000000_K2000_sw", lambda s: scan[s] + K2000),
- ("ours + middle 10k", "ours", "middle2 dump50k.sum0.5-wccn0.1+csls@500000_K10000_swn", "middle2 dump50k.sum0.5-wccn0.1+csls@5000000_K10000_swn", lambda s: scan[s] + MID10 + K1000),
- ("ours + middle 20k", "ours", "middle2 u20_wccn20k@500000_K20000_swn", None, lambda s: scan[s] + MID20 + K1000),
- ("ours + k-mer union + middle 20k", "union", "middle2 u20_wccn10k_km10k@500000_K20000_swn", "middle2 dump50k.u20_wccn10k_km10k@5000000_K20000_swn", lambda s: scan[s] + KMER[s] + MID20 + K1000),
- ("ours + Foldseek-GPU union + middle 10k", "union", "middle2 union_v5k_fsg5k@500000_K10000_swn", "middle2 dump50k.union_v5k_fsg5k@5000000_K10000_swn", lambda s: scan[s] + FSG10[s] + MID10 + K1000),
- ("Foldseek -s 4", "fs", "fs_s4_500000", "fs_s4_5000000", lambda s: fswall("fs_s4_" + ("500000" if s == "05" else "5000000"))),
- ("Foldseek default", "fs", "fs_default_500000", "fs_default_5000000", lambda s: fswall("fs_default_" + ("500000" if s == "05" else "5000000"))),
- ("Foldseek max-seqs 10k", "fs", "fs_s9.5ms10k_500000", "fs_s9.5ms10k_5000000", lambda s: fswall("fs_s9.5ms10k_" + ("500000" if s == "05" else "5000000"))),
- ("Foldseek exhaustive", "fs", "fs_exh_500000", "fs_exh_5000000", lambda s: fswall("fs_exh_" + ("500000" if s == "05" else "5000000"))),
- ("Foldseek-GPU default", "fsg", "fsgpu_default_500000", "fsgpu_default_5000000", lambda s: fswall("fsgpu_default_" + ("500000" if s == "05" else "5000000"))),
- ("Foldseek-GPU max-seqs 10k", "fsg", "fsgpu_ms10k_500000", "fsgpu_ms10k_5000000", lambda s: fswall("fsgpu_ms10k_" + ("500000" if s == "05" else "5000000"))),
+SZ = {"05": ("500000", "0.5 M"), "5": ("5000000", "5 M"), "75": ("all", "7.5 M")}
+scan["75"] = 0.25                        # 7.5 M scan: interpolated between 5 M (0.18) and 55 M (1.4-1.7) measurements (estimate)
+for s_ in ("75",):
+    f = W + "/phase1/kmer20k_all.time.json"
+    KMER[s_] = json.load(open(f))["prefilter_wall_s"] * 1000 / 300 if os.path.exists(f) else None
+FSG10["75"] = None
+def gpt(n):
+    fs = glob.glob(f"{W}/phase8/fs_gpu_xlane/gpref20k_{n}_r*.time.json")
+    return float(np.median([json.load(open(f))["wall_s"] for f in fs])) * 1000 / 300 if fs else None
+GPREF = {"05": gpt("500000"), "5": gpt("5000000"), "75": gpt("all")}   # Foldseek-GPU ungapped prefilter, borrowed A40, incl. DB load
+def mk(tag):  # middle2 key for size s
+    return lambda s: f"middle2 {'dump50k.' if s != '05' or tag.startswith('sum') or tag.startswith('t0') else ''}{tag}@{SZ[s][0]}"
+def fsk(t): return lambda s: f"{t}_{SZ[s][0]}"
+R3 = int(os.environ.get("R3", "3000"))
+rows = [  # label, family, key(size), time(size)
+ ("0p K1000", "0p", lambda s: mk("t0")(s) + "_K10000_vec", lambda s: scan[s] + K1000),
+ ("ours fast (WCCN K500)", "ours", lambda s: mk("sum0.5-wccn0.1+csls")(s) + "_K500_vec", lambda s: scan[s] + K500),
+ ("ours default (WCCN K1000)", "ours", lambda s: mk("sum0.5-wccn0.1+csls")(s) + "_K10000_vec", lambda s: scan[s] + K1000),
+ ("ours sensitive (WCCN K2000)", "ours", lambda s: mk("sum0.5-wccn0.1+csls")(s) + "_K2000_sw", lambda s: scan[s] + K2000),
+ ("ours + middle 10k", "ours", lambda s: mk("sum0.5-wccn0.1+csls")(s) + "_K10000_swn", lambda s: scan[s] + MID10 + K1000),
+ ("ours + middle 20k", "ours", lambda s: "middle2 u20_wccn20k@500000_K20000_swn" if s == "05" else None, lambda s: scan[s] + MID20 + K1000),
+ ("ours + k-mer union + middle 20k", "union", lambda s: mk("u20_wccn10k_km10k")(s) + "_K20000_swn", lambda s: scan[s] + KMER[s] + MID20 + K1000 if KMER.get(s) else None),
+ (f"ours + k-mer union + middle 20k, 3D on {R3 // 1000}k", "union", lambda s: mk("u20_wccn10k_km10k")(s) + f"_K20000_swn_r3d{R3}", lambda s: scan[s] + KMER[s] + MID20 + K1000 * R3 / 1000 if KMER.get(s) else None),
+ ("ours + GPU prefilter union + middle 20k", "union", lambda s: mk("u20_wccn10k_gp10k")(s) + "_K20000_swn", lambda s: scan[s] + GPREF[s] + MID20 + K1000 if GPREF.get(s) else None),
+ ("ours + GPU prefilter union + middle 20k, 3D on 3k", "union", lambda s: mk("u20_wccn10k_gp10k")(s) + "_K20000_swn_r3d3000", lambda s: scan[s] + GPREF[s] + MID20 + 3 * K1000 if GPREF.get(s) else None),
+ ("ours + middle 10k, 3D on 3k", "ours", lambda s: mk("sum0.5-wccn0.1+csls")(s) + "_K10000_swn_r3d3000", lambda s: scan[s] + MID10 + 3 * K1000),
+ ("ours + Foldseek-GPU union + middle 10k", "union", lambda s: mk("union_v5k_fsg5k")(s) + "_K10000_swn", lambda s: scan[s] + FSG10[s] + MID10 + K1000 if FSG10.get(s) else None),
+ ("Foldseek -s 4", "fs", fsk("fs_s4"), lambda s: fswall("fs_s4_" + SZ[s][0])),
+ ("Foldseek default", "fs", fsk("fs_default"), lambda s: fswall("fs_default_" + SZ[s][0])),
+ ("Foldseek max-seqs 10k", "fs", fsk("fs_s9.5ms10k"), lambda s: fswall("fs_s9.5ms10k_" + SZ[s][0])),
+ ("Foldseek max-seqs 100k", "fs", fsk("fs_s9.5ms100k"), lambda s: fswall("fs_s9.5ms100k_" + SZ[s][0])),
+ ("Foldseek exhaustive", "fs", fsk("fs_exh"), lambda s: fswall("fs_exh_" + SZ[s][0])),
+ ("Foldseek-GPU default", "fsg", fsk("fsgpu_default"), lambda s: fswall("fsgpu_default_" + SZ[s][0])),
+ ("Foldseek-GPU max-seqs 10k", "fsg", fsk("fsgpu_ms10k"), lambda s: fswall("fsgpu_ms10k_" + SZ[s][0])),
 ]
+TT = {"05": (T05, "structure_dense_only")}; TT["5"] = (T5, "structure_tm0.5")
+f75 = W + "/phase1/truth/two_truths_75M.json"
+if os.path.exists(f75): TT["75"] = (json.load(open(f75))["methods"], "structure_tm0.5")
+def eng_ms(name):   # engine-internal ms/query, SCOPe + AFDB part, DB open excluded, mean of repeats (p8_e2e_engine, borrowed A40)
+    v = []
+    for r in (1, 2):
+        fs = [f"{W}/phase8/e2e/{name}_r{r}_{p}.timing.json" for p in ("scope", "afdb")]
+        if all(os.path.exists(f) for f in fs): v.append(sum(json.load(open(f))["internal_total_s"] - json.load(open(f))["db_load_s"] for f in fs) * 1000 / 300)
+    return float(np.mean(v)) if v else None
+MEAS = {("ours default (WCCN K1000)", "05"): eng_ms("default"), ("ours + middle 10k", "05"): eng_ms("middle10k"),
+        ("ours + middle 10k, 3D on 3k", "05"): eng_ms("middle10k_w3k"),
+        ("ours + GPU prefilter union + middle 20k, 3D on 3k", "05"): (eng_ms("union_gp20k_w3k") + GPREF["05"]) if eng_ms("union_gp20k_w3k") else None}
+for s_ in ("5", "75"):   # engine stages after Stage 1 do not depend on N (they see K1 candidates); scan and prefilter measured at N
+    for lab, e in (("ours default (WCCN K1000)", "default"), ("ours + middle 10k", "middle10k"), ("ours + middle 10k, 3D on 3k", "middle10k_w3k")):
+        if eng_ms(e): MEAS[(lab, s_)] = eng_ms(e) + scan[s_] - scan["05"]
+    if eng_ms("union_gp20k_w3k") and GPREF.get(s_): MEAS[("ours + GPU prefilter union + middle 20k, 3D on 3k", s_)] = eng_ms("union_gp20k_w3k") + GPREF[s_] + scan[s_] - scan["05"]
 tab = []
-for lab, fam, k05, k5, tf in rows:
-    for s, k, T, st in (("05", k05, T05, "structure_dense_only"), ("5", k5, T5, "structure_tm0.5")):
+for lab, fam, kf, tf in rows:
+    for s_, (T, st) in TT.items():
+        k = kf(s_)
         if k is None or k not in T: continue
-        v = T[k]; t = tf(s)
-        tab.append({"pipeline": lab, "family": fam, "size": "0.5 M" if s == "05" else "5 M", "ms_per_query": round(t, 1) if t else None,
+        v = T[k]; t = tf(s_); tm = MEAS.get((lab, s_))
+        if tm: t = tm
+        tab.append({"pipeline": lab, "family": fam, "size": SZ[s_][1], "ms_per_query": round(t, 1) if t else None, "time_source": ("measured end-to-end in the engine (excl. DB open)" if s_ == "05" else "engine measured at 0.5 M (N-independent) + scan / prefilter measured at N") if tm else ("measured (Foldseek wall / 300)" if fam in ("fs", "fsg") else "sum of measured stages"),
                     "struct_P@100": round(v[st + "_precision@100"], 3), "struct_P@1000": round(v[st + "_precision@1000"], 3),
                     "struct_R@1000": round(v[st + "@1000"], 4), "scope_sf_R@1000": round(v["scope_sf_labels@1000"], 3), "list_len": round(v["mean_list_len"])})
 os.makedirs(out, exist_ok=True)
 with open(out + "/curve_two_truths.csv", "w", newline="") as f:
     w = csv.DictWriter(f, fieldnames=list(tab[0])); w.writeheader(); w.writerows(tab)
 col = {"0p": "#888888", "ours": "#1f5fa8", "union": "#2a9d8f", "fs": "#c0392b", "fsg": "#e67e22"}
-fig, ax = plt.subplots(2, 2, figsize=(8, 6.4))
-for j, sz in enumerate(("0.5 M", "5 M")):
+szs = [x for x in ("0.5 M", "5 M", "7.5 M") if any(r["size"] == x for r in tab)]
+fig, ax = plt.subplots(2, len(szs), figsize=(4 * len(szs), 6.4), squeeze=False)
+for j, sz in enumerate(szs):
     for i, (m, yl) in enumerate((("struct_P@1000", "structure truth precision@1000"), ("scope_sf_R@1000", "SCOPe superfamily recall@1000"))):
         a = ax[i, j]
         for r in tab:
@@ -56,4 +95,6 @@ for j, sz in enumerate(("0.5 M", "5 M")):
             a.annotate(r["pipeline"], (r["ms_per_query"], r[m]), fontsize=5, xytext=(3, 2), textcoords="offset points")
         a.set_xscale("log"); a.set_title(f"{sz} entries", fontsize=9); a.set_ylabel(yl, fontsize=8); a.set_xlabel("ms per query", fontsize=8)
 fig.tight_layout(); fig.savefig(out + "/curve_two_truths.png", dpi=180); fig.savefig(out + "/curve_two_truths.pdf")
+os.makedirs(W + "/phase8/paper_rows", exist_ok=True)
+import shutil; shutil.copy(out + "/curve_two_truths.csv", W + "/phase8/paper_rows/tab12_two_truths_curve.csv")
 for r in tab: print(r)

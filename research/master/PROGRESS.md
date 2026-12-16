@@ -594,3 +594,4 @@ From here on times come from `date`.
   pipeline 64 % are already in its candidates and rank 1k-5k by SW/sqrt(min L) -> scoring/selection problem; window
   vectors do not help. Queued 3D on top 2k/3k/5k (x1 0.5 M, x3 5 M). 7.5 M two truths done (RESULTS phase 1).
   End-to-end timed runs at 0.5 M queued on x0 (p8_e2e05). middle2: MID_VARIANTS, MID_R3D_N options.
+- 01:41 KEY: 3D on top 3000 by SW/sqrt(min L) instead of 1000 closes the 0.5 M depth gap: union WCCN10k+GPU-prefilter10k P@1000 0.302 -> 0.361 (Foldseek exhaustive 0.360), P@100 0.780 (exh 0.739), SCOPe sf 0.733; WCCN middle 10k 0.246 -> 0.284. GPU prefilter 50 ms/q at 5 M (CPU k-mer 295). Queued: e2e wide set (x0), 7.5 M GPU-prefilter union with wide 3D (x1); 5 M wide on x3.

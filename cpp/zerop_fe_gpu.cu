@@ -2396,6 +2396,7 @@ struct Options{
     float cos_scale=55.0f,cos_shift=-20.0f,aa_weight=1.4f,comp_bias_scale=1.0f;
     float gap_open=21.0f,gap_extend=2.1f,csls=0.0f;int64_t max_block_bytes=0;
     // frontier engine additions
+    int rescore_topn=0;   // >0: 3D-rescore only the top N per query by SW/sqrt(min L) (middle stage in the engine)
     bool gate=false,gate_two_pass=false;int gate_mode=2;float gate_thresh=0.0f;float len_norm=0.0f,score_norm_minl=0.0f,final_z3=0.0f;float s1_bias_w=1.0f;int s1x_dim=256;
 };
 static void print_rescore3d_usage(std::ostream& os);
@@ -2408,7 +2409,7 @@ static void print_usage(std::ostream& os){
       <<"    [--prec int8|fp32] [--csls 0.0] [--exclude-name NAME] [--no-exclude-self]\n"
       <<"    [--sort-hits 0|1] [--gpu DEVICE] [--batch-q B] [--max-block-bytes N] [--timing-json PATH] [--exact-stage1]\n"
       <<"    [--kernel auto|v1|v2] [--prune-rev] [--shard-id I --num-shards S]\n"
-      <<"  frontier engine: [--cands-tsv FILE] [--gate-thresh T [--gate-mode sqrt_minl|sqrt_lq|raw] [--gate-two-pass]] [--len-norm P] [--s1-bias F32FILE [--s1-bias-w W]] [--s1-extra T_F16 Q_F16 [--s1-extra-dim 256]] [--final-z3 C [--final-z3-vecs T_F16 Q_F16]]\n";
+      <<"  frontier engine: [--cands-tsv FILE] [--gate-thresh T [--gate-mode sqrt_minl|sqrt_lq|raw] [--gate-two-pass]] [--rescore-topn N] [--len-norm P] [--s1-bias F32FILE [--s1-bias-w W]] [--s1-extra T_F16 Q_F16 [--s1-extra-dim 256]] [--final-z3 C [--final-z3-vecs T_F16 Q_F16]]\n";
     print_rescore3d_usage(os);
 }
 static bool unsupported_option(const std::string& a){
@@ -2437,6 +2438,7 @@ static bool parse_options(int argc,char** argv,Options& o,int& rc){
         else if(arg=="--score-norm-minl"){if(!nf(o.score_norm_minl,"--score-norm-minl"))return false;}
         else if(arg=="--s1-bias-w"){if(!nf(o.s1_bias_w,"--s1-bias-w"))return false;}
         else if(arg=="--gate-two-pass")o.gate_two_pass=true;
+        else if(arg=="--rescore-topn"){if(!ni(o.rescore_topn,"--rescore-topn"))return false;}
         else if(arg=="--gate-thresh"){if(!nf(o.gate_thresh,"--gate-thresh"))return false;o.gate=true;}
         else if(arg=="--gate-mode"){if(a+1>=argc){rc=1;return false;}std::string m=argv[++a];
             if(m=="raw")o.gate_mode=0;else if(m=="sqrt_lq")o.gate_mode=1;else if(m=="sqrt_minl")o.gate_mode=2;else{std::cerr<<"ERROR: --gate-mode raw|sqrt_lq|sqrt_minl\n";rc=1;return false;}}
@@ -4408,7 +4410,24 @@ static int run_search(int argc,char** argv){
         auto run_rescore3d=[&](std::vector<std::vector<HitLite>>& groups,const std::vector<uint64_t>& qoff,const std::vector<int>& qlens){
             if(!opt.rescore3d)return;
             auto r0=std::chrono::steady_clock::now();
-            rescore3d_hit_batch(groups,qoff,qlens,tdb,r3ctx,pairs3d,opt.gate);
+            if(opt.rescore_topn>0){
+                // middle stage: keep the top N per query by SW/sqrt(min L) for 3D, the rest go to the negative tail
+                const int N=opt.rescore_topn;
+                for(size_t z=0;z<groups.size();z++){
+                    std::vector<float> st;st.reserve(groups[z].size());
+                    for(const HitLite& h:groups[z])if(h.tid<tdb.hdr->n_doms&&h.score>0.0f)st.push_back(gate_stat(h.score,qlens[z],(int)tdb.doms[h.tid].L,2));
+                    if((int)st.size()<=N)continue;
+                    std::nth_element(st.begin(),st.begin()+(N-1),st.end(),std::greater<float>());
+                    const float th=st[(size_t)N-1];int kept=0;
+                    for(HitLite& h:groups[z]){
+                        if(!(h.tid<tdb.hdr->n_doms&&h.score>0.0f))continue;
+                        float g=gate_stat(h.score,qlens[z],(int)tdb.doms[h.tid].L,2);
+                        if(g>th||(g==th&&kept<N)){if(g==th)kept++;else kept++;}
+                        else h.score=rejected_tail_score(h.score);
+                    }
+                }
+            }
+            rescore3d_hit_batch(groups,qoff,qlens,tdb,r3ctx,pairs3d,opt.gate||opt.rescore_topn>0);
             auto r1=std::chrono::steady_clock::now();
             stage3_s+=std::chrono::duration<double>(r1-r0).count();
         };
