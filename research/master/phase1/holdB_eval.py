@@ -1,0 +1,39 @@
+"""Hold-out B evaluation (see holdB_prep.py): structure truth = TM >= 0.5 (shorter chain) from exhaustive 0p runs only
+(SCOPe all-vs-all run + dense 0.5 M AFDB run of the B queries, top 50,000 by score 3D-rescored), fixed-denominator
+precision P@100/300/1000, and SCOPe exclusive superfamily recall@1000. Lists: middle2 outputs in MIDDLE_DIR (p1hb) and the
+Foldseek / Foldseek-GPU lists of B. usage: holdB_eval.py DENSE_TSV MIDDLE_DIR FS_DIR OUT.json"""
+import sys, os, json, glob, numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import vecs as V
+DT, MD, FD, out = sys.argv[1:5]; W = "/home/noahh/frontier_testbed/zerop_master"
+qn = open(f"{MD}/queries.names").read().split(); qs = set(qn); truth = {q: set() for q in qn}
+for l in open("/dev/shm/zerop_master/runs/up_gpu_all_dense_r3d1_aa1.4.tsv"):
+    p = l.split("\t")
+    if p[0] in qs and p[1] != p[0] and float(p[4]) >= 0.5: truth[p[0]].add(p[1])
+for l in open(DT):
+    p = l.split("\t")
+    if p[0] in qs and float(p[4]) >= 0.5: truth[p[0]].add(p[1])
+lab = dict(l.split() for l in open("/home/noahh/frontier_testbed/data/prep/lookup.tsv"))
+uni = set(open(W + "/phase0/split/scope11202_all.txt").read().split())
+sfpos = {q: {t for t in uni if t != q and lab[t].split(".")[:3] == lab[q].split(".")[:3] and lab[t] != lab[q]} for q in qn}
+lists = {}
+for f in sorted(glob.glob(f"{MD}/*_scope.r3d.tsv")):
+    tag = os.path.basename(f).replace("_scope.r3d.tsv", ""); H = {}
+    for g_ in (f, f.replace("_scope.", "_afdb.")):
+        if not os.path.exists(g_): continue
+        for l in open(g_):
+            p = l.split("\t"); H.setdefault(p[0], []).append((float(p[2]), p[1]))
+    lists[f"middle2 {tag}"] = {q: [t for _, t in sorted(H.get(q, []), reverse=True) if t != q] for q in qn}
+for f in sorted(glob.glob(f"{FD}/*.tsv")):
+    H = {}
+    for l in open(f):
+        p = l.split("\t"); H.setdefault(p[0].replace(".pdb", ""), []).append((float(p[2]), p[1].replace(".pdb", "")))
+    lists[os.path.basename(f)[:-4]] = {q: [t for _, t in sorted(H.get(q, []), reverse=True) if t != q] for q in qn}
+res = {"n_queries": len(qn), "mean_truth_size": float(np.mean([len(truth[q]) for q in qn])), "dense_truth_file": DT, "methods": {}}
+for m, L in lists.items():
+    r = {"mean_list_len": float(np.mean([len(L[q]) for q in qn]))}
+    for nm, T in (("scope_sf_labels", sfpos), ("structure_tm0.5", truth)):
+        for b in (100, 300, 1000):
+            r[f"{nm}@{b}"] = float(np.mean([len(set(L[q][:b]) & T[q]) / len(T[q]) for q in qn if T[q]]))
+            r[f"{nm}_precision@{b}"] = float(np.mean([len(set(L[q][:b]) & T[q]) / b for q in qn if T[q]]))
+    res["methods"][m] = r; print("%-70s P100 %.3f P300 %.3f P1000 %.3f sf %.3f" % (m[-70:], r["structure_tm0.5_precision@100"], r["structure_tm0.5_precision@300"], r["structure_tm0.5_precision@1000"], r["scope_sf_labels@1000"]), flush=True)
+json.dump(res, open(out, "w"), indent=1)

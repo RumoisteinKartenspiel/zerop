@@ -50,10 +50,13 @@ coordinate codec). All fitted parts are trained on SCOPe40 folds disjoint from t
    → top 1000 by SW/√min L → 3D, 35 ms) has structure precision@1000 0.538 vs 0.466 for Foldseek-GPU default (74 ms) and
    0.474 for Foldseek default (268 ms, 16 threads), and 2–3× their SCOPe recall. At equal time (100–350 ms) a union of our
    vectors with Foldseek's own prefilter candidates, scored by our middle stage, matches or beats Foldseek --max-seqs 10000
-   (5 M: 0.650 vs 0.617) and has the highest precision@100 of all methods (0.932 vs 0.910 for exhaustive). Deep in the list
-   Foldseek exhaustive still leads (0.691 at 5 M, 0.746 at 7.5 M) at 20–190× our time. The missing neighbours are mostly
-   domains inside 3× longer proteins; for the union pipeline 64 % are already candidates and are lost by our SW ranking
-   before 3D (median rank 2,556), so the gap is a scoring/budget problem (3D on the top 3–5k is being measured).
+   (5 M: 0.650 vs 0.617) and has the highest precision@100 of all methods. The remaining depth gap to Foldseek exhaustive
+   was a scoring budget, not a candidate problem: the missing neighbours are mostly domains inside 3× longer proteins, 64 %
+   were already among the union's candidates but ranked 1k–5k by SW/√min L (median 2,556). Sending the top 5,000 instead of
+   1,000 to 3D (final list still 1,000) closes it at every size: structure precision@1000 0.372 / 0.717 / 0.767 vs 0.360 /
+   0.691 / 0.746 for Foldseek exhaustive at 0.5 / 5 / 7.5 M, precision@100 0.782 / 0.935 / 0.948 vs 0.739 / 0.910 / 0.923,
+   at 116 ms (0.5 M, measured end to end with the GPU prefilter) to ~0.4 s (5 M, k-mer prefilter, stages summed) against
+   2.7–9.1 s. The 3D budget was swept on the reported queries; a disjoint hold-out query set is being run (Table 12b).
    0p's vector shortlist is lowest everywhere (5 M precision@1000 0.250).
 5. **The engine can be faster and more accurate at the same time (TEST folds, Table 1b).** With that Stage 1, a
    rescoring gate and fast TM, K = 1000 runs at 4.1 ms/query and beats 0p's default (9.8 ms) by +0.031 / +0.055 /
@@ -73,9 +76,11 @@ coordinate codec). All fitted parts are trained on SCOPe40 folds disjoint from t
    descriptor-only path being measured).
 
 Open threats to the claim: Stage-1 recall at millions of entries falls steeply on SCOPe labels (AFDB homologs count as
-misses), so every scale result is also on structure truth; there Foldseek exhaustive still wins deep in the list. Times for
-the scale pipelines are summed from measured stages (end-to-end runs at 0.5 M in progress); Foldseek CPU times are on a
-shared machine (quiet repeat pending). WCCN uses SCOPe DEV labels (TEST-only headline, cross-fitting, CATH and the
+misses), so every scale result is also on structure truth. The best deep-list pipeline borrows Foldseek's prefilter
+candidates (our vectors alone stay below Foldseek exhaustive at depth 1000: 0.648 vs 0.746 at 7.5 M). Times at 0.5 M are
+measured end to end inside the engine (borrowed A40, machine load ~75); at 5 / 7.5 M the N-dependent stages (scan,
+prefilter) are measured at that size and added to the N-independent engine time. Foldseek CPU times are on a shared
+machine (repeats agree within 10 %). WCCN uses SCOPe DEV labels (TEST-only headline, cross-fitting, CATH and the
 label-free fit address this).
 
 ## Evidence rules

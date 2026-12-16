@@ -1,3 +1,11 @@
+## 02:05 state (GPU 6 STOP stays; borrowed x0-x3 until 06:00)
+Main result tonight: union of our vectors with Foldseek's prefilter candidates + middle stage + 3D on the top 3-5k beats
+Foldseek exhaustive on the method-independent structure truth at 0.5 M (P@1000 0.370 vs 0.360) and 5 M (0.717 vs 0.691)
+at ~110 ms/query (engine-measured at 0.5 M, GPU prefilter included) vs 2.7-6.6 s. Running: 7.5 M wide (x2), 7.5 M GPU
+union (x1), 5 M wide GPU union (x3), fully measured 5 M e2e (x0), Foldseek-GPU 7.5 M (x3), modes 7.5 M (x2).
+When done: truth5M_eval (5 M, all), truth_eval (0.5 M), phase8/curve_two_truths.py, make_paper.sh, RESULTS/STORY numbers.
+Next engineering step: move union + candidate hand-off into the tool (python glue is 2/3 of the union wall time).
+
 ## 23:40 state (GPU 6 lane paused by STOP: another user on GPUs 4-7; do not remove STOP)
 x0: p1t5_chunk8 -> p1u_fsg_union5M_b -> p8_xlane_fsgpu | x1: chunk1 -> chunk2 -> p8_xlane_timing |
 x2: p1u_big (k-mer 20k unions, 0.5 M then 5 M; watch work-dir disk, 5 M expansions ~45 GB each) | x3: chunk4 -> p1w_2lvl_middle_b |

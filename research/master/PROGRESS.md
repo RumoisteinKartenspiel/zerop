@@ -595,3 +595,5 @@ From here on times come from `date`.
   vectors do not help. Queued 3D on top 2k/3k/5k (x1 0.5 M, x3 5 M). 7.5 M two truths done (RESULTS phase 1).
   End-to-end timed runs at 0.5 M queued on x0 (p8_e2e05). middle2: MID_VARIANTS, MID_R3D_N options.
 - 01:41 KEY: 3D on top 3000 by SW/sqrt(min L) instead of 1000 closes the 0.5 M depth gap: union WCCN10k+GPU-prefilter10k P@1000 0.302 -> 0.361 (Foldseek exhaustive 0.360), P@100 0.780 (exh 0.739), SCOPe sf 0.733; WCCN middle 10k 0.246 -> 0.284. GPU prefilter 50 ms/q at 5 M (CPU k-mer 295). Queued: e2e wide set (x0), 7.5 M GPU-prefilter union with wide 3D (x1); 5 M wide on x3.
+- 01:53 engine v7 --rescore-topn built (bin_fe/zerop_fe_gpu_v7); engine e2e at 0.5 M: default 13.1, middle10k 43.8, middle10k+3D3k 49.0, GPU-prefilter union+3D3k 111 ms/q (engine, excl DB open). Wide 3D (5k) union: P@1000 0.370 > Foldseek exh 0.360 at 0.5 M.
+- 02:00 5 M wide 3D: union k-mer + 3D 5k P@1000 0.717 > Foldseek exh 0.691; P@100 0.935 > 0.910.

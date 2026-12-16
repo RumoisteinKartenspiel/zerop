@@ -18,6 +18,7 @@ ap.add_argument("--budgets", default="300,1000,2000,5000")
 ap.add_argument("--csls-a", type=float, default=0.5); ap.add_argument("--csls-k", type=int, default=50)
 ap.add_argument("--csls-ref", type=int, default=200000)
 ap.add_argument("--split", default="test", choices=["test", "dev"]); ap.add_argument("--dump-top", default=""); ap.add_argument("--dump-n", type=int, default=300)
+ap.add_argument("--dump-seed", type=int, default=3); ap.add_argument("--dump-exclude", default="")   # second, disjoint query subset (hold-out B)
 a = ap.parse_args()
 BUD = [int(x) for x in a.budgets.split(",")]; KMAX = max(BUD)
 D = "/home/noahh/frontier_testbed/data/afdb50_sample"
@@ -198,6 +199,10 @@ def recall(top, chunk=1024):
 
 
 results = json.load(open(a.out)) if os.path.exists(a.out) else {"budgets": BUD, "n_queries": int(len(qidx)), "runs": {}}
+def dump_qs():
+    if not a.dump_exclude: return np.sort(np.random.default_rng(a.dump_seed).choice(len(qidx), min(a.dump_n, len(qidx)), replace=False))
+    ex = set(np.load(a.dump_exclude)["qsel"].tolist()); perm = np.random.default_rng(a.dump_seed).permutation(len(qidx))
+    return np.sort(np.array([i for i in perm if qidx[i] not in ex][:a.dump_n]))
 for size in a.sizes.split(","):
     if size == "clusters":
         if clus_idx is None: continue
@@ -215,7 +220,7 @@ for size in a.sizes.split(","):
             spec, frac = m[5:].split("@"); coarse, fine = spec.split(">")
             top, bpe, M = two_level(sel, coarse, fine, float(frac)); r = recall(top)
             if a.dump_top:   # same query subset and id convention as the single-level dump below
-                qs = np.sort(np.random.default_rng(3).choice(len(qidx), min(a.dump_n, len(qidx)), replace=False))
+                qs = dump_qs()
                 rows = top[qs]; glob_ids = np.where(rows < NS, -1 - rows, sel[np.maximum(rows - NS, 0)])
                 np.savez(a.dump_top + f".{m}@{size}.npz", qsel=qidx[qs], top=glob_ids)
             results["runs"][tag] = {"method": m, "size": size, "n_db": int(NS + len(sel)), "bytes_per_entry": bpe, "rerank_M": int(M),
@@ -232,7 +237,7 @@ for size in a.sizes.split(","):
         top = topk_scores(Qg, Xg, bias, KMAX)
         if a.dump_top:
             # fixed random subset of TEST queries; database rows: < NS = SCOPe (names order), >= NS = AFDB row sel[i - NS]
-            qs = np.sort(np.random.default_rng(3).choice(len(qidx), min(a.dump_n, len(qidx)), replace=False))
+            qs = dump_qs()
             rows = top[qs]; glob_ids = np.where(rows < NS, -1 - rows, sel[np.maximum(rows - NS, 0)])
             np.savez(a.dump_top + f".{m}@{size}.npz", qsel=qidx[qs], top=glob_ids)   # AFDB rows >= 0, SCOPe as -1 - index
         r = recall(top)

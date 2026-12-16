@@ -10,7 +10,7 @@ W = "/home/noahh/frontier_testbed/zerop_master"; D = "/home/noahh/frontier_testb
 out, B, fill = sys.argv[1], int(sys.argv[2]), sys.argv[3]; srcs = sys.argv[4:]
 names = V.scope_names(); sidx = {n: i for i, n in enumerate(names)}
 keys = np.load(D + "/vec/afdb.z3i8.keys.npy"); assert np.all(np.diff(keys) > 0)
-ref = np.load(W + "/phase1/contam/dump50k.sum0.5+csls@500000.npz"); qsel = ref["qsel"]; qn = [names[q] for q in qsel]
+ref = np.load(W + "/phase1/contam/" + os.environ.get("UNION_REF", "dump50k.sum0.5+csls@500000") + ".npz")   # query set of the dumps (UNION_REF: hold-out B); qsel = ref["qsel"]; qn = [names[q] for q in qsel]
 n2k = None
 def name_rows(tsv, quota):
     global n2k
