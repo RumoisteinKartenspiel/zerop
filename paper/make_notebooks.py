@@ -34,7 +34,7 @@ paper = [
        "label-free variant reaches 0.922 / 0.687 / 0.247 on all queries. On held-out CATH S40 the sensitive mode equals 0p's "
        "exhaustive search on homology and exceeds it on topology at 1/20 of its time. The database takes 1.8 bytes per residue. "
        "At 0.5 to 7.5 million entries, measured against a structure truth that no method's list feeds, the tool is the most "
-       "accurate up to ~100 ms per query; combined with Foldseek's own prefilter candidates and 3D-rescoring of the top 5,000 it "
+       "accurate up to ~100 ms per query; combined with Foldseek's own prefilter candidates (half of the candidate list; our vectors alone do not suffice) and 3D-rescoring of the top 5,000 it "
        "matches or exceeds Foldseek's exhaustive search at every depth (precision@100 0.948 vs 0.923, @1000 0.767 vs 0.746 at 7.5 M; "
        "significant at @100 at every size and, on 300 held-out queries, at @1000 too: +0.028, fold-cluster 95 % CI +0.013 to +0.046) "
        "at 1/7 (0.5 M) to 1/34 (7.5 M) of its time. "
