@@ -2397,7 +2397,7 @@ struct Options{
     float gap_open=21.0f,gap_extend=2.1f,csls=0.0f;int64_t max_block_bytes=0;
     // frontier engine additions
     uint64_t bound_scan_max_res=32ull*1024ull*1024ull;   // host scan for the int16 (v2) kernel bound when the DB is not resident; 0 = no limit
-    int rescore_topn=0;   // >0: 3D-rescore only the top N per query by SW/sqrt(min L) (middle stage in the engine)
+    int rescore_topn=0;int gather_threads=1;   // >0: 3D-rescore only the top N per query by SW/sqrt(min L) (middle stage in the engine)
     bool gate=false,gate_two_pass=false;int gate_mode=2;float gate_thresh=0.0f;float len_norm=0.0f,score_norm_minl=0.0f,final_z3=0.0f;float s1_bias_w=1.0f;int s1x_dim=256;
 };
 static void print_rescore3d_usage(std::ostream& os);
@@ -2410,7 +2410,7 @@ static void print_usage(std::ostream& os){
       <<"    [--prec int8|fp32] [--csls 0.0] [--exclude-name NAME] [--no-exclude-self]\n"
       <<"    [--sort-hits 0|1] [--gpu DEVICE] [--batch-q B] [--max-block-bytes N] [--timing-json PATH] [--exact-stage1]\n"
       <<"    [--kernel auto|v1|v2] [--prune-rev] [--shard-id I --num-shards S]\n"
-      <<"  frontier engine: [--cands-tsv FILE] [--gate-thresh T [--gate-mode sqrt_minl|sqrt_lq|raw] [--gate-two-pass]] [--rescore-topn N] [--bound-scan-max-res MRES(0=all)] [--len-norm P] [--s1-bias F32FILE [--s1-bias-w W]] [--s1-extra T_F16 Q_F16 [--s1-extra-dim 256]] [--final-z3 C [--final-z3-vecs T_F16 Q_F16]]\n";
+      <<"  frontier engine: [--cands-tsv FILE] [--gate-thresh T [--gate-mode sqrt_minl|sqrt_lq|raw] [--gate-two-pass]] [--rescore-topn N] [--gather-threads T] [--bound-scan-max-res MRES(0=all)] [--len-norm P] [--s1-bias F32FILE [--s1-bias-w W]] [--s1-extra T_F16 Q_F16 [--s1-extra-dim 256]] [--final-z3 C [--final-z3-vecs T_F16 Q_F16]]\n";
     print_rescore3d_usage(os);
 }
 static bool unsupported_option(const std::string& a){
@@ -2440,6 +2440,7 @@ static bool parse_options(int argc,char** argv,Options& o,int& rc){
         else if(arg=="--s1-bias-w"){if(!nf(o.s1_bias_w,"--s1-bias-w"))return false;}
         else if(arg=="--gate-two-pass")o.gate_two_pass=true;
         else if(arg=="--rescore-topn"){if(!ni(o.rescore_topn,"--rescore-topn"))return false;}
+        else if(arg=="--gather-threads"){if(!ni(o.gather_threads,"--gather-threads"))return false;}
         else if(arg=="--bound-scan-max-res"){int v=0;if(!ni(v,"--bound-scan-max-res"))return false;o.bound_scan_max_res=v<=0?~0ull:(uint64_t)v*1024ull*1024ull;}
         else if(arg=="--gate-thresh"){if(!nf(o.gate_thresh,"--gate-thresh"))return false;o.gate=true;}
         else if(arg=="--gate-mode"){if(a+1>=argc){rc=1;return false;}std::string m=argv[++a];
@@ -2940,21 +2941,35 @@ static std::vector<GatherChunk> partition_gather_targets(const MmapDB& db,const 
     if(!cur.tids.empty())out.push_back(std::move(cur));
     return out;
 }
+static int g_gather_threads=1;   // --gather-threads: host threads copying candidate residues into the staging slot (streaming mode)
 static void gather_slice_host(const MmapDB& db,const GatherChunk& chunk,uint64_t start,uint64_t n,GpuPackStaging& st,int slot){
     const int D=(int)db.hdr->dim;
     const uint64_t end=start+n;
+    auto work=[&](size_t i0,size_t i1)->uint64_t{
+        uint64_t covered=0;
+        for(size_t i=i0;i<i1;i++){
+            uint32_t tid=chunk.tids[i];
+            uint64_t ts=chunk.local_off[i],L=(uint64_t)db.doms[tid].L,te=ts+L;
+            if(te<=start||ts>=end)continue;
+            uint64_t os=std::max(ts,start),oe=std::min(te,end),cnt=oe-os;
+            uint64_t src_res=db.doms[tid].res_off+(os-ts);
+            uint64_t dst_res=os-start;
+            std::memcpy((char*)st.h_feat[slot].p+dst_res*(size_t)D,db.feat_u8+src_res*(size_t)D,(size_t)cnt*(size_t)D);
+            std::memcpy((char*)st.h_rscale[slot].p+dst_res*sizeof(float),db.rscale_f32+src_res,(size_t)cnt*sizeof(float));
+            std::memcpy((char*)st.h_aa[slot].p+dst_res,db.aa_code+src_res,(size_t)cnt);
+            covered=std::max(covered,dst_res+cnt);
+        }
+        return covered;
+    };
     uint64_t covered=0;
-    for(size_t i=0;i<chunk.tids.size();i++){
-        uint32_t tid=chunk.tids[i];
-        uint64_t ts=chunk.local_off[i],L=(uint64_t)db.doms[tid].L,te=ts+L;
-        if(te<=start||ts>=end)continue;
-        uint64_t os=std::max(ts,start),oe=std::min(te,end),cnt=oe-os;
-        uint64_t src_res=db.doms[tid].res_off+(os-ts);
-        uint64_t dst_res=os-start;
-        std::memcpy((char*)st.h_feat[slot].p+dst_res*(size_t)D,db.feat_u8+src_res*(size_t)D,(size_t)cnt*(size_t)D);
-        std::memcpy((char*)st.h_rscale[slot].p+dst_res*sizeof(float),db.rscale_f32+src_res,(size_t)cnt*sizeof(float));
-        std::memcpy((char*)st.h_aa[slot].p+dst_res,db.aa_code+src_res,(size_t)cnt);
-        covered=std::max(covered,dst_res+cnt);
+    const size_t nt=chunk.tids.size();
+    const int T=(int)std::min<size_t>((size_t)std::max(1,g_gather_threads),std::max<size_t>(1,nt/64));
+    if(T<=1)covered=work(0,nt);
+    else{
+        std::vector<uint64_t> cov((size_t)T,0);std::vector<std::thread> th;
+        for(int t=0;t<T;t++)th.emplace_back([&,t](){cov[(size_t)t]=work(nt*(size_t)t/(size_t)T,nt*(size_t)(t+1)/(size_t)T);});
+        for(auto& x:th)x.join();
+        for(uint64_t c:cov)covered=std::max(covered,c);
     }
     if(covered!=n)throw std::runtime_error("internal target gather did not cover the requested residue slice");
 }
@@ -4082,6 +4097,7 @@ static int run_rescore3d_mode(int argc,char**argv){
 static int run_search(int argc,char** argv){
     auto t_cli_start=std::chrono::steady_clock::now();Options opt;int prc=0;
     if(!parse_options(argc,argv,opt,prc))return prc;
+    g_gather_threads=std::max(1,opt.gather_threads);
     const bool q_is_db=(::access((opt.q_input+".meta").c_str(),R_OK)==0);
     const bool dense_stage1_free=(opt.dense&&opt.sort_hits==1);
     const bool need_tier0=!dense_stage1_free;
