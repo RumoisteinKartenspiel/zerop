@@ -475,3 +475,10 @@ Paired bootstrap over queries (2,000 resamples), union + 3D on 5k minus Foldseek
 +0.045 [+0.033, +0.058] @300, +0.028 [+0.017, +0.040] @1000 (3D on 3k: +0.019 [+0.009, +0.031] @1000). Our vectors alone
 (middle 10k, 3D on 5k) stay below Foldseek exhaustive deep in the list (-0.064 [-0.079, -0.048] @1000) and tie Foldseek
 max-seqs 10000 at the top (+0.004 [-0.015, +0.024] @100). **Gate (held-out confirmation of the depth-gap closure): met.**
+
+### Label-free union with wide 3D at 5 M (measured 03:25, `jobs/p1r3_wide5M_wtm.sh`)
+Union of label-free wtm vectors (fitted on AFDB TM >= 0.5 pairs only; no SCOPe label anywhere) 10k + k-mer 10k, 3D on the
+top 5k: structure P@100 / P@300 / P@1000 = 0.934 / 0.871 / **0.714**, SCOPe sf R@1000 0.392 (WCCN version 0.935 / 0.872 /
+0.717 / 0.391; Foldseek exhaustive 0.910 / - / 0.691 / 0.270). The depth-gap closure does not depend on SCOPe labels.
+Engine v8 lists at 5 M (`p8_eng_scale5M`, candidates from the same dumps) reproduce the middle2 numbers (union 3D 3k: 0.705
+both; middle 10k: 0.545 vs 0.538 from the in-engine top-N selection by SW/sqrt(min L) vs middle2's).
