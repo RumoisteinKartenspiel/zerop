@@ -343,3 +343,8 @@ GPUs x two repeats the GPU-union 3D-5k pipeline runs 97.9-107.4 ms (mean 103.8) 
 ## Tool modes at 7.5 M (`jobs/p8_eng_scale2_75.sh`, v8, streamed; 04:08-05:01)
 Engine ms/query (two repeats): fast K500 22.4 / 21.6, sensitive K2000 38.5 / 37.0, union WCCN 5k + GPU prefilter 10k with 3D
 on 5k 178.8 / 193.8 (20k union 230.8 / 204.9 in this run, 218 earlier; default 32.0 / 32.2). Lists identical to v7.
+
+## v10 (8 gather threads) at 7.5 M (`jobs/p8_eng_scale3_75.sh`, 05:00-05:29)
+Engine ms/query v8 -> v10: GPU union 20k 3D 5k 218 -> 195 (204.0 / 186.3), middle 10k 85 -> 77, default 32 -> 28. Curve at
+7.5 M with v10: union 3D 5k 267 ms per query end to end (scan + prefilter + engine, each measured at 7.5 M) vs Foldseek
+exhaustive 9,071 ms (1/34).

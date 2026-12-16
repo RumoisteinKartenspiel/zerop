@@ -37,7 +37,7 @@ paper = [
        "accurate up to ~100 ms per query; combined with Foldseek's own prefilter candidates and 3D-rescoring of the top 5,000 it "
        "matches or exceeds Foldseek's exhaustive search at every depth (precision@100 0.948 vs 0.923, @1000 0.767 vs 0.746 at 7.5 M; "
        "significant at @100 at every size and, on 300 held-out queries, at @1000 too: +0.028, fold-cluster 95 % CI +0.013 to +0.046) "
-       "at 1/7 (0.5 M) to 1/31 (7.5 M) of its time. "
+       "at 1/7 (0.5 M) to 1/34 (7.5 M) of its time. "
        "*Draft: times measured at each size on borrowed A40s; at 5 / 7.5 M the @1000 gain is significant for the k-mer prefilter "
        "and not for the GPU prefilter (CI includes zero); also holds without SCOPe labels.*"),
     md("## Introduction (claims only)\n\n1. Structure search at AlphaFold-database scale is limited at once by what "
