@@ -239,3 +239,22 @@ ms/query, repeat 1 / repeat 2 (first runs used in the curve in brackets):
 
 Spread between repeats 2-11 %; between first runs and repeats up to 18 % at 0.5 M (load). The curve keeps the first runs;
 ratios quoted in STORY carry this ~15 % uncertainty.
+
+## End-to-end at 0.5 M, second and third sets (measured 01:59-02:33, borrowed A40 GPU 0; `jobs/p8_e2e_engine2.sh`, `p8_e2e_engine3.sh`)
+| Pipeline | engine ms/query (excl. DB open) | wall ms/query (whole timed block) |
+|---|---|---|
+| fast (K1 500, 3D 500) | 9.8 | 16.8-17.4 |
+| sensitive (K1 2000, 3D on top 1000 by SW/sqrt(min L)) | 18.3 | 26.0-26.4 |
+| middle 10k, 3D on 5000 | 61.4 | 66.7-67.0 |
+| GPU prefilter + union 20k, 3D on 5000 | 104.5 (+ 10.1 prefilter) | 333 |
+| CPU k-mer prefilter (16 threads) + union 20k, 3D on 3000 / 5000 | 93.2 / 99.2 (+ ~32 prefilter) | 315-328 / 315-318 |
+
+## The engine at 5 M is not N-independent (measured 02:24-02:36, `jobs/p8_e2e_engine5M.sh`)
+GPU-prefilter union at 5 M, end to end: 542-547 ms/query wall; engine 250 / 271 ms/query (3D on 3k / 5k) against 93 / 105
+at 0.5 M on the same number of candidates. Cause (timing json): the 5 M candidate DB (2.4 M entries, 15 GB) does not fit
+the GPU next to the other buffers, so the engine streams candidate blocks from host memory (`residency_mode: streaming`,
+103 GB host-to-device for 300 queries) and, because it has no target score bound for DBs above 32 M residues, falls back
+from the int16 tensor-core SW kernel (42 GCUPS) to the v1 kernel (21 GCUPS). The curve's 5 M / 7.5 M times that took the
+0.5 M engine time were therefore too low; they are now marked as estimates (lower bounds) until `p8_eng_scale*`
+(engine v8 with `--bound-scan-max-res 0`, every curve pipeline at 5 M and 7.5 M) replaces them with measurements.
+At 5 M the GPU-prefilter union with 3D on 3k / 5k reaches structure P@1000 0.705 / 0.710 (Foldseek exhaustive 0.691).
