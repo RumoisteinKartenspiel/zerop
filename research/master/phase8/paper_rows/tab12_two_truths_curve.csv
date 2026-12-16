@@ -23,12 +23,12 @@ AFDB scale 0.5 M (300 TEST queries),ours,measured end-to-end in the engine (excl
 AFDB scale 0.5 M (300 TEST queries),ours,measured end-to-end in the engine (excl. DB open),ours fast (WCCN K500),struct_R@1000,0.0386,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
 AFDB scale 0.5 M (300 TEST queries),ours,measured end-to-end in the engine (excl. DB open),ours fast (WCCN K500),scope_sf_R@1000,0.609,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
 AFDB scale 0.5 M (300 TEST queries),ours,measured end-to-end in the engine (excl. DB open),ours fast (WCCN K500),list_len,500,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
-AFDB scale 5 M (300 TEST queries),ours,estimate: engine time of 0.5 M (resident DB; lower bound) + scan / prefilter measured at N,ours fast (WCCN K500),ms_per_query,10.0,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
-AFDB scale 5 M (300 TEST queries),ours,estimate: engine time of 0.5 M (resident DB; lower bound) + scan / prefilter measured at N,ours fast (WCCN K500),struct_P@100,0.833,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
-AFDB scale 5 M (300 TEST queries),ours,estimate: engine time of 0.5 M (resident DB; lower bound) + scan / prefilter measured at N,ours fast (WCCN K500),struct_P@1000,0.232,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
-AFDB scale 5 M (300 TEST queries),ours,estimate: engine time of 0.5 M (resident DB; lower bound) + scan / prefilter measured at N,ours fast (WCCN K500),struct_R@1000,0.0103,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
-AFDB scale 5 M (300 TEST queries),ours,estimate: engine time of 0.5 M (resident DB; lower bound) + scan / prefilter measured at N,ours fast (WCCN K500),scope_sf_R@1000,0.391,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
-AFDB scale 5 M (300 TEST queries),ours,estimate: engine time of 0.5 M (resident DB; lower bound) + scan / prefilter measured at N,ours fast (WCCN K500),list_len,500,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
+AFDB scale 5 M (300 TEST queries),ours,engine measured at N (streamed candidates) + scan / prefilter measured at N,ours fast (WCCN K500),ms_per_query,20.8,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
+AFDB scale 5 M (300 TEST queries),ours,engine measured at N (streamed candidates) + scan / prefilter measured at N,ours fast (WCCN K500),struct_P@100,0.833,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
+AFDB scale 5 M (300 TEST queries),ours,engine measured at N (streamed candidates) + scan / prefilter measured at N,ours fast (WCCN K500),struct_P@1000,0.232,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
+AFDB scale 5 M (300 TEST queries),ours,engine measured at N (streamed candidates) + scan / prefilter measured at N,ours fast (WCCN K500),struct_R@1000,0.0103,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
+AFDB scale 5 M (300 TEST queries),ours,engine measured at N (streamed candidates) + scan / prefilter measured at N,ours fast (WCCN K500),scope_sf_R@1000,0.391,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
+AFDB scale 5 M (300 TEST queries),ours,engine measured at N (streamed candidates) + scan / prefilter measured at N,ours fast (WCCN K500),list_len,500,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
 AFDB scale 7.5 M (300 TEST queries),ours,estimate: engine time of 0.5 M (resident DB; lower bound) + scan / prefilter measured at N,ours fast (WCCN K500),ms_per_query,10.1,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
 AFDB scale 7.5 M (300 TEST queries),ours,estimate: engine time of 0.5 M (resident DB; lower bound) + scan / prefilter measured at N,ours fast (WCCN K500),struct_P@100,0.86,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
 AFDB scale 7.5 M (300 TEST queries),ours,estimate: engine time of 0.5 M (resident DB; lower bound) + scan / prefilter measured at N,ours fast (WCCN K500),struct_P@1000,0.26,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
@@ -59,12 +59,12 @@ AFDB scale 0.5 M (300 TEST queries),ours,measured end-to-end in the engine (excl
 AFDB scale 0.5 M (300 TEST queries),ours,measured end-to-end in the engine (excl. DB open),ours sensitive (WCCN K2000),struct_R@1000,0.0618,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
 AFDB scale 0.5 M (300 TEST queries),ours,measured end-to-end in the engine (excl. DB open),ours sensitive (WCCN K2000),scope_sf_R@1000,0.732,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
 AFDB scale 0.5 M (300 TEST queries),ours,measured end-to-end in the engine (excl. DB open),ours sensitive (WCCN K2000),list_len,1000,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
-AFDB scale 5 M (300 TEST queries),ours,estimate: engine time of 0.5 M (resident DB; lower bound) + scan / prefilter measured at N,ours sensitive (WCCN K2000),ms_per_query,18.5,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
-AFDB scale 5 M (300 TEST queries),ours,estimate: engine time of 0.5 M (resident DB; lower bound) + scan / prefilter measured at N,ours sensitive (WCCN K2000),struct_P@100,0.876,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
-AFDB scale 5 M (300 TEST queries),ours,estimate: engine time of 0.5 M (resident DB; lower bound) + scan / prefilter measured at N,ours sensitive (WCCN K2000),struct_P@1000,0.439,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
-AFDB scale 5 M (300 TEST queries),ours,estimate: engine time of 0.5 M (resident DB; lower bound) + scan / prefilter measured at N,ours sensitive (WCCN K2000),struct_R@1000,0.0185,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
-AFDB scale 5 M (300 TEST queries),ours,estimate: engine time of 0.5 M (resident DB; lower bound) + scan / prefilter measured at N,ours sensitive (WCCN K2000),scope_sf_R@1000,0.477,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
-AFDB scale 5 M (300 TEST queries),ours,estimate: engine time of 0.5 M (resident DB; lower bound) + scan / prefilter measured at N,ours sensitive (WCCN K2000),list_len,1000,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
+AFDB scale 5 M (300 TEST queries),ours,engine measured at N (streamed candidates) + scan / prefilter measured at N,ours sensitive (WCCN K2000),ms_per_query,36.3,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
+AFDB scale 5 M (300 TEST queries),ours,engine measured at N (streamed candidates) + scan / prefilter measured at N,ours sensitive (WCCN K2000),struct_P@100,0.876,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
+AFDB scale 5 M (300 TEST queries),ours,engine measured at N (streamed candidates) + scan / prefilter measured at N,ours sensitive (WCCN K2000),struct_P@1000,0.439,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
+AFDB scale 5 M (300 TEST queries),ours,engine measured at N (streamed candidates) + scan / prefilter measured at N,ours sensitive (WCCN K2000),struct_R@1000,0.0185,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
+AFDB scale 5 M (300 TEST queries),ours,engine measured at N (streamed candidates) + scan / prefilter measured at N,ours sensitive (WCCN K2000),scope_sf_R@1000,0.477,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
+AFDB scale 5 M (300 TEST queries),ours,engine measured at N (streamed candidates) + scan / prefilter measured at N,ours sensitive (WCCN K2000),list_len,1000,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
 AFDB scale 7.5 M (300 TEST queries),ours,estimate: engine time of 0.5 M (resident DB; lower bound) + scan / prefilter measured at N,ours sensitive (WCCN K2000),ms_per_query,18.6,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
 AFDB scale 7.5 M (300 TEST queries),ours,estimate: engine time of 0.5 M (resident DB; lower bound) + scan / prefilter measured at N,ours sensitive (WCCN K2000),struct_P@100,0.894,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
 AFDB scale 7.5 M (300 TEST queries),ours,estimate: engine time of 0.5 M (resident DB; lower bound) + scan / prefilter measured at N,ours sensitive (WCCN K2000),struct_P@1000,0.498,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
@@ -239,7 +239,7 @@ AFDB scale 0.5 M (300 TEST queries),fs,measured (Foldseek wall / 300),Foldseek -
 AFDB scale 0.5 M (300 TEST queries),fs,measured (Foldseek wall / 300),Foldseek -s 4,struct_R@1000,0.0455,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
 AFDB scale 0.5 M (300 TEST queries),fs,measured (Foldseek wall / 300),Foldseek -s 4,scope_sf_R@1000,0.226,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
 AFDB scale 0.5 M (300 TEST queries),fs,measured (Foldseek wall / 300),Foldseek -s 4,list_len,333,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
-AFDB scale 5 M (300 TEST queries),fs,measured (Foldseek wall / 300),Foldseek -s 4,ms_per_query,76.7,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
+AFDB scale 5 M (300 TEST queries),fs,measured (Foldseek wall / 300),Foldseek -s 4,ms_per_query,69.3,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
 AFDB scale 5 M (300 TEST queries),fs,measured (Foldseek wall / 300),Foldseek -s 4,struct_P@100,0.707,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
 AFDB scale 5 M (300 TEST queries),fs,measured (Foldseek wall / 300),Foldseek -s 4,struct_P@1000,0.369,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
 AFDB scale 5 M (300 TEST queries),fs,measured (Foldseek wall / 300),Foldseek -s 4,struct_R@1000,0.0164,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
@@ -293,7 +293,7 @@ AFDB scale 0.5 M (300 TEST queries),fs,measured (Foldseek wall / 300),Foldseek m
 AFDB scale 0.5 M (300 TEST queries),fs,measured (Foldseek wall / 300),Foldseek max-seqs 100k,struct_R@1000,0.118,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
 AFDB scale 0.5 M (300 TEST queries),fs,measured (Foldseek wall / 300),Foldseek max-seqs 100k,scope_sf_R@1000,0.573,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
 AFDB scale 0.5 M (300 TEST queries),fs,measured (Foldseek wall / 300),Foldseek max-seqs 100k,list_len,4797,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
-AFDB scale 5 M (300 TEST queries),fs,measured (Foldseek wall / 300),Foldseek max-seqs 100k,ms_per_query,740.9,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
+AFDB scale 5 M (300 TEST queries),fs,measured (Foldseek wall / 300),Foldseek max-seqs 100k,ms_per_query,695.5,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
 AFDB scale 5 M (300 TEST queries),fs,measured (Foldseek wall / 300),Foldseek max-seqs 100k,struct_P@100,0.901,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
 AFDB scale 5 M (300 TEST queries),fs,measured (Foldseek wall / 300),Foldseek max-seqs 100k,struct_P@1000,0.668,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py
 AFDB scale 5 M (300 TEST queries),fs,measured (Foldseek wall / 300),Foldseek max-seqs 100k,struct_R@1000,0.0345,,,A40 / 16 CPU threads,2026-12-16,phase8/curve_two_truths.py

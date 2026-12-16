@@ -51,6 +51,26 @@ benchmark,method,version,setting,metric,value,ci_lo,ci_hi,hardware,date,run_reco
 "hold-out B, 0.5 M (300 further TEST queries)",foldseek,,Foldseek-GPU default,struct_P@300,0.4332,,,A40 (borrowed GPU 2) / 8 CPU threads,2026-12-16,phase1/holdB_eval.py
 "hold-out B, 0.5 M (300 further TEST queries)",foldseek,,Foldseek-GPU default,struct_P@1000,0.1934,,,A40 (borrowed GPU 2) / 8 CPU threads,2026-12-16,phase1/holdB_eval.py
 "hold-out B, 0.5 M (300 further TEST queries)",foldseek,,Foldseek-GPU default,scope_sf_R@1000,0.3043,,,A40 (borrowed GPU 2) / 8 CPU threads,2026-12-16,phase1/holdB_eval.py
+"hold-out B, 0.5 M (300 further TEST queries)",ours,,"tool fast (engine, K1 500)",struct_P@100,0.5978,,,A40 (borrowed GPU 2) / 8 CPU threads,2026-12-16,phase1/holdB_eval.py
+"hold-out B, 0.5 M (300 further TEST queries)",ours,,"tool fast (engine, K1 500)",struct_P@300,0.3257,,,A40 (borrowed GPU 2) / 8 CPU threads,2026-12-16,phase1/holdB_eval.py
+"hold-out B, 0.5 M (300 further TEST queries)",ours,,"tool fast (engine, K1 500)",struct_P@1000,0.1044,,,A40 (borrowed GPU 2) / 8 CPU threads,2026-12-16,phase1/holdB_eval.py
+"hold-out B, 0.5 M (300 further TEST queries)",ours,,"tool fast (engine, K1 500)",scope_sf_R@1000,0.6303,,,A40 (borrowed GPU 2) / 8 CPU threads,2026-12-16,phase1/holdB_eval.py
+"hold-out B, 0.5 M (300 further TEST queries)",ours,,"tool default (engine, K1 1000)",struct_P@100,0.6403,,,A40 (borrowed GPU 2) / 8 CPU threads,2026-12-16,phase1/holdB_eval.py
+"hold-out B, 0.5 M (300 further TEST queries)",ours,,"tool default (engine, K1 1000)",struct_P@300,0.3818,,,A40 (borrowed GPU 2) / 8 CPU threads,2026-12-16,phase1/holdB_eval.py
+"hold-out B, 0.5 M (300 further TEST queries)",ours,,"tool default (engine, K1 1000)",struct_P@1000,0.1425,,,A40 (borrowed GPU 2) / 8 CPU threads,2026-12-16,phase1/holdB_eval.py
+"hold-out B, 0.5 M (300 further TEST queries)",ours,,"tool default (engine, K1 1000)",scope_sf_R@1000,0.7179,,,A40 (borrowed GPU 2) / 8 CPU threads,2026-12-16,phase1/holdB_eval.py
+"hold-out B, 0.5 M (300 further TEST queries)",ours,,"tool sensitive (engine, K1 2000, 3D on 1k)",struct_P@100,0.6747,,,A40 (borrowed GPU 2) / 8 CPU threads,2026-12-16,phase1/holdB_eval.py
+"hold-out B, 0.5 M (300 further TEST queries)",ours,,"tool sensitive (engine, K1 2000, 3D on 1k)",struct_P@300,0.4265,,,A40 (borrowed GPU 2) / 8 CPU threads,2026-12-16,phase1/holdB_eval.py
+"hold-out B, 0.5 M (300 further TEST queries)",ours,,"tool sensitive (engine, K1 2000, 3D on 1k)",struct_P@1000,0.1786,,,A40 (borrowed GPU 2) / 8 CPU threads,2026-12-16,phase1/holdB_eval.py
+"hold-out B, 0.5 M (300 further TEST queries)",ours,,"tool sensitive (engine, K1 2000, 3D on 1k)",scope_sf_R@1000,0.7728,,,A40 (borrowed GPU 2) / 8 CPU threads,2026-12-16,phase1/holdB_eval.py
+"hold-out B, 0.5 M (300 further TEST queries)",ours,,"tool middle 10k, 3D on 5k (engine)",struct_P@100,0.7319,,,A40 (borrowed GPU 2) / 8 CPU threads,2026-12-16,phase1/holdB_eval.py
+"hold-out B, 0.5 M (300 further TEST queries)",ours,,"tool middle 10k, 3D on 5k (engine)",struct_P@300,0.5115,,,A40 (borrowed GPU 2) / 8 CPU threads,2026-12-16,phase1/holdB_eval.py
+"hold-out B, 0.5 M (300 further TEST queries)",ours,,"tool middle 10k, 3D on 5k (engine)",struct_P@1000,0.2682,,,A40 (borrowed GPU 2) / 8 CPU threads,2026-12-16,phase1/holdB_eval.py
+"hold-out B, 0.5 M (300 further TEST queries)",ours,,"tool middle 10k, 3D on 5k (engine)",scope_sf_R@1000,0.8038,,,A40 (borrowed GPU 2) / 8 CPU threads,2026-12-16,phase1/holdB_eval.py
+"hold-out B, 0.5 M (300 further TEST queries)",ours,,"tool GPU-prefilter union 20k, 3D on 5k (engine)",struct_P@100,0.798,,,A40 (borrowed GPU 2) / 8 CPU threads,2026-12-16,phase1/holdB_eval.py
+"hold-out B, 0.5 M (300 further TEST queries)",ours,,"tool GPU-prefilter union 20k, 3D on 5k (engine)",struct_P@300,0.598,,,A40 (borrowed GPU 2) / 8 CPU threads,2026-12-16,phase1/holdB_eval.py
+"hold-out B, 0.5 M (300 further TEST queries)",ours,,"tool GPU-prefilter union 20k, 3D on 5k (engine)",struct_P@1000,0.3605,,,A40 (borrowed GPU 2) / 8 CPU threads,2026-12-16,phase1/holdB_eval.py
+"hold-out B, 0.5 M (300 further TEST queries)",ours,,"tool GPU-prefilter union 20k, 3D on 5k (engine)",scope_sf_R@1000,0.7649,,,A40 (borrowed GPU 2) / 8 CPU threads,2026-12-16,phase1/holdB_eval.py
 "hold-out B, 0.5 M (300 further TEST queries)",ours,,ours + GPU prefilter union u10_wccn5k_gp5k + 3D on 3k,struct_P@100,0.7879,,,A40 (borrowed GPU 2) / 8 CPU threads,2026-12-16,phase1/holdB_eval.py
 "hold-out B, 0.5 M (300 further TEST queries)",ours,,ours + GPU prefilter union u10_wccn5k_gp5k + 3D on 3k,struct_P@300,0.5809,,,A40 (borrowed GPU 2) / 8 CPU threads,2026-12-16,phase1/holdB_eval.py
 "hold-out B, 0.5 M (300 further TEST queries)",ours,,ours + GPU prefilter union u10_wccn5k_gp5k + 3D on 3k,struct_P@1000,0.3368,,,A40 (borrowed GPU 2) / 8 CPU threads,2026-12-16,phase1/holdB_eval.py

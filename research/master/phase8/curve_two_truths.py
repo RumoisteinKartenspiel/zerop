@@ -17,7 +17,7 @@ def fswall(t):
     for d in ("fs_scale", "fs_gpu"):
         f = f"{W}/phase8/{d}/{t}.time.json"
         if os.path.exists(f): v.append(json.load(open(f))["wall_s"]); break
-    rt = t.replace("fs_s9.5ms10k_", "fs_ms10k_")
+    rt = t.replace("fs_s9.5ms100k_", "fs_ms100k_").replace("fs_s9.5ms10k_", "fs_ms10k_")
     v += [json.load(open(f))["wall_s"] for f in glob.glob(f"{W}/phase8/fs_reps/{rt}_r*.time.json")]
     return min(v) * 1000 / 300 if v else None
 scan = {"05": 0.02, "5": 0.18}           # Stage-1 scan (phase 3, measured on GPU 6; 5 M: 0.17-0.19)
@@ -97,7 +97,7 @@ def eng_scale_ms(name, sz):   # engine at 5 M / 7.5 M (p8_eng_scale*: candidates
     return float(np.mean(v)) if v else None
 SRC = {}
 for s_, sz in (("5", "5000000"), ("75", "all")):
-    for lab, e, pre in (("ours default (WCCN K1000)", "default", None), ("ours + middle 10k", "middle10k", None), ("ours + middle 10k, 3D on 3k", "middle10k_w3k", None),
+    for lab, e, pre in (("ours fast (WCCN K500)", "fast_K500", None), ("ours sensitive (WCCN K2000)", "sensitive_K2000", None), ("ours default (WCCN K1000)", "default", None), ("ours + middle 10k", "middle10k", None), ("ours + middle 10k, 3D on 3k", "middle10k_w3k", None),
                         ("ours + GPU prefilter union + middle 20k, 3D on 3k", "union_gp20k_w3k", "gp"), ("ours + GPU prefilter union + middle 20k, 3D on 5k", "union_gp20k_w5k", "gp")):
         m = eng_scale_ms(e, sz)
         if m is None:   # not measured at this size: 0.5 M engine time is a lower bound (resident DB), mark as estimate

@@ -20,6 +20,14 @@ middle2 dump50kB.u20_wccn10k_gp10k@500000_K20000_swn                   P100 0.79
 middle2 dump50kB.u20_wtm10k_gp10k@500000_K20000_swn_r3d3000            P100 0.797 P300 0.594 P1000 0.349 sf 0.769
 middle2 dump50kB.u20_wtm10k_gp10k@500000_K20000_swn_r3d5000            P100 0.798 P300 0.596 P1000 0.358 sf 0.770
 middle2 dump50kB.u20_wtm10k_gp10k@500000_K20000_swn                    P100 0.793 P300 0.578 P1000 0.295 sf 0.765
+middle2 eng_default@B_K0_swn                                           P100 0.640 P300 0.382 P1000 0.142 sf 0.718
+middle2 eng_fast_K500@B_K0_swn                                         P100 0.598 P300 0.326 P1000 0.104 sf 0.630
+middle2 eng_middle10k@B_K0_swn                                         P100 0.730 P300 0.504 P1000 0.241 sf 0.823
+middle2 eng_middle10k_w3k@B_K0_swn                                     P100 0.732 P300 0.511 P1000 0.266 sf 0.804
+middle2 eng_middle10k_w5k@B_K0_swn                                     P100 0.732 P300 0.511 P1000 0.268 sf 0.804
+middle2 eng_sensitive_K2000@B_K0_swn                                   P100 0.675 P300 0.426 P1000 0.179 sf 0.773
+middle2 eng_union_gp20k_w3k@B_K0_swn                                   P100 0.797 P300 0.595 P1000 0.353 sf 0.767
+middle2 eng_union_gp20k_w5k@B_K0_swn                                   P100 0.798 P300 0.598 P1000 0.360 sf 0.765
 fs_default_B                                                           P100 0.674 P300 0.445 P1000 0.198 sf 0.323
 fs_exh_B                                                               P100 0.750 P300 0.553 P1000 0.332 sf 0.629
 fs_ms10k_B                                                             P100 0.728 P300 0.521 P1000 0.297 sf 0.502

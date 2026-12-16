@@ -3,13 +3,13 @@ pipeline,family,size,ms_per_query,time_source,struct_P@100,struct_P@1000,struct_
 0p K1000,0p,5 M,8.5,sum of measured stages,0.705,0.25,0.0101,0.321,1000
 0p K1000,0p,7.5 M,8.6,sum of measured stages,0.743,0.286,0.0079,0.287,1000
 ours fast (WCCN K500),ours,0.5 M,9.8,measured end-to-end in the engine (excl. DB open),0.589,0.11,0.0386,0.609,500
-ours fast (WCCN K500),ours,5 M,10.0,estimate: engine time of 0.5 M (resident DB; lower bound) + scan / prefilter measured at N,0.833,0.232,0.0103,0.391,500
+ours fast (WCCN K500),ours,5 M,20.8,engine measured at N (streamed candidates) + scan / prefilter measured at N,0.833,0.232,0.0103,0.391,500
 ours fast (WCCN K500),ours,7.5 M,10.1,estimate: engine time of 0.5 M (resident DB; lower bound) + scan / prefilter measured at N,0.86,0.26,0.0079,0.351,500
 ours default (WCCN K1000),ours,0.5 M,13.1,measured end-to-end in the engine (excl. DB open),0.631,0.157,0.0515,0.698,1000
 ours default (WCCN K1000),ours,5 M,29.1,engine measured at N (streamed candidates) + scan / prefilter measured at N,0.858,0.369,0.0154,0.464,1000
 ours default (WCCN K1000),ours,7.5 M,32.3,engine measured at N (streamed candidates) + scan / prefilter measured at N,0.879,0.422,0.0121,0.422,1000
 ours sensitive (WCCN K2000),ours,0.5 M,18.3,measured end-to-end in the engine (excl. DB open),0.665,0.191,0.0618,0.732,1000
-ours sensitive (WCCN K2000),ours,5 M,18.5,estimate: engine time of 0.5 M (resident DB; lower bound) + scan / prefilter measured at N,0.876,0.439,0.0185,0.477,1000
+ours sensitive (WCCN K2000),ours,5 M,36.3,engine measured at N (streamed candidates) + scan / prefilter measured at N,0.876,0.439,0.0185,0.477,1000
 ours sensitive (WCCN K2000),ours,7.5 M,18.6,estimate: engine time of 0.5 M (resident DB; lower bound) + scan / prefilter measured at N,0.894,0.498,0.0144,0.438,1000
 ours + middle 10k,ours,0.5 M,41.9,measured end-to-end in the engine (excl. DB open),0.722,0.246,0.082,0.744,1000
 ours + middle 10k,ours,5 M,81.2,engine measured at N (streamed candidates) + scan / prefilter measured at N,0.901,0.538,0.0237,0.473,1000
@@ -39,7 +39,7 @@ ours + GPU prefilter union + middle 20k,union,7.5 M,128.9,sum of measured stages
 ours + Foldseek-GPU union + middle 10k,union,0.5 M,116.1,sum of measured stages,0.763,0.291,0.1005,0.716,1000
 ours + Foldseek-GPU union + middle 10k,union,5 M,202.7,sum of measured stages,0.925,0.629,0.0302,0.412,1000
 Foldseek -s 4,fs,0.5 M,16.1,measured (Foldseek wall / 300),0.483,0.128,0.0455,0.226,333
-Foldseek -s 4,fs,5 M,76.7,measured (Foldseek wall / 300),0.707,0.369,0.0164,0.123,544
+Foldseek -s 4,fs,5 M,69.3,measured (Foldseek wall / 300),0.707,0.369,0.0164,0.123,544
 Foldseek -s 4,fs,7.5 M,90.4,measured (Foldseek wall / 300),0.727,0.424,0.013,0.114,583
 Foldseek default,fs,0.5 M,37.4,measured (Foldseek wall / 300),0.648,0.2,0.0704,0.336,466
 Foldseek default,fs,5 M,255.3,measured (Foldseek wall / 300),0.853,0.474,0.0224,0.166,667
@@ -48,7 +48,7 @@ Foldseek max-seqs 10k,fs,0.5 M,80.7,measured (Foldseek wall / 300),0.697,0.292,0
 Foldseek max-seqs 10k,fs,5 M,346.2,measured (Foldseek wall / 300),0.885,0.617,0.0306,0.229,3697
 Foldseek max-seqs 10k,fs,7.5 M,439.2,measured (Foldseek wall / 300),0.902,0.673,0.0233,0.185,4095
 Foldseek max-seqs 100k,fs,0.5 M,320.7,measured (Foldseek wall / 300),0.714,0.321,0.118,0.573,4797
-Foldseek max-seqs 100k,fs,5 M,740.9,measured (Foldseek wall / 300),0.901,0.668,0.0345,0.25,12806
+Foldseek max-seqs 100k,fs,5 M,695.5,measured (Foldseek wall / 300),0.901,0.668,0.0345,0.25,12806
 Foldseek max-seqs 100k,fs,7.5 M,961.2,measured (Foldseek wall / 300),0.914,0.723,0.0261,0.201,15039
 Foldseek exhaustive,fs,0.5 M,780.8,measured (Foldseek wall / 300),0.739,0.36,0.1307,0.624,999
 Foldseek exhaustive,fs,5 M,6565.6,measured (Foldseek wall / 300),0.91,0.691,0.0373,0.27,28386

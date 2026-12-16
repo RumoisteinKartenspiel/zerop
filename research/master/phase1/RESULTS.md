@@ -514,3 +514,10 @@ fast K500: 20.6 ms/query engine, P@100 0.833, P@1000 0.232; sensitive K2000 (3D 
 0.876 / 0.447; union WCCN 5k + GPU prefilter 10k, 3D 5k: 193 ms engine, 0.931 / 0.703 (20k union: 200 ms, 0.933 / 0.710).
 At 5 M the smaller union saves only 4 % of engine time (streamed gather and 3D dominate), so the 20k union stays the
 deep-list setting.
+
+### Hold-out B with the engine as the tool runs it (measured 04:21-04:25, `jobs/p1_holdB_engine.sh`, v8)
+P@100 / P@300 / P@1000 (SCOPe sf R@1000): fast K500 0.598 / 0.326 / 0.104 (0.630); default 0.640 / 0.382 / 0.142 (0.718);
+sensitive K2000 0.675 / 0.426 / 0.179 (0.773); middle 10k 0.730 / 0.504 / 0.241 (0.823), 3D on 5k 0.732 / 0.511 / 0.268
+(0.804); GPU-prefilter union 20k, 3D on 5k **0.798 / 0.598 / 0.360** (0.765). The in-engine middle stage reproduces the
+python middle2 lists (union 0.360 vs 0.359). Foldseek default / exhaustive on B: 0.674 / 0.445 / 0.198 (0.323) and
+0.750 / 0.553 / 0.332 (0.629).

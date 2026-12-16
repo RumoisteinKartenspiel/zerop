@@ -11,6 +11,9 @@ pick = {"middle2 dump50kB.sum0.5-wccn0.1+csls@500000_K1000_vec": "ours default (
         "middle2 dump50kB.sum0.5-wtm0.1+csls@500000_K10000_swn_r3d5000": "label-free: wtm + middle 10k, 3D on 5k",
         "middle2 dump50kB.u20_wtm10k_gp10k@500000_K20000_swn_r3d5000": "label-free: wtm + GPU prefilter union + middle 20k, 3D on 5k",
         "fs_default_B": "Foldseek default", "fs_ms10k_B": "Foldseek max-seqs 10k", "fs_exh_B": "Foldseek exhaustive", "fsgpu_default_B": "Foldseek-GPU default"}
+for k, lab in (("fast_K500", "tool fast (engine, K1 500)"), ("default", "tool default (engine, K1 1000)"), ("sensitive_K2000", "tool sensitive (engine, K1 2000, 3D on 1k)"),
+               ("middle10k_w5k", "tool middle 10k, 3D on 5k (engine)"), ("union_gp20k_w5k", "tool GPU-prefilter union 20k, 3D on 5k (engine)")):
+    pick[f"middle2 eng_{k}@B_K0_swn"] = lab
 for k in m:   # smaller unions (p1u_budget3d), if present
     if k.startswith("middle2 dump50kB.u1") and "r3d" in k:
         u = k.split("dump50kB.")[1].split("@")[0]; pick[k] = f"ours + GPU prefilter union {u} + 3D on {k.split('r3d')[1][0]}k"
