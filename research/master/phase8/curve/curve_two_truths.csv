@@ -4,13 +4,13 @@ pipeline,family,size,ms_per_query,time_source,struct_P@100,struct_P@1000,struct_
 0p K1000,0p,7.5 M,8.6,"estimate: sum of stages (middle / 3D stages measured at 0.5 M, resident; lower bound at this size)",0.743,0.286,0.0079,0.287,1000
 ours fast (WCCN K500),ours,0.5 M,9.8,measured end-to-end in the engine (excl. DB open),0.589,0.11,0.0386,0.609,500
 ours fast (WCCN K500),ours,5 M,18.9,engine measured at N (streamed candidates) + scan / prefilter measured at N,0.833,0.232,0.0103,0.391,500
-ours fast (WCCN K500),ours,7.5 M,10.1,estimate: engine time of 0.5 M (resident DB; lower bound) + scan / prefilter measured at N,0.86,0.26,0.0079,0.351,500
+ours fast (WCCN K500),ours,7.5 M,22.3,engine measured at N (streamed candidates) + scan / prefilter measured at N,0.86,0.26,0.0079,0.351,500
 ours default (WCCN K1000),ours,0.5 M,13.1,measured end-to-end in the engine (excl. DB open),0.631,0.157,0.0515,0.698,1000
 ours default (WCCN K1000),ours,5 M,26.2,engine measured at N (streamed candidates) + scan / prefilter measured at N,0.858,0.369,0.0154,0.464,1000
 ours default (WCCN K1000),ours,7.5 M,32.3,engine measured at N (streamed candidates) + scan / prefilter measured at N,0.879,0.422,0.0121,0.422,1000
 ours sensitive (WCCN K2000),ours,0.5 M,18.3,measured end-to-end in the engine (excl. DB open),0.665,0.191,0.0618,0.732,1000
 ours sensitive (WCCN K2000),ours,5 M,32.6,engine measured at N (streamed candidates) + scan / prefilter measured at N,0.876,0.439,0.0185,0.477,1000
-ours sensitive (WCCN K2000),ours,7.5 M,18.6,estimate: engine time of 0.5 M (resident DB; lower bound) + scan / prefilter measured at N,0.894,0.498,0.0144,0.438,1000
+ours sensitive (WCCN K2000),ours,7.5 M,38.0,engine measured at N (streamed candidates) + scan / prefilter measured at N,0.894,0.498,0.0144,0.438,1000
 ours + middle 10k,ours,0.5 M,41.9,measured end-to-end in the engine (excl. DB open),0.722,0.246,0.082,0.744,1000
 ours + middle 10k,ours,5 M,76.2,engine measured at N (streamed candidates) + scan / prefilter measured at N,0.901,0.538,0.0237,0.473,1000
 ours + middle 10k,ours,7.5 M,85.1,engine measured at N (streamed candidates) + scan / prefilter measured at N,0.916,0.594,0.018,0.418,1000

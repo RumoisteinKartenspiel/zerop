@@ -553,3 +553,8 @@ significantly better at both sizes (lower bounds just above zero); the GPU-prefi
 7.5 M are ahead on the point estimate but their fold-cluster CIs include zero, so for them the claim at @1000 and scale is
 "at least equal to Foldseek exhaustive, at 1/27-1/31 of its time", not "better". (Set A also chose the budgets; hold-out B
 at 0.5 M is significant for all variants.)
+
+### Tool modes at 7.5 M (structure truth; 05:10)
+fast K500 P@100 0.860 / P@1000 0.260 (22 ms engine); sensitive K2000 0.895 / 0.505 (38 ms); WCCN 5k + GPU prefilter 10k,
+3D 5k 0.944 / 0.752 (186 ms engine) vs 20k union 0.945 / 0.759 (218 ms). Foldseek-GPU default 0.861 / 0.524 at 98 ms:
+our sensitive mode beats it at 38 ms (+ scan).

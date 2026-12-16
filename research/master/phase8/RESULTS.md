@@ -335,3 +335,11 @@ timings asked for by the protocol are still to be taken when the STOP on lane `z
 Engine ms/query v8 -> v10: union 20k 3D 5k 200 -> 189, middle 10k 81 -> 76, default 29 -> 26 (lists unchanged). A 5-10 %
 gain on the page-cache-backed DB (none on the RAM disk), consistent with the serial gather -> kernel structure being the
 main cost.
+
+Fourth A40 (GPU 1, `jobs/p8_e2e_rep3.sh`, 04:55-05:04): fast 9.8 / 9.3, default 12.8 / 12.7, sensitive 16.7 / 17.0, middle 10k
+40.0 / 40.2, middle 3D 3k 51.9 / 49.5, 3D 5k 61.5 / 59.3, GPU union 3D 3k 91.2 / 91.1, 3D 5k 99.5 / 98.8 ms/query. Over four
+GPUs x two repeats the GPU-union 3D-5k pipeline runs 97.9-107.4 ms (mean 103.8) in the engine.
+
+## Tool modes at 7.5 M (`jobs/p8_eng_scale2_75.sh`, v8, streamed; 04:08-05:01)
+Engine ms/query (two repeats): fast K500 22.4 / 21.6, sensitive K2000 38.5 / 37.0, union WCCN 5k + GPU prefilter 10k with 3D
+on 5k 178.8 / 193.8 (20k union 230.8 / 204.9 in this run, 218 earlier; default 32.0 / 32.2). Lists identical to v7.
