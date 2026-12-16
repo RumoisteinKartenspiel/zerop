@@ -355,3 +355,11 @@ Engine ms/query excl. DB open (2 repeats): fast K500 10.0 / 9.3, default 13.3 / 
 Within the spread of the four borrowed A40s. The curve (Table 12) now takes 0.5 M engine times from this run; end to end
 GPU union 3D 5k = 109 ms per query (scan + Foldseek-GPU prefilter + engine) vs Foldseek exhaustive 781 ms (1/7).
 Queued on GPU 6: v10 at 5 M and 7.5 M (all eight pipelines), Foldseek-GPU 7.5 M timing.
+
+## FINAL engine timings at 5 M / 7.5 M on GPU 6 (v10, 8 gather threads; `jobs/p8_eng_scale_gpu6_*.sh`, 05:40-06:35)
+ms/query, 2 repeats, 5 M | 7.5 M: fast 18.3 / 18.4 | 20.2 / 20.1; default 26.9 / 27.0 | 28.4 / 28.4; sensitive 32.7 / 32.6 |
+34.2 / 34.2; middle 10k 78.1 / 78.0 | 76.8 / 76.2; middle 3D 3k 94.2 / 93.9 | 93.7 / 96.1; union 15k 3D 5k 176.1 / 172.3 |
+176.9 / 176.3; GPU union 20k 3D 3k 179.7 / 180.4 | 184.3 / 178.7; 3D 5k 187.4 / 182.2 | 202.4 / 203.1.
+Foldseek-GPU at 7.5 M on GPU 6 (`p8_fsgpu75M_gpu6`): default 94.0 / 94.4, --max-seqs 10000 175.4 / 175.2 ms/query.
+The curve now takes all engine and Foldseek-GPU 7.5 M times from GPU 6. Still from borrowed A40s: the Foldseek-GPU ungapped
+prefilter of the union (10 ms at 0.5 M) and the vector scan.

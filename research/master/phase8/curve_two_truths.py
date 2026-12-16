@@ -10,7 +10,7 @@ out = sys.argv[1]; W = "/home/noahh/frontier_testbed/zerop_master"
 T05 = json.load(open(W + "/phase1/truth/two_truths.json"))["methods"]; T5 = json.load(open(W + "/phase1/truth/two_truths_5M.json"))["methods"]
 def fswall(t):
     if t.startswith("fsgpu_") and t.endswith("_all"):
-        fs = glob.glob(f"{W}/phase8/fs_gpu_xlane/{t}_r*.time.json")
+        fs = glob.glob(f"{W}/phase8/fs_gpu_gpu6/{t}_r*.time.json") or glob.glob(f"{W}/phase8/fs_gpu_xlane/{t}_r*.time.json")   # GPU 6 final run first
         return float(np.median([json.load(open(f))["wall_s"] for f in fs])) * 1000 / 300 if fs else None
     # Foldseek CPU: fastest of the first run and the timing repeats (phase8/fs_reps; shared machine -> favour the competitor)
     v = []

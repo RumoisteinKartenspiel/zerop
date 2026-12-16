@@ -625,3 +625,12 @@ From here on times come from `date`.
   (v10, eight pipelines), p8_fsgpu75M_gpu6 (Foldseek-GPU timing). These replace the borrowed-GPU times in Tables 12/2.
   CPU: p8_zz_cpu16_quiet running (quiet-machine CPU timings).
 - 05:49 GPU 6 queue: eng_scale_gpu6_5M running, then eng_scale_gpu6_75M, fsgpu75M_gpu6 (agent-free; curve picks them up automatically on rerun of phase8/curve_two_truths.py).
+
+## 06:41 coordinator 06:0x hardening order; verifier result
+- Verifier (independent Opus helper, raw files only): recomputed tables match; BUT Foldseek exhaustive at 5 M / 7.5 M / hold-out B
+  used -e 10 (protocol: -e inf). On complete queries the 7.5 M gain is ~0 at @100 and negative at @1000. Scale + hold-out claims
+  SUSPENDED in RESULTS / STORY / abstract. Rerun queued: jobs/p8_fs_exh_einf.sh (cpu2): B, 7.5 M, 5 M with -e inf.
+- 0.5 M set A stands; on independent TM-align truth larger (+0.043 @1000). Truth for tables is leak-free; scorer bias noted
+  (0p truth scores all our pairs, not 14 % of Foldseek's top 1000) -> report TM-align truth alongside.
+- Dependency on Foldseek's prefilter now stated in STORY and abstract. Next: own GPU candidate source in the engine.
+- GPU 6 final timings done for 0.5 M, 5 M, 7.5 M engine (phase8/e2e_gpu6, eng_scale_gpu6); Foldseek-GPU 7.5 M timing running.

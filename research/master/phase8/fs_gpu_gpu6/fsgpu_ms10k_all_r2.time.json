@@ -1,0 +1,1 @@
+{"wall_s": 52.552028728, "load": "40.05 41.52 44.49", "args": "--gpu 1 --max-seqs 10000 -e 10", "cuda_visible": "6"}
