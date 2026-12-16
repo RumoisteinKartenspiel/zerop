@@ -1,0 +1,16 @@
+eng_fast_K500_r1	5.192	17.31	63.42 69.76 72.52	K1 500, 3D on 500
+eng_fast_K500_r2	5.090	16.97	63.55 69.68 72.48	K1 500, 3D on 500
+eng_default_r1	6.188	20.63	61.94 69.02 72.22	K1 1000, 3D on 1000
+eng_default_r2	6.276	20.92	62.19 68.96 72.18	K1 1000, 3D on 1000
+eng_sensitive_K2000_r1	7.558	25.19	58.88 67.90 71.78	K1 2000, 3D on 1000
+eng_sensitive_K2000_r2	7.630	25.43	58.65 67.70 71.70	K1 2000, 3D on 1000
+eng_middle10k_r1	14.741	49.14	62.63 67.88 71.65	K1 10000, 3D on 1000
+eng_middle10k_r2	14.625	48.75	63.88 67.89 71.59	K1 10000, 3D on 1000
+eng_middle10k_w3k_r1	17.186	57.29	67.56 68.45 71.70	K1 10000, 3D on 3000
+eng_middle10k_w3k_r2	17.255	57.52	71.82 69.36 71.94	K1 10000, 3D on 3000
+eng_middle10k_w5k_r1	20.323	67.74	76.44 70.58 72.29	K1 10000, 3D on 5000
+eng_middle10k_w5k_r2	20.397	67.99	73.07 70.13 72.10	K1 10000, 3D on 5000
+eng_union_gp20k_w3k_r1	88.471	294.90	69.17 70.01 71.91	GPU prefilter + union + K1 20000, 3D on 3000
+eng_union_gp20k_w3k_r2	90.141	300.47	70.59 70.67 72.00	GPU prefilter + union + K1 20000, 3D on 3000
+eng_union_gp20k_w5k_r1	88.477	294.92	66.09 69.34 71.42	GPU prefilter + union + K1 20000, 3D on 5000
+eng_union_gp20k_w5k_r2	87.283	290.94	69.14 69.41 71.25	GPU prefilter + union + K1 20000, 3D on 5000

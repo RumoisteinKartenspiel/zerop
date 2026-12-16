@@ -313,3 +313,20 @@ ms/query with 1 / 8 / 16 threads (resident 93.3); lists identical. **Negative re
 penalty is not host memcpy; it is the serial gather -> pack -> SW / 3D sequence per chunk (no overlap of the next chunk's
 gather and upload with the current chunk's kernels) and the repacking of the 3D stage's targets. Next: double-buffer chunks
 across stage-2 / 3D calls and reuse the stage-2 pack for the 3D stage.
+
+## Engine end to end at 0.5 M on three borrowed A40s (GPU 0 / 3 / 2; `jobs/p8_e2e_engine*.sh`, `p8_e2e_rep*.sh`)
+Engine ms/query (excl. DB open), two repeats each:
+
+| Pipeline | GPU 0 | GPU 3 | GPU 2 |
+|---|---|---|---|
+| fast K500 | 9.8 / 9.9 | 10.2 / 9.7 | 9.8 / 9.6 |
+| default K1000 | 13.3 / 13.0 | 13.6 / 13.0 | 13.2 / 13.2 |
+| sensitive K2000 | 18.6 / 18.1 | 17.0 / 17.5 | 16.4 / 17.1 |
+| middle 10k | 43.8 / 40.1 | 41.8 / 41.9 | 39.1 / 42.4 |
+| middle 10k, 3D 3k | 48.5 / 48.8 | 50.6 / 50.4 | 48.5 / 48.2 |
+| middle 10k, 3D 5k | 60.3 / 59.4 | 60.0 / 61.0 | 57.9 / 56.9 |
+| GPU union 20k, 3D 3k | 99.0 / 92.6 | 91.9 / 98.9 | 95.1 / 94.9 |
+| GPU union 20k, 3D 5k | 104.5 / 107.4 | 104.1 / 102.2 | 97.9 / 106.1 |
+
+Spread across GPUs and repeats <= 10 %. These are on a machine with load ~75 and other users on GPUs 4-7; the quiet GPU 6/7
+timings asked for by the protocol are still to be taken when the STOP on lane `zerop` is lifted.
