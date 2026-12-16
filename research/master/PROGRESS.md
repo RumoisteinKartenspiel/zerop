@@ -624,3 +624,4 @@ From here on times come from `date`.
 - Now on GPU 6 (lane zerop, in order): p8_e2e_gpu6 (all 0.5 M modes, 2 reps), p8_eng_scale_gpu6_5M, p8_eng_scale_gpu6_75M
   (v10, eight pipelines), p8_fsgpu75M_gpu6 (Foldseek-GPU timing). These replace the borrowed-GPU times in Tables 12/2.
   CPU: p8_zz_cpu16_quiet running (quiet-machine CPU timings).
+- 05:49 GPU 6 queue: eng_scale_gpu6_5M running, then eng_scale_gpu6_75M, fsgpu75M_gpu6 (agent-free; curve picks them up automatically on rerun of phase8/curve_two_truths.py).
