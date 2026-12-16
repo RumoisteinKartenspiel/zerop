@@ -330,3 +330,8 @@ Engine ms/query (excl. DB open), two repeats each:
 
 Spread across GPUs and repeats <= 10 %. These are on a machine with load ~75 and other users on GPUs 4-7; the quiet GPU 6/7
 timings asked for by the protocol are still to be taken when the STOP on lane `zerop` is lifted.
+
+## v10 multithreaded gather at 5 M (disk-backed candidate DB; `jobs/p8_eng_scale3.sh`, 8 threads)
+Engine ms/query v8 -> v10: union 20k 3D 5k 200 -> 189, middle 10k 81 -> 76, default 29 -> 26 (lists unchanged). A 5-10 %
+gain on the page-cache-backed DB (none on the RAM disk), consistent with the serial gather -> kernel structure being the
+main cost.

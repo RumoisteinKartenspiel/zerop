@@ -526,3 +526,8 @@ python middle2 lists (union 0.360 vs 0.359). Foldseek default / exhaustive on B:
 WCCN 10k + Foldseek k-mer prefilter 10k, 3D on 3k / 5k: P@100 0.798 / 0.799, P@300 0.598 / 0.601, P@1000 0.354 / **0.363**
 (SCOPe sf 0.766). Minus Foldseek exhaustive (3D 3k): +0.049 [+0.035, +0.065] @100, +0.045 [+0.033, +0.059] @300, +0.022
 [+0.012, +0.033] @1000. Both prefilters (GPU ungapped, CPU k-mer) give the same result on held-out queries.
+
+### 3D on the top 10k (measured 04:37-04:43, `jobs/p1r3_wide10k.sh`)
+GPU-prefilter union 20k, 0.5 M. Set A structure P@1000 by 3D budget: 2k 0.348, 3k 0.361, 5k 0.370, 10k 0.376 (P@100 flat
+0.779-0.781). Hold-out B: 5k 0.359, 10k 0.365; minus Foldseek exhaustive +0.034 [+0.023, +0.046] @1000. The gain keeps
+growing but flattens (+0.006 for doubling 5k -> 10k, at roughly +30 ms/query of 3D at 0.5 M); 5k stays the default deep setting.
