@@ -231,8 +231,10 @@ show(f"Scanning 55 M entries costs {b[b.setting.str.startswith('bits512')].value
     md("### Fig. 5 / Table 12. Accuracy versus time at database scale on two truths (0.5 M, 5 M and 7.5 M entries)\n\n*Status: measured "
        "accuracy; times from measured stage costs (end-to-end runs in progress). Structure truth: 0p TM >= 0.5 from exhaustive runs only "
        "(no method's list contributes); precision with a fixed denominator. SCOPe: superfamily recall@1000. 300 TEST queries.*"),
-    code("""c = rd('tab12_two_truths_curve.csv')
-display(c.round(3))
+    code("""l = rd('tab12_two_truths_curve.csv')
+c = l.pivot_table(index=['benchmark','method','setting','version'], columns='metric', values='value', aggfunc='first').reset_index()
+c['size'] = c.benchmark.str.extract(r'scale ([0-9.]+ M)')[0]; c['family'] = c['method']; c['pipeline'] = c['setting']
+display(c[['size','pipeline','ms_per_query','struct_P@100','struct_P@1000','scope_sf_R@1000','version']].sort_values(['size','ms_per_query']).round(3))
 col = {'0p': style.color('0p'), 'ours': '#1f5fa8', 'union': '#2a9d8f', 'fs': '#c0392b', 'fsg': '#e67e22'}
 sizes = [s for s in ['0.5 M', '5 M', '7.5 M'] if s in set(c['size'])]
 fig, ax = plt.subplots(2, len(sizes), figsize=(3.2 * len(sizes), 5.6), squeeze=False)

@@ -9,6 +9,9 @@ import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
 out = sys.argv[1]; W = "/home/noahh/frontier_testbed/zerop_master"
 T05 = json.load(open(W + "/phase1/truth/two_truths.json"))["methods"]; T5 = json.load(open(W + "/phase1/truth/two_truths_5M.json"))["methods"]
 def fswall(t):
+    if t.startswith("fsgpu_") and t.endswith("_all"):
+        fs = glob.glob(f"{W}/phase8/fs_gpu_xlane/{t}_r*.time.json")
+        return float(np.median([json.load(open(f))["wall_s"] for f in fs])) * 1000 / 300 if fs else None
     for d in ("fs_scale", "fs_gpu"):
         f = f"{W}/phase8/{d}/{t}.time.json"
         if os.path.exists(f): return json.load(open(f))["wall_s"] * 1000 / 300
@@ -44,6 +47,8 @@ rows = [  # label, family, key(size), time(size)
  (f"ours + k-mer union + middle 20k, 3D on {R3 // 1000}k", "union", lambda s: mk("u20_wccn10k_km10k")(s) + f"_K20000_swn_r3d{R3}", lambda s: scan[s] + KMER[s] + MID20 + K1000 * R3 / 1000 if KMER.get(s) else None),
  ("ours + GPU prefilter union + middle 20k", "union", lambda s: mk("u20_wccn10k_gp10k")(s) + "_K20000_swn", lambda s: scan[s] + GPREF[s] + MID20 + K1000 if GPREF.get(s) else None),
  ("ours + GPU prefilter union + middle 20k, 3D on 3k", "union", lambda s: mk("u20_wccn10k_gp10k")(s) + "_K20000_swn_r3d3000", lambda s: scan[s] + GPREF[s] + MID20 + 3 * K1000 if GPREF.get(s) else None),
+ ("ours + GPU prefilter union + middle 20k, 3D on 5k", "union", lambda s: mk("u20_wccn10k_gp10k")(s) + "_K20000_swn_r3d5000", lambda s: scan[s] + GPREF[s] + MID20 + 5 * K1000 if GPREF.get(s) else None),
+ ("ours + k-mer union + middle 20k, 3D on 5k", "union", lambda s: mk("u20_wccn10k_km10k")(s) + "_K20000_swn_r3d5000", lambda s: scan[s] + KMER[s] + MID20 + 5 * K1000 if KMER.get(s) else None),
  ("ours + middle 10k, 3D on 3k", "ours", lambda s: mk("sum0.5-wccn0.1+csls")(s) + "_K10000_swn_r3d3000", lambda s: scan[s] + MID10 + 3 * K1000),
  ("ours + Foldseek-GPU union + middle 10k", "union", lambda s: mk("union_v5k_fsg5k")(s) + "_K10000_swn", lambda s: scan[s] + FSG10[s] + MID10 + K1000 if FSG10.get(s) else None),
  ("Foldseek -s 4", "fs", fsk("fs_s4"), lambda s: fswall("fs_s4_" + SZ[s][0])),
@@ -51,8 +56,8 @@ rows = [  # label, family, key(size), time(size)
  ("Foldseek max-seqs 10k", "fs", fsk("fs_s9.5ms10k"), lambda s: fswall("fs_s9.5ms10k_" + SZ[s][0])),
  ("Foldseek max-seqs 100k", "fs", fsk("fs_s9.5ms100k"), lambda s: fswall("fs_s9.5ms100k_" + SZ[s][0])),
  ("Foldseek exhaustive", "fs", fsk("fs_exh"), lambda s: fswall("fs_exh_" + SZ[s][0])),
- ("Foldseek-GPU default", "fsg", fsk("fsgpu_default"), lambda s: fswall("fsgpu_default_" + SZ[s][0])),
- ("Foldseek-GPU max-seqs 10k", "fsg", fsk("fsgpu_ms10k"), lambda s: fswall("fsgpu_ms10k_" + SZ[s][0])),
+ ("Foldseek-GPU default", "fsg", lambda s: "fs_gpu_default_all" if s == "75" else f"fsgpu_default_{SZ[s][0]}", lambda s: fswall("fsgpu_default_" + SZ[s][0])),
+ ("Foldseek-GPU max-seqs 10k", "fsg", lambda s: "fs_gpu_ms10k_all" if s == "75" else f"fsgpu_ms10k_{SZ[s][0]}", lambda s: fswall("fsgpu_ms10k_" + SZ[s][0])),
 ]
 TT = {"05": (T05, "structure_dense_only")}; TT["5"] = (T5, "structure_tm0.5")
 f75 = W + "/phase1/truth/two_truths_75M.json"
@@ -63,12 +68,17 @@ def eng_ms(name):   # engine-internal ms/query, SCOPe + AFDB part, DB open exclu
         fs = [f"{W}/phase8/e2e/{name}_r{r}_{p}.timing.json" for p in ("scope", "afdb")]
         if all(os.path.exists(f) for f in fs): v.append(sum(json.load(open(f))["internal_total_s"] - json.load(open(f))["db_load_s"] for f in fs) * 1000 / 300)
     return float(np.mean(v)) if v else None
-MEAS = {("ours default (WCCN K1000)", "05"): eng_ms("default"), ("ours + middle 10k", "05"): eng_ms("middle10k"),
+MEAS = {("ours + GPU prefilter union + middle 20k, 3D on 5k", "05"): (eng_ms("union_gp20k_w5k") + GPREF["05"]) if eng_ms("union_gp20k_w5k") else None,
+        ("ours fast (WCCN K500)", "05"): eng_ms("fast_K500"), ("ours sensitive (WCCN K2000)", "05"): eng_ms("sensitive_K2000"),
+        ("ours default (WCCN K1000)", "05"): eng_ms("default"), ("ours + middle 10k", "05"): eng_ms("middle10k"),
         ("ours + middle 10k, 3D on 3k", "05"): eng_ms("middle10k_w3k"),
         ("ours + GPU prefilter union + middle 20k, 3D on 3k", "05"): (eng_ms("union_gp20k_w3k") + GPREF["05"]) if eng_ms("union_gp20k_w3k") else None}
 for s_ in ("5", "75"):   # engine stages after Stage 1 do not depend on N (they see K1 candidates); scan and prefilter measured at N
     for lab, e in (("ours default (WCCN K1000)", "default"), ("ours + middle 10k", "middle10k"), ("ours + middle 10k, 3D on 3k", "middle10k_w3k")):
         if eng_ms(e): MEAS[(lab, s_)] = eng_ms(e) + scan[s_] - scan["05"]
+    for lab, e in (("ours fast (WCCN K500)", "fast_K500"), ("ours sensitive (WCCN K2000)", "sensitive_K2000")):
+        if eng_ms(e): MEAS[(lab, s_)] = eng_ms(e) + scan[s_] - scan["05"]
+    if eng_ms("union_gp20k_w5k") and GPREF.get(s_): MEAS[("ours + GPU prefilter union + middle 20k, 3D on 5k", s_)] = eng_ms("union_gp20k_w5k") + GPREF[s_] + scan[s_] - scan["05"]
     if eng_ms("union_gp20k_w3k") and GPREF.get(s_): MEAS[("ours + GPU prefilter union + middle 20k, 3D on 3k", s_)] = eng_ms("union_gp20k_w3k") + GPREF[s_] + scan[s_] - scan["05"]
 tab = []
 for lab, fam, kf, tf in rows:
@@ -96,5 +106,10 @@ for j, sz in enumerate(szs):
         a.set_xscale("log"); a.set_title(f"{sz} entries", fontsize=9); a.set_ylabel(yl, fontsize=8); a.set_xlabel("ms per query", fontsize=8)
 fig.tight_layout(); fig.savefig(out + "/curve_two_truths.png", dpi=180); fig.savefig(out + "/curve_two_truths.pdf")
 os.makedirs(W + "/phase8/paper_rows", exist_ok=True)
-import shutil; shutil.copy(out + "/curve_two_truths.csv", W + "/phase8/paper_rows/tab12_two_truths_curve.csv")
+import datetime
+with open(W + "/phase8/paper_rows/tab12_two_truths_curve.csv", "w", newline="") as f:   # long schema of the paper data files
+    w = csv.writer(f); w.writerow(["benchmark", "method", "version", "setting", "metric", "value", "ci_lo", "ci_hi", "hardware", "date", "run_record"])
+    for r in tab:
+        for m in ("ms_per_query", "struct_P@100", "struct_P@1000", "struct_R@1000", "scope_sf_R@1000", "list_len"):
+            if r[m] is not None: w.writerow([f"AFDB scale {r['size']} (300 TEST queries)", r["family"], r["time_source"], r["pipeline"], m, r[m], "", "", "A40 / 16 CPU threads", datetime.date.today().isoformat(), "phase8/curve_two_truths.py"])
 for r in tab: print(r)
