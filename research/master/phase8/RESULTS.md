@@ -265,3 +265,23 @@ At 5 M the GPU-prefilter union with 3D on 3k / 5k reaches structure P@1000 0.705
 established (the first run used the fs_scale subset DB built before the createsubdb header fix). **The curve now takes the
 fastest of first run and repeats for every Foldseek CPU setting and for the k-mer prefilter** (favours the competitor), so
 Foldseek exhaustive at 0.5 M is 781 ms/query, and ratios against it in STORY are recomputed.
+
+## Engine at 5 M / 7.5 M measured, v7 vs v8 (02:38-03:30, borrowed A40 GPUs 0 / 1; `jobs/p8_eng_scale*.sh`)
+Engine v8 (`--bound-scan-max-res 0`) gives byte-identical hit lists to v7 for every pipeline at both sizes (checked:
+`phase8/eng_scale/*_agree.txt`, all pairs common, max score difference 0.000) and runs the int16 SW kernel. Engine
+ms/query (excl. DB open; SW / 3D in brackets), v7 -> v8 (mean of 2 repeats):
+
+| Pipeline | 5 M | 7.5 M |
+|---|---|---|
+| default K1000 | 31.1 -> 29.0 (SW 13.5 -> 6.7) | 31.3 -> 32.1 (13.1 -> 7.4) |
+| middle 10k | 113 -> 81 (85 -> 50) | 122 -> 85 (92 -> 54) |
+| middle 10k, 3D on 3k | 118 -> 101 | 139 -> 105 |
+| GPU union 20k, 3D on 3k | 265 -> 188 (205 -> 128) | 273 -> 208 (216 -> 141) |
+| GPU union 20k, 3D on 5k | 263 -> 200 (192 -> 124) | 268 -> 218 (199 -> 138) |
+
+At scale the candidate DB is streamed from host memory (page cache of a disk-backed file), so the engine is 2-3x slower
+than the resident 0.5 M case; the remainder of the gap after v8 is the host-side gather (about half of stage 2). The curve
+now uses these measurements (+ measured scan and prefilter at that size). Pipeline times (ms/query) and structure P@1000:
+5 M: default 29 (0.369), middle 10k 81 (0.538), GPU union + 3D 5k 250 (0.710) vs Foldseek default 255 (0.474), Foldseek-GPU
+default 74 (0.466), Foldseek exhaustive 6,566 (0.691). 7.5 M: 32 (0.422), 85 (0.594), 289 (0.759) vs 364 (0.533), 99
+(0.524), 9,071 (0.746). Fast / sensitive at 5 / 7.5 M are still 0.5 M-engine estimates (being measured).

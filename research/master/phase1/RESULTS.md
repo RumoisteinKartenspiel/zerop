@@ -488,3 +488,18 @@ wtm (no SCOPe label anywhere) on the set-B queries: default K1000 0.628 / 0.367 
 0.733 / 0.507 / 0.261, union wtm 10k + GPU prefilter 10k + 3D 5k **0.798 / 0.596 / 0.358** (SCOPe sf 0.770). Minus Foldseek
 exhaustive: +0.048 [+0.035, +0.064] @100, +0.043 [+0.031, +0.057] @300, +0.026 [+0.015, +0.038] @1000. The fully held-out
 configuration (no labels, no choice made on these queries) beats Foldseek exhaustive at every depth.
+
+### Smaller unions with wide 3D (measured 03:17-03:35, `jobs/p1u_budget3d.sh`; chosen on A, reported on B)
+Structure P@100 / P@300 / P@1000 (dense-only truth on A; exhaustive truth on B), 3D on 3k / 5k:
+
+| Union (budget) | set A, 3D 3k | set A, 3D 5k | set B, 3D 5k |
+|---|---|---|---|
+| WCCN 5k + GPU prefilter 5k (10k) | 0.769 / 0.582 / 0.347 | 0.769 / 0.583 / 0.353 | 0.788 / 0.583 / 0.343 |
+| WCCN 10k + GPU prefilter 5k (15k) | 0.775 / 0.589 / 0.352 | 0.776 / 0.591 / 0.360 | 0.794 / 0.590 / 0.349 |
+| WCCN 5k + GPU prefilter 10k (15k) | 0.776 / 0.592 / 0.358 | 0.777 / 0.594 / **0.367** | 0.794 / 0.593 / **0.357** |
+| WCCN 10k + GPU prefilter 10k (20k) | 0.780 / 0.597 / 0.361 | 0.781 / 0.599 / 0.370 | 0.798 / 0.598 / 0.359 |
+| Foldseek exhaustive | | 0.739 / 0.572 / 0.360 | 0.750 / 0.553 / 0.332 |
+
+Choice on A: WCCN 5k + prefilter 10k loses only 0.003 P@1000 against the 20k union with 25 % fewer SW candidates; on B
+it is 0.357 vs 0.359 (Foldseek exhaustive 0.332). The prefilter's candidates carry more of the deep-list gain than our
+vector's second 5k. Engine time of this variant at 5 M / 7.5 M is being measured (`p8_eng_scale2*`).
