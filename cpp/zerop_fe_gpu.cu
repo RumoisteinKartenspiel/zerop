@@ -3244,11 +3244,17 @@ struct CaStream {
     void upload_gather(const MmapDB& db,const GatherChunk& chunk,float* dst,MemTracker* tr,bool low_host_ram){
         if(chunk.total_res>cap_res)throw std::runtime_error("CA gather chunk capacity exceeded");
         float* h=h_ca.as<float>();
-        for(size_t i=0;i<chunk.tids.size();i++){
-            uint32_t tid=chunk.tids[i];
-            const DomRec& dr=db.doms[tid];
-            std::memcpy(h+(size_t)chunk.local_off[i]*3u,db.ca_soa+(size_t)dr.res_off*3u,(size_t)dr.L*3u*sizeof(float));
-        }
+        auto cp=[&](size_t i0,size_t i1){
+            for(size_t i=i0;i<i1;i++){
+                uint32_t tid=chunk.tids[i];
+                const DomRec& dr=db.doms[tid];
+                std::memcpy(h+(size_t)chunk.local_off[i]*3u,db.ca_soa+(size_t)dr.res_off*3u,(size_t)dr.L*3u*sizeof(float));
+            }
+        };
+        const size_t nt=chunk.tids.size();
+        const int T=(int)std::min<size_t>((size_t)std::max(1,g_gather_threads),std::max<size_t>(1,nt/64));
+        if(T<=1)cp(0,nt);
+        else{std::vector<std::thread> th;for(int t=0;t<T;t++)th.emplace_back([&,t](){cp(nt*(size_t)t/(size_t)T,nt*(size_t)(t+1)/(size_t)T);});for(auto& x:th)x.join();}
         size_t bytes=(size_t)chunk.total_res*3u*sizeof(float);
         memcpy_h2d(dst,h,bytes,tr);
         if(low_host_ram){
