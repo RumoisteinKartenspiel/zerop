@@ -18,7 +18,8 @@ if [ ! -s $XA/afdb.meta ]; then
   $P -c "
 import numpy as np
 t = np.load('contam/$U.npz')['top']; u = np.unique(t[t >= 0]); np.savetxt('$XA/ids.txt', u, fmt='%d'); print(len(u))" > $XA/ids.log || exit 1
-  ZC_NULL_TABLE=$T/null_moments.f64 OMP_NUM_THREADS=16 $W/bin_fe/zerop_compact_v1 expand $D/zc/afdb $T/tier0_proj.f32 $XA/ids.txt $XA/afdb --gpu > $XA/expand.log 2>&1 || exit 1
+  while pgrep -u $(id -u) -f "zerop_compact_v1 expand" > /dev/null; do sleep 30; done   # one expansion at a time (~200 GB RAM each; OOM kills at 02:45 / 02:49)
+  ZC_NULL_TABLE=$T/null_moments.f64 OMP_NUM_THREADS=16 flock /dev/shm/zerop_master/expand.lock $W/bin_fe/zerop_compact_v1 expand $D/zc/afdb $T/tier0_proj.f32 $XA/ids.txt $XA/afdb --gpu > $XA/expand.log 2>&1 || exit 1
 fi
 for k in 1000 10000; do [ -s $E/c_$k.done ] || { $P $W/phase8/e2e_cands.py $V $k $E/c_$k && echo ok > $E/c_$k.done; } || exit 1; done
 [ -s $E/cu.done ] || { $P $W/phase8/e2e_cands.py $U 20000 $E/cu && echo ok > $E/cu.done; } || exit 1

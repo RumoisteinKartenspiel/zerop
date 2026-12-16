@@ -455,3 +455,23 @@ exhaustive. Our vectors alone (WCCN middle, 3D on 5k) stay below Foldseek exhaus
 7.5 M) but above Foldseek default, max-seqs 10k and Foldseek-GPU at < 50 ms. Caveat: the 3D budget and the union budget
 were chosen on these 300 TEST queries; the disjoint hold-out set B (`jobs/p1_holdB.sh`) checks the 0.5 M result.
 SCOPe sf recall drops as more AFDB structural neighbours enter the final 1000 (they count as misses on labels).
+
+### Hold-out B: the depth-gap result on queries that chose nothing (measured 02:25-02:58, `jobs/p1_holdB.sh`, borrowed GPU 2)
+The union budget (10k + 10k) and the 3D budget (3k / 5k) were chosen on set A (the 300 phase-1c TEST queries). Set B = 300
+further TEST queries disjoint from A (`scale_recall.py --dump-seed 5 --dump-exclude A`); 0.5 M AFDB + SCOPe40; structure
+truth from exhaustive 0p runs of B only (dense 0.5 M, top 50,000 rescored; SCOPe all-vs-all); Foldseek lists computed for B.
+
+| Pipeline (set B) | P@100 | P@300 | P@1000 | SCOPe sf R@1000 |
+|---|---|---|---|---|
+| ours default (WCCN K1000) | 0.640 | 0.382 | 0.142 | 0.718 |
+| ours + middle 10k (3D 1k / 5k) | 0.730 / 0.732 | 0.503 / 0.511 | 0.231 / 0.268 | 0.789 / 0.804 |
+| ours + GPU prefilter union 20k (3D 1k / 3k / 5k) | 0.793 / 0.797 / **0.798** | 0.579 / 0.595 / **0.598** | 0.296 / 0.351 / **0.359** | 0.761 / 0.765 / 0.765 |
+| Foldseek default | 0.674 | 0.445 | 0.198 | 0.323 |
+| Foldseek-GPU default | 0.663 | 0.433 | 0.193 | 0.304 |
+| Foldseek --max-seqs 10000 | 0.728 | 0.521 | 0.297 | 0.502 |
+| Foldseek exhaustive | 0.750 | 0.553 | 0.332 | 0.629 |
+
+Paired bootstrap over queries (2,000 resamples), union + 3D on 5k minus Foldseek exhaustive: +0.048 [+0.035, +0.064] @100,
++0.045 [+0.033, +0.058] @300, +0.028 [+0.017, +0.040] @1000 (3D on 3k: +0.019 [+0.009, +0.031] @1000). Our vectors alone
+(middle 10k, 3D on 5k) stay below Foldseek exhaustive deep in the list (-0.064 [-0.079, -0.048] @1000) and tie Foldseek
+max-seqs 10000 at the top (+0.004 [-0.015, +0.024] @100). **Gate (held-out confirmation of the depth-gap closure): met.**

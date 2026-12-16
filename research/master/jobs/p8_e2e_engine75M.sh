@@ -23,7 +23,8 @@ for N in 3000 5000; do for r in 1 2; do nm=union_gp20k_w$((N/1000))k_75M_r$r; gr
     $P -c "
 import numpy as np
 t = np.load('contam/e2e75_u@all.npz')['top']; u = np.unique(t[t >= 0]); np.savetxt('$XA/ids.txt', u, fmt='%d'); print(len(u))" > $XA/ids.log || exit 1
-    ZC_NULL_TABLE=$T/null_moments.f64 OMP_NUM_THREADS=16 $W/bin_fe/zerop_compact_v1 expand $D/zc/afdb $T/tier0_proj.f32 $XA/ids.txt $XA/afdb --gpu > $XA/expand.log 2>&1 || exit 1
+    while pgrep -u $(id -u) -f "zerop_compact_v1 expand" > /dev/null; do sleep 30; done   # one expansion at a time (each holds ~200 GB RAM; a third was OOM-killed 02:45)
+    ZC_NULL_TABLE=$T/null_moments.f64 OMP_NUM_THREADS=16 flock /dev/shm/zerop_master/expand.lock $W/bin_fe/zerop_compact_v1 expand $D/zc/afdb $T/tier0_proj.f32 $XA/ids.txt $XA/afdb --gpu > $XA/expand.log 2>&1 || exit 1
   fi
   t2=$(date +%s.%N)
   for part in scope afdb; do db=$SDB; [ $part = afdb ] && db=$XA/afdb

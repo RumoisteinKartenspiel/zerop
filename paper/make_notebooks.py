@@ -36,7 +36,7 @@ paper = [
        "At 0.5 to 7.5 million entries, measured against a structure truth that no method's list feeds, the tool is the most "
        "accurate up to ~60 ms per query; combined with Foldseek's own prefilter candidates and 3D-rescoring of the top 5,000 it "
        "exceeds Foldseek's exhaustive search at every depth (precision@1000 0.767 vs 0.746 at 7.5 M) at 1/17 to 1/24 of its time. "
-       "*Draft: 0.5 M times measured end to end; larger sizes add stage times measured at that size; hold-out query set pending.*"),
+       "*Draft: 0.5 M times measured end to end; confirmed on a held-out query set; larger-size engine times being measured.*"),
     md("## Introduction (claims only)\n\n1. Structure search at AlphaFold-database scale is limited at once by what "
        "the prefilter loses, by the bytes stored per residue and by the cost of each alignment.\n2. A zero-parameter "
        "method (0p) excludes fitted components by design. We test whether fitted components trained on folds disjoint "
@@ -228,6 +228,17 @@ b = c[(c.metric=='ms_per_query_best_of_reps')]
 show(f"Scanning 55 M entries costs {b[b.setting.str.startswith('bits512')].value.min():.2f} ms per query with 64-byte codes, "
      f"{b[b.setting.str.startswith('pca128')].value.min():.2f} ms with 128-byte codes and {b[b.setting.str.startswith('fp16')].value.min():.2f} ms "
      "with the full vectors streamed from host memory: the scan is not the bottleneck at AFDB scale.")"""),
+    md("### Table 12b. Hold-out query set B (choices made on set A, nothing re-chosen)\n\n*Status: measured. The union budget and the "
+       "number of entries sent to 3D were chosen on the 300 TEST queries of Table 12 (set A). Set B: 300 further TEST queries, disjoint "
+       "from A, 0.5 M AFDB + SCOPe40, structure truth from exhaustive 0p runs of B. Paired bootstrap over queries (2,000 resamples).*"),
+    code("""h = rd('tab12b_holdout.csv')
+v = h[~h.metric.str.endswith('difference')].pivot_table(index='setting', columns='metric', values='value', aggfunc='first').reset_index()
+display(v.sort_values('struct_P@1000').round(3))
+d = h[h.metric.str.endswith('difference')][['setting','metric','value','ci_lo','ci_hi']]
+display(d.round(3))
+k = d[(d.setting == 'ours + GPU prefilter union + middle 20k, 3D on 5k minus Foldseek exhaustive') & (d.metric == 'struct_P@1000 difference')]
+if len(k): show(f"On the held-out queries the union pipeline with 3D on the top 5,000 exceeds Foldseek's exhaustive search by {k.value.iloc[0]:+.3f} "
+                f"structure precision@1000 (95 % CI {k.ci_lo.iloc[0]:+.3f} to {k.ci_hi.iloc[0]:+.3f}).")"""),
     md("### Fig. 5 / Table 12. Accuracy versus time at database scale on two truths (0.5 M, 5 M and 7.5 M entries)\n\n*Status: measured "
        "accuracy; times from measured stage costs (end-to-end runs in progress). Structure truth: 0p TM >= 0.5 from exhaustive runs only "
        "(no method's list contributes); precision with a fixed denominator. SCOPe: superfamily recall@1000. 300 TEST queries.*"),
