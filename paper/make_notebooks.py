@@ -38,8 +38,7 @@ paper = [
        "matches or exceeds Foldseek's exhaustive search at every depth (precision@100 0.948 vs 0.923, @1000 0.767 vs 0.746 at 7.5 M; "
        "significant at @100 at every size and, on 300 held-out queries, at @1000 too: +0.028, fold-cluster 95 % CI +0.013 to +0.046) "
        "at 1/7 (0.5 M) to 1/34 (7.5 M) of its time. "
-       "*Draft: times measured at each size on borrowed A40s; at 5 / 7.5 M the @1000 gain is significant for the k-mer prefilter "
-       "and not for the GPU prefilter (CI includes zero); also holds without SCOPe labels.*"),
+       "*Draft — CORRECTION 06:40: the 5 M / 7.5 M / hold-out Foldseek exhaustive baselines used -e 10 instead of -e inf; the scale and hold-out claims in this abstract are suspended until the rerun; at 0.5 M (set A) the gain stands and is larger on an independent TM-align truth.*"),
     md("## Introduction (claims only)\n\n1. Structure search at AlphaFold-database scale is limited at once by what "
        "the prefilter loses, by the bytes stored per residue and by the cost of each alignment.\n2. A zero-parameter "
        "method (0p) excludes fitted components by design. We test whether fitted components trained on folds disjoint "

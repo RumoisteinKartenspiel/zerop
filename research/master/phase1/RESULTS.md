@@ -563,3 +563,11 @@ our sensitive mode beats it at 38 ms (+ scan).
 GPU-prefilter union 20k, 3D on the top 10k: P@100 0.933, P@1000 0.713 (3D 5k: 0.933 / 0.710), SCOPe sf 0.393. Minus
 Foldseek exhaustive @1000 +0.022 [+0.000, +0.044] (fold-cluster bootstrap): doubling the 3D budget adds +0.003 at 5 M
 (+0.006 at 0.5 M) and brings the GPU-prefilter union to the edge of significance. Not worth the extra 3D time as default.
+
+### CORRECTION (06:40): the 5 M / 7.5 M / hold-out-B Foldseek exhaustive baselines used `-e 10`
+An independent verifier (see `research/master/verify/README.md`) found that the Foldseek exhaustive runs at 5 M, 7.5 M and on
+hold-out B used `-e 10` instead of the protocol's `-e inf` (set A at 0.5 M is correct). With `-e 10` some queries get short
+lists, which lowers Foldseek's P@1000. On the 278 of 300 queries with complete lists at 7.5 M the gain at P@100 is
++0.003..+0.005 (n.s.) and at P@1000 negative (GPU union -0.014 [-0.025, -0.004]). **The scale and hold-out-B claims above are
+suspended until the `-e inf` rerun (`jobs/p8_fs_exh_einf.sh`) is evaluated.** The 0.5 M set-A result stands, and on an
+independent TM-align truth it is stronger (P@1000 +0.043 by shorter chain).

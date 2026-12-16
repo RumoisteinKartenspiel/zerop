@@ -1,0 +1,16 @@
+/dev/shm/zerop_master/runs/up_gpu_all_dense_r3d1_aa1.4.tsv: queries with TM>=0.5 rows in the last 10% of the per-query cap (1000): 188/300; mean such rows 3.2
+/dev/shm/zerop_master/p8s_500000/dense_truth50k.tsv: queries with TM>=0.5 rows in the last 10% of the per-query cap (50000): 300/300; mean such rows 477.9
+0.5M ours_gp10k: top100 fraction never assessed by author truth (counted false): 0.0000
+0.5M ours_gp10k: top1000 fraction never assessed by author truth (counted false): 0.0000
+0.5M ours_km10k: top100 fraction never assessed by author truth (counted false): 0.0000
+0.5M ours_km10k: top1000 fraction never assessed by author truth (counted false): 0.0000
+0.5M fs_exh_fixed: top100 fraction never assessed by author truth (counted false): 0.0319
+0.5M fs_exh_fixed: top1000 fraction never assessed by author truth (counted false): 0.1403
+0.5M subset names 500000
+0.5M ours_gp10k: AFDB targets in top1000 not in the 0.5M subset: 0/276187
+0.5M ours_km10k: AFDB targets in top1000 not in the 0.5M subset: 0/276154
+0.5M fs_exh_fixed: AFDB targets in top1000 not in the 0.5M subset: 0/286172
+0.5M fs_scale(unfixed): AFDB targets not in 0.5M subset: 267103/286172
+queries missing from fs_exh_all: ['d1qjla_', 'd1zrua2'] []
+  their list lengths in fs_exh_500000 (fixed): [999, 999]
+  their list lengths in ours 7.5M gp10k: see eval; fs_exh_all lens quantiles [     0.     583.6   6553.   23759.5  52594.  240363. ]

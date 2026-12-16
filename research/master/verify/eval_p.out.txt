@@ -1,0 +1,60 @@
+SCOPe truth file: rows for set-A queries 300000 queries present 300 max rows/query 1000 min 1000
+dense_truth50k: rows for set-A 15000000 queries present 300 max rows/query 50000 min 50000
+chunk1: rows(TM>=0.4 kept) 2798367 queries 300 max rows/query 45573
+chunk2: rows(TM>=0.4 kept) 2795198 queries 300 max rows/query 45586
+chunk3: rows(TM>=0.4 kept) 2799865 queries 300 max rows/query 45550
+chunk4: rows(TM>=0.4 kept) 2799330 queries 300 max rows/query 45501
+chunk5: rows(TM>=0.4 kept) 2795094 queries 300 max rows/query 45450
+chunk6: rows(TM>=0.4 kept) 2801381 queries 300 max rows/query 45605
+chunk7: rows(TM>=0.4 kept) 2800367 queries 300 max rows/query 45539
+chunk8: rows(TM>=0.4 kept) 2803122 queries 300 max rows/query 45547
+chunk9: rows(TM>=0.4 kept) 2795270 queries 300 max rows/query 45516
+chunk10: rows(TM>=0.4 kept) 2797788 queries 300 max rows/query 45534
+chunk11: rows(TM>=0.4 kept) 2793437 queries 300 max rows/query 45562
+chunk12: rows(TM>=0.4 kept) 2798025 queries 300 max rows/query 45481
+chunk13: rows(TM>=0.4 kept) 2797646 queries 300 max rows/query 45505
+chunk14: rows(TM>=0.4 kept) 2802143 queries 300 max rows/query 45532
+truth 0.5M: queries non-empty 300 mean size 5199.136666666666 mean SCOPe part 74.18333333333334
+truth 7.5M: queries non-empty 300 mean size 76929.38
+overlap dense50k vs chunks (should be 0): 0
+
+===== 0.5M: queries used 300 / 300
+ours_gp10k               mean_len  1381.0 min 1025 max 1944 n>1000 300 queries_missing 0 extra_queries 0 selfhits 0 dup_targets 0 rows_with_.pdb 0
+    P@100 = 0.7806
+    P@1000 = 0.3705
+    frac AF targets in top1000: 0.921
+ours_km10k               mean_len  1386.2 min 1025 max 1944 n>1000 300 queries_missing 0 extra_queries 0 selfhits 0 dup_targets 0 rows_with_.pdb 0
+    P@100 = 0.7815
+    P@1000 = 0.3720
+    frac AF targets in top1000: 0.921
+fs_exh_fixed             mean_len   999.0 min 999 max 999 n>1000 0 queries_missing 0 extra_queries 0 selfhits 300 dup_targets 0 rows_with_.pdb 0
+    P@100 = 0.7400
+    P@1000 = 0.3597
+    frac AF targets in top1000: 0.955
+fs_exh_scale(unfixed)    mean_len   999.0 min 999 max 999 n>1000 0 queries_missing 0 extra_queries 0 selfhits 300 dup_targets 0 rows_with_.pdb 0
+    P@100 = 0.0633
+    P@1000 = 0.0220
+    frac AF targets in top1000: 0.955
+  ours_gp10k - fs_exh_fixed @100: mean +0.0406  per-query 95%CI [+0.0291,+0.0530]  fold-cluster(152 folds) 95%CI [+0.0272,+0.0557]  wins/ties/losses 164/88/48  P(boot<=0) q=0.0000 fold=0.0000
+  ours_gp10k - fs_exh_fixed @1000: mean +0.0107  per-query 95%CI [+0.0001,+0.0220]  fold-cluster(152 folds) 95%CI [-0.0033,+0.0255]  wins/ties/losses 133/3/164  P(boot<=0) q=0.0239 fold=0.0702
+  ours_km10k - fs_exh_fixed @100: mean +0.0415  per-query 95%CI [+0.0301,+0.0536]  fold-cluster(152 folds) 95%CI [+0.0285,+0.0562]  wins/ties/losses 164/88/48  P(boot<=0) q=0.0000 fold=0.0000
+  ours_km10k - fs_exh_fixed @1000: mean +0.0123  per-query 95%CI [+0.0019,+0.0231]  fold-cluster(152 folds) 95%CI [-0.0018,+0.0270]  wins/ties/losses 137/2/161  P(boot<=0) q=0.0103 fold=0.0457
+  fs_fixed vs fs_scale @0.5M: identical SCOPe-target order frac 1.000; mean Jaccard of full target sets 0.023
+
+===== 7.5M: queries used 300 / 300
+ours_gp10k               mean_len  1052.5 min 1000 max 1251 n>1000 299 queries_missing 0 extra_queries 0 selfhits 0 dup_targets 0 rows_with_.pdb 0
+    P@100 = 0.9450
+    P@1000 = 0.7590
+    frac AF targets in top1000: 0.988
+ours_km10k               mean_len  1052.1 min 1000 max 1244 n>1000 299 queries_missing 0 extra_queries 0 selfhits 0 dup_targets 0 rows_with_.pdb 0
+    P@100 = 0.9476
+    P@1000 = 0.7665
+    frac AF targets in top1000: 0.988
+fs_exh_all               mean_len 38528.8 min 0 max 240363 n>1000 278 queries_missing 2 extra_queries 0 selfhits 300 dup_targets 0 rows_with_.pdb 0
+    P@100 = 0.9234
+    P@1000 = 0.7466
+    frac AF targets in top1000: 0.988
+  ours_gp10k - fs_exh_all @100: mean +0.0216  per-query 95%CI [+0.0084,+0.0369]  fold-cluster(152 folds) 95%CI [+0.0067,+0.0391]  wins/ties/losses 54/225/21  P(boot<=0) q=0.0003 fold=0.0007
+  ours_gp10k - fs_exh_all @1000: mean +0.0124  per-query 95%CI [-0.0041,+0.0301]  fold-cluster(152 folds) 95%CI [-0.0085,+0.0343]  wins/ties/losses 147/58/95  P(boot<=0) q=0.0694 fold=0.1202
+  ours_km10k - fs_exh_all @100: mean +0.0242  per-query 95%CI [+0.0110,+0.0396]  fold-cluster(152 folds) 95%CI [+0.0087,+0.0432]  wins/ties/losses 54/228/18  P(boot<=0) q=0.0001 fold=0.0000
+  ours_km10k - fs_exh_all @1000: mean +0.0200  per-query 95%CI [+0.0045,+0.0369]  fold-cluster(152 folds) 95%CI [-0.0006,+0.0422]  wins/ties/losses 152/58/90  P(boot<=0) q=0.0047 fold=0.0286

@@ -7510,7 +7510,7 @@ a.anchor-link {
 <!-- End of mermaid configuration --></head>
 <body class="jp-Notebook" data-jp-theme-light="true" data-jp-theme-name="JupyterLab Light">
 <main>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=353d8fa8">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=07950b58">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7520,7 +7520,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=b0549792">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=419a74ed">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7546,18 +7546,18 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=bad8c652">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=283741b6">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="Abstract-(draft,-2026-12-16;-numbers-are-computed-in-the-cells-below)">Abstract (draft, 2026-12-16; numbers are computed in the cells below)<a class="anchor-link" href="#Abstract-(draft,-2026-12-16;-numbers-are-computed-in-the-cells-below)">¶</a></h2><p>Structure search at AlphaFold-database scale is limited by what the prefilter loses, by the bytes stored per residue and by the cost of each alignment. We add a small fitted prefilter vector (0p's vector plus a 256-D 3Di k-mer vector, whitened, with a hubness correction), a rescoring gate and fast TM-scoring to the zero-parameter method 0p, and store coordinates with a closed-loop codec. On SCOPe40 test folds the default mode runs at 4.1 ms per query on one A40 and improves on 0p's default by +0.04 / +0.06 / +0.05 ROC5 (family / superfamily / fold; 95 % CIs exclude 0); a label-free variant reaches 0.922 / 0.687 / 0.247 on all queries. On held-out CATH S40 the sensitive mode equals 0p's exhaustive search on homology and exceeds it on topology at 1/20 of its time. The database takes 1.8 bytes per residue. At 0.5 to 7.5 million entries, measured against a structure truth that no method's list feeds, the tool is the most accurate up to ~100 ms per query; combined with Foldseek's own prefilter candidates and 3D-rescoring of the top 5,000 it matches or exceeds Foldseek's exhaustive search at every depth (precision@100 0.948 vs 0.923, @1000 0.767 vs 0.746 at 7.5 M; significant at @100 at every size and, on 300 held-out queries, at @1000 too: +0.028, fold-cluster 95 % CI +0.013 to +0.046) at 1/7 (0.5 M) to 1/34 (7.5 M) of its time. <em>Draft: times measured at each size on borrowed A40s; at 5 / 7.5 M the @1000 gain is significant for the k-mer prefilter and not for the GPU prefilter (CI includes zero); also holds without SCOPe labels.</em></p>
+<h2 id="Abstract-(draft,-2026-12-16;-numbers-are-computed-in-the-cells-below)">Abstract (draft, 2026-12-16; numbers are computed in the cells below)<a class="anchor-link" href="#Abstract-(draft,-2026-12-16;-numbers-are-computed-in-the-cells-below)">¶</a></h2><p>Structure search at AlphaFold-database scale is limited by what the prefilter loses, by the bytes stored per residue and by the cost of each alignment. We add a small fitted prefilter vector (0p's vector plus a 256-D 3Di k-mer vector, whitened, with a hubness correction), a rescoring gate and fast TM-scoring to the zero-parameter method 0p, and store coordinates with a closed-loop codec. On SCOPe40 test folds the default mode runs at 4.1 ms per query on one A40 and improves on 0p's default by +0.04 / +0.06 / +0.05 ROC5 (family / superfamily / fold; 95 % CIs exclude 0); a label-free variant reaches 0.922 / 0.687 / 0.247 on all queries. On held-out CATH S40 the sensitive mode equals 0p's exhaustive search on homology and exceeds it on topology at 1/20 of its time. The database takes 1.8 bytes per residue. At 0.5 to 7.5 million entries, measured against a structure truth that no method's list feeds, the tool is the most accurate up to ~100 ms per query; combined with Foldseek's own prefilter candidates (half of the candidate list; our vectors alone do not suffice) and 3D-rescoring of the top 5,000 it matches or exceeds Foldseek's exhaustive search at every depth (precision@100 0.948 vs 0.923, @1000 0.767 vs 0.746 at 7.5 M; significant at @100 at every size and, on 300 held-out queries, at @1000 too: +0.028, fold-cluster 95 % CI +0.013 to +0.046) at 1/7 (0.5 M) to 1/34 (7.5 M) of its time. <em>Draft — CORRECTION 06:40: the 5 M / 7.5 M / hold-out Foldseek exhaustive baselines used -e 10 instead of -e inf; the scale and hold-out claims in this abstract are suspended until the rerun; at 0.5 M (set A) the gain stands and is larger on an independent TM-align truth.</em></p>
 </div>
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=08c323d1">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=409cea48">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7571,7 +7571,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c7e9e761">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=890fd46e">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7581,7 +7581,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=93c0abce">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=531e5349">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7783,7 +7783,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=dd1c3280">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=49b5c078">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7816,7 +7816,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=b750eee5">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=3edf454b">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7826,7 +7826,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=aebea6be">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=107bb7a8">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7868,7 +7868,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=a98ca8c4">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=fed9b993">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7878,7 +7878,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=38696147">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=51b69380">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8248,7 +8248,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=6ae7aedf">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=54289fab">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8258,7 +8258,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c4662f5c">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=37b252b0">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8302,7 +8302,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=354ae104">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=b25cc338">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8312,7 +8312,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=5649c6ce">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=5ed5bfed">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8503,7 +8503,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=1b70cea6">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=f1ea9504">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8513,7 +8513,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=681fa39a">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=08226294">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8662,7 +8662,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=b8c643ad">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=75b849f6">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8672,7 +8672,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=41d80234">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c4e838df">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8861,7 +8861,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=897182de">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=e49a7af4">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8871,7 +8871,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=1cb85623">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=17af547a">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8981,7 +8981,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=53ff5e63">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=e936679a">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8991,7 +8991,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=08e06582">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=aa243cb5">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9273,7 +9273,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c823b3c8">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=6728744e">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9283,7 +9283,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cac577d8">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=55c28224">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9509,7 +9509,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=e828cd44">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=fb9a75c4">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9519,7 +9519,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=893d7ca9">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=1d235c74">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9627,7 +9627,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=2360a26b">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=aa8e09cc">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9637,7 +9637,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=33c1c3b5">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=8c552f50">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -10060,7 +10060,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=621ca60c">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=26b2a58e">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -10070,7 +10070,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=242f9ae2">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=e8c30570">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -10741,7 +10741,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=134e8982">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=5c0cf85c">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -10751,7 +10751,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=a7801c6c">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=43c53db2">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -10869,7 +10869,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=0d1564c0">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=a202d996">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -10879,7 +10879,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=4d508e57">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=60cb0a8f">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -11501,7 +11501,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c8053060">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=92ece49c">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -11515,7 +11515,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=27a308d2">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=d7bc19e5">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>

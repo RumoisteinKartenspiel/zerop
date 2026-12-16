@@ -58,7 +58,10 @@ coordinate codec). All fitted parts are trained on SCOPe40 folds disjoint from t
    with the GPU prefilter at 109 / 239 / 267 ms per query (prefilter, scan and engine measured at each size) against
    0.78 / 6.6 / 9.1 s for Foldseek exhaustive (16 threads), i.e. 1/7 to 1/34 of its time. With a 10,000-replicate fold-cluster bootstrap the gain at 5 / 7.5 M is significant at
    precision@100 for every union (+0.022 to +0.025) and at @1000 for the k-mer union (+0.025 / +0.020, lower bounds
-   +0.004 / +0.001); for the GPU-prefilter union the @1000 interval includes zero (+0.013 [-0.007, +0.034] at 7.5 M): equal or better. **Dependency, stated plainly:** half of
+   +0.004 / +0.001); for the GPU-prefilter union the @1000 interval includes zero (+0.013 [-0.007, +0.034] at 7.5 M): equal or better. **Correction (06:40): the 5 M, 7.5 M and hold-out-B Foldseek exhaustive baselines ran with `-e 10`, not `-e inf`;
+   an independent re-check finds that on the queries with complete Foldseek lists the 7.5 M gain vanishes at @100 and
+   turns negative at @1000. The scale claims are suspended until the `-e inf` rerun; only the 0.5 M set-A result (also
+   ahead on an independent TM-align truth) stands.** **Dependency, stated plainly:** half of
    the candidates of this pipeline come from Foldseek's prefilter (k-mer or GPU ungapped); our own vectors alone, with the same
    middle stage and 3D budget, stay below Foldseek exhaustive (5 M @1000 -0.097). An in-engine candidate source of our own is
    being built to remove the dependency; until then the result reads "our scoring on top of Foldseek's prefilter beats

@@ -1,0 +1,9 @@
+0.5M: subsample 300 queries; pairs in top-1000 lists 496208; TM-align results missing for 0
+pairs with both 0p-TM and TM-align: 454173; agreement 0.707; 0p+/TMalign- 0.041; 0p-/TMalign+ 0.251; pearson 0.733
+pairs in lists with no 0p-TM row in author truth files: 42035
+[author_0pTM     ] n=300 P@100: ours_gp10k 0.7806  ours_km10k 0.7815  fs_exh 0.7400 | ours_gp10k-fs +0.0406 q-CI[+0.0291,+0.0530] fold-CI[+0.0272,+0.0557] | ours_km10k-fs +0.0415 q-CI[+0.0302,+0.0535] fold-CI[+0.0283,+0.0556]
+[author_0pTM     ] n=300 P@1000: ours_gp10k 0.3705  ours_km10k 0.3720  fs_exh 0.3597 | ours_gp10k-fs +0.0107 q-CI[-0.0001,+0.0220] fold-CI[-0.0032,+0.0250] | ours_km10k-fs +0.0123 q-CI[+0.0021,+0.0233] fold-CI[-0.0023,+0.0271]
+[TMalign_shorter ] n=300 P@100: ours_gp10k 0.8755  ours_km10k 0.8761  fs_exh 0.8387 | ours_gp10k-fs +0.0368 q-CI[+0.0274,+0.0472] fold-CI[+0.0271,+0.0493] | ours_km10k-fs +0.0375 q-CI[+0.0279,+0.0481] fold-CI[+0.0274,+0.0499]
+[TMalign_shorter ] n=300 P@1000: ours_gp10k 0.5910  ours_km10k 0.5931  fs_exh 0.5478 | ours_gp10k-fs +0.0432 q-CI[+0.0347,+0.0517] fold-CI[+0.0340,+0.0534] | ours_km10k-fs +0.0453 q-CI[+0.0369,+0.0540] fold-CI[+0.0359,+0.0558]
+[TMalign_query   ] n=296 P@100: ours_gp10k 0.8129  ours_km10k 0.8133  fs_exh 0.7924 | ours_gp10k-fs +0.0205 q-CI[+0.0127,+0.0291] fold-CI[+0.0128,+0.0298] | ours_km10k-fs +0.0209 q-CI[+0.0131,+0.0295] fold-CI[+0.0133,+0.0302]
+[TMalign_query   ] n=296 P@1000: ours_gp10k 0.5014  ours_km10k 0.5017  fs_exh 0.4876 | ours_gp10k-fs +0.0138 q-CI[+0.0064,+0.0213] fold-CI[+0.0051,+0.0237] | ours_km10k-fs +0.0141 q-CI[+0.0067,+0.0219] fold-CI[+0.0054,+0.0239]
