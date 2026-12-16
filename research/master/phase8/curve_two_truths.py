@@ -118,6 +118,12 @@ for lab, fam, kf, tf in rows:
         tab.append({"pipeline": lab, "family": fam, "size": SZ[s_][1], "ms_per_query": round(t, 1) if t else None, "time_source": ("measured end-to-end in the engine (excl. DB open)" if s_ == "05" else SRC.get((lab, s_), "estimate: engine time of 0.5 M (resident DB; lower bound) + scan / prefilter measured at N")) if tm else ("measured (Foldseek wall / 300)" if fam in ("fs", "fsg") else ("sum of measured stages" if s_ == "05" else "estimate: sum of stages (middle / 3D stages measured at 0.5 M, resident; lower bound at this size)")),
                     "struct_P@100": round(v[st + "_precision@100"], 3), "struct_P@1000": round(v[st + "_precision@1000"], 3),
                     "struct_R@1000": round(v[st + "@1000"], 4), "scope_sf_R@1000": round(v["scope_sf_labels@1000"], 3), "list_len": round(v["mean_list_len"])})
+# time reference (owner 08:10): Foldseek-GPU, the main Foldseek competitor, at the same size (default and max-seqs 10k)
+for r in tab:
+    ref = {x["pipeline"]: x["ms_per_query"] for x in tab if x["size"] == r["size"] and x["family"] == "fsg" and x["ms_per_query"]}
+    d = next((v for k, v in ref.items() if "default" in k), None); m = next((v for k, v in ref.items() if "10k" in k), None)
+    r["x_FoldseekGPU_default_time"] = round(r["ms_per_query"] / d, 2) if d and r["ms_per_query"] else None
+    r["x_FoldseekGPU_ms10k_time"] = round(r["ms_per_query"] / m, 2) if m and r["ms_per_query"] else None
 os.makedirs(out, exist_ok=True)
 with open(out + "/curve_two_truths.csv", "w", newline="") as f:
     w = csv.DictWriter(f, fieldnames=list(tab[0])); w.writeheader(); w.writerows(tab)
@@ -138,6 +144,6 @@ import datetime
 with open(W + "/phase8/paper_rows/tab12_two_truths_curve.csv", "w", newline="") as f:   # long schema of the paper data files
     w = csv.writer(f); w.writerow(["benchmark", "method", "version", "setting", "metric", "value", "ci_lo", "ci_hi", "hardware", "date", "run_record"])
     for r in tab:
-        for m in ("ms_per_query", "struct_P@100", "struct_P@1000", "struct_R@1000", "scope_sf_R@1000", "list_len"):
+        for m in ("ms_per_query", "x_FoldseekGPU_default_time", "x_FoldseekGPU_ms10k_time", "struct_P@100", "struct_P@1000", "struct_R@1000", "scope_sf_R@1000", "list_len"):
             if r[m] is not None: w.writerow([f"AFDB scale {r['size']} (300 TEST queries)", r["family"], r["time_source"], r["pipeline"], m, r[m], "", "", "A40 / 16 CPU threads", datetime.date.today().isoformat(), "phase8/curve_two_truths.py"])
 for r in tab: print(r)

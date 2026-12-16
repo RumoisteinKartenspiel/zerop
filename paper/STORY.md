@@ -75,6 +75,13 @@ protocol and the exact command lines recorded.
      7.5 M gain is +0.003..+0.005 @100 (n.s.) and -0.014..-0.007 @1000. The `-e inf` rerun is running (`p8_fs_exh_einf`).
    So the defensible claim is: **better at the top of the list, equal at depth 1,000, at 1/7 of Foldseek exhaustive's time at
    0.5 M**; at 5 / 7.5 M the time ratio is 1/27 to 1/34 and the accuracy comparison awaits the rerun.
+   **Against Foldseek-GPU, the main Foldseek competitor (7.5 M, GPU 6, structure truth; Foldseek-GPU = GPU prefilter +
+   16-thread gapped alignment):** our middle stage (vector top 10k → SW → 3D on 1k) takes 77 ms (0.82× Foldseek-GPU default's
+   94 ms) at precision@100 / @1000 0.916 / 0.594 vs 0.861 / 0.524; with 3D on the top 3k, 95 ms (0.54× Foldseek-GPU
+   --max-seqs 10000's 175 ms) at 0.917 / 0.645 vs 0.898 / 0.662 (ahead at the top, slightly behind at depth); the GPU
+   union with 3D on 5k, 274 ms (1.6×), 0.945 / 0.759. Fast / default / sensitive modes (20-35 ms) reach 0.86-0.89 @100,
+   i.e. Foldseek-GPU default's precision@100 at a quarter to a third of its time. (Accuracy values use the -e 10-free
+   Foldseek-GPU lists; no e-value issue there.)
    **Dependency:** half of the candidates come from Foldseek's prefilter (k-mer or GPU ungapped). Our vectors alone, with the
    same middle stage and 3D budget, stay well below Foldseek exhaustive at depth (5 M @1000 -0.097). A first in-house
    candidate source (k-means states of 0p features, k-mer or exhaustive ungapped) reached a third of Foldseek's prefilter
