@@ -4205,6 +4205,7 @@ static int run_search(int argc,char** argv){
         uint64_t tier0_alloc_bytes=need_tier0?(tier0_resident?tier0_bytes:tier0_tile_bytes):0;
         bool resident=false;
         if(opt.max_block_bytes==0)resident=(fixed_est+tier0_alloc_bytes+target_res_bytes+headroom<=free_b);
+        if(std::getenv("ZP_DEBUG_PLAN"))std::cerr<<"[plan] free_b="<<free_b<<" total_b="<<total_b<<" fixed_est="<<fixed_est<<" (frontier="<<frontier_bytes<<" query="<<query_dev_bytes<<" slice="<<raw_slice_dev_bytes<<" selector="<<selector_est<<" stage2_jobs="<<stage2_job_est<<" tm_scratch="<<tm_scratch_bytes<<") tier0_alloc="<<tier0_alloc_bytes<<" target_res="<<target_res_bytes<<" resident="<<resident<<" batch_cap="<<batch_cap<<" Ksel="<<Ksel<<" max_tile_domains="<<max_tile_domains<<"\n";
 
         const uint64_t longest_target_bytes=(uint64_t)tdb.hdr->max_L*target_bytes_per_res;
         uint64_t block_budget=opt.max_block_bytes>0?(uint64_t)opt.max_block_bytes:std::min<uint64_t>(256ull<<20,std::max<uint64_t>(longest_target_bytes,free_b/8u));
