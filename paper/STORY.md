@@ -13,6 +13,14 @@ Why 0p cannot follow without changing its identity: every gain comes from fitted
 method excludes (hubness-corrected and compressed prefilter vectors, a learned residue alphabet, a context-model
 coordinate codec). All fitted parts are trained on SCOPe40 folds disjoint from the reported queries.
 
+**Main Foldseek competitor: the official Foldseek-GPU** (foldseek-gpu da3e122, the release at mmseqs.com; Kallenborn et
+al., Nat. Methods 2025). It is a GPU/CPU hybrid: the ungapped 3Di+AA prefilter runs on the GPU (database GPU-resident via
+`gpuserver`), the gapped 3Di+AA alignment stage (`structurealign`) runs on CPU threads (16 here). Our engine runs every stage
+on the GPU (Stage-1 scan, SW, 3D rescoring) with the host only feeding data. Time comparisons therefore state GPU + 16 CPU
+threads for Foldseek-GPU, 16 CPU threads for Foldseek CPU (d609cff) and one A40 for ours and 0p; Foldseek-GPU is the time
+reference in every table where Foldseek appears (Table 2a, Tables 9 / 12), with the same `-e` / max-seqs settings as the
+protocol and the exact command lines recorded.
+
 ## Argument in order (figures and tables)
 | # | Question | Item | Status |
 |---|---|---|---|
@@ -22,7 +30,7 @@ coordinate codec). All fitted parts are trained on SCOPe40 folds disjoint from t
 | F3 | Can the GPU engine be both faster and as accurate? | Fig. 3: ms/query vs ROC5 for 0p, Foldseek, ours (gate, single SW, cascade) | preliminary (SCOPe all queries; settings not frozen) |
 | F4 | How small can the database be without losing accuracy? | Fig. 4: bytes/residue vs ROC5 loss (codec rates, AFDB and SCOPe) | preliminary table (codec helper) |
 | F5 | Are the scores calibrated? | Fig. 5: reported vs observed FDR on held-out folds and CATH | planned (phase 6) |
-| T2 | The head-to-head | Table 2: size, build time, ms/query (GPU, 16-thread CPU), ROC5 with paired cluster-bootstrap CIs, on SCOPe40-test, CATH S40, AFDB scale | planned (phase 8) |
+| T2 | The head-to-head | Table 2 / 2a: ms/query (GPU, 16-thread CPU), ROC5 and sens@FDR with paired cluster-bootstrap CIs vs 0p, Foldseek CPU and Foldseek-GPU, on SCOPe40-test, CATH S40; AFDB scale in Tables 9 / 12 | Foldseek-GPU rows running on GPU 6 (p0_fsgpu_bench) |
 
 ## What the data say so far (preliminary, development numbers)
 1. **The baselines are measured correctly.** Upstream 0p on the A40 reproduces our earlier reference exactly

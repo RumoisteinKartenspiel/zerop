@@ -129,7 +129,16 @@ for df, meth in ((u, '0p'), (e, 'ours')):
     pv = pv.dropna(subset=['ms_per_query','ROC5_superfamily'])
     if meth == '0p': pv = pv[[('r3d1' in i) and ('cpu' not in i) for i in pv.index]]
     ax.scatter(pv.ms_per_query, pv.ROC5_superfamily, color=style.color(meth), marker=style.marker(meth), label=style.label(meth), s=14)
-ax.set_xscale('log'); from matplotlib.ticker import ScalarFormatter, NullFormatter; ax.xaxis.set_major_formatter(ScalarFormatter()); ax.xaxis.set_minor_formatter(NullFormatter()); ax.set_xticks([3,5,10,20,50]); ax.set_xlabel('ms per query (A40)'); ax.set_ylabel('ROC5 superfamily'); ax.legend(frameon=False)
+try:
+    h2 = rd('tab2_head_to_head.csv'); g2 = h2[(h2.method=='Foldseek-GPU') & (h2.benchmark=='SCOPe40 all (11,211 q)')]
+    for st in g2.setting.unique():
+        q = g2[g2.setting==st]; ms = q[q.metric.str.startswith('ms_per_query')].value.astype(float).median(); y = q[q.metric=='ROC5_excl_superfamily'].value.astype(float)
+        if len(y) and ms == ms: ax.scatter([ms], [y.iloc[0]], color='#e67e22', marker='D', s=18, label='Foldseek-GPU' if st == g2.setting.unique()[0] else None)
+    f0 = fs[fs.benchmark=='SCOPe40 11,202, all queries'].pivot_table(index='setting', columns='metric', values='value', aggfunc='first')
+    f0 = f0[[('_aa' in i) and ('rep1' in i) for i in f0.index]]
+    if len(f0): ax.scatter(f0.ms_per_query, f0.ROC5_excl_superfamily, color='#c0392b', marker='s', s=14, label='Foldseek CPU (16 thr.)')
+except Exception as ex: print('Foldseek points skipped:', ex)
+ax.set_xscale('log'); from matplotlib.ticker import ScalarFormatter, NullFormatter; ax.xaxis.set_major_formatter(ScalarFormatter()); ax.xaxis.set_minor_formatter(NullFormatter()); ax.set_xticks([3,5,10,20,50,100,300]); ax.set_xlabel('ms per query (A40; Foldseek: 16 CPU threads, GPU prefilter)'); ax.set_ylabel('ROC5 superfamily'); ax.legend(frameon=False)
 style.save(fig, 'fig3_speed_accuracy'); plt.show()
 best = e.pivot_table(index='setting', columns='metric', values='value', aggfunc='first')
 show(f"With Stage 1 = 0p vector + 0.5 x DEV-fitted 3Di vector, shortlist 500, gate 35 and fast TM: "
@@ -280,6 +289,31 @@ show(f"On CATH S40, which played no part in any choice, the shortlist of 1,000 i
      f"at {val(k1, metric='ms_per_query'):.1f} ms per query; with 2,000 it is indistinguishable from 0p's exhaustive search "
      f"(homology {d(k2,'diff_vs_gpu_dense_r3d_aa14_Homology')}, topology {d(k2,'diff_vs_gpu_dense_r3d_aa14_Topology')}) at "
      f"{val(k2, metric='ms_per_query'):.1f} ms instead of 140 ms.")"""),
+    md("### Table 2a. Head to head with the official Foldseek-GPU (main Foldseek competitor)\n\n*Status: measured on GPU 6 "
+       "(foldseek-gpu da3e122; the ungapped 3Di+AA prefilter runs on the GPU with the database GPU-resident via gpuserver, the gapped "
+       "alignment stage runs on 16 CPU threads; 3 timed repeats, load recorded). SCOPe40 TEST folds: ROC5 exclusive with 10,000-replicate "
+       "fold-cluster bootstrap CIs and paired differences on the same draws. Exact command lines in the setting column.*"),
+    code("""try:
+    h2 = rd('tab2_head_to_head.csv')
+except Exception as ex:
+    h2 = None; print('tab2_head_to_head.csv missing:', ex)
+if h2 is not None:
+    t = h2[h2.benchmark=='SCOPe40 TEST (7,814 q)']; out = []
+    for st in t.setting.unique():
+        q = t[t.setting==st]; r = {'method': q.method.iloc[0], 'setting': st[:90]}
+        ms = q[q.metric.str.startswith('ms_per_query')].value.astype(float)
+        r['ms/query (median of 3)'] = ms.median() if len(ms) else np.nan
+        for l in ['family','superfamily','fold']:
+            x = q[q.metric==f'ROC5_excl_{l}']
+            r[l] = f"{float(x.value.iloc[0]):.3f} [{float(x.ci_lo.iloc[0]):.3f}, {float(x.ci_hi.iloc[0]):.3f}]" if len(x) else ''
+        for k in ['sens_at_fdr1','sens_at_fdr5']:
+            x = q[q.metric==k]; r[k] = round(float(x.value.iloc[0]), 3) if len(x) else np.nan
+        out.append(r)
+    display(pd.DataFrame(out))
+    dd = t[t.metric.str.startswith('diff_vs')][['setting','metric','value','ci_lo','ci_hi']].copy(); dd['setting'] = dd.setting.str.slice(0, 40)
+    display(dd.round(3))
+    c = h2[h2.benchmark=='CATH S40 (1,000 q)']
+    if len(c): display(c[['setting','metric','value','ci_lo','ci_hi']].round(3))"""),
     md("### Fig. 4 / Table 3. Database size (preliminary)\n\n*Status: preliminary (phase 5 codec; models fitted on DEV "
        "domains and on AFDB entries disjoint from the AFDB test set).*"),
     code("""c = rd('tab5_codec.csv')
