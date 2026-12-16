@@ -258,3 +258,10 @@ from the int16 tensor-core SW kernel (42 GCUPS) to the v1 kernel (21 GCUPS). The
 0.5 M engine time were therefore too low; they are now marked as estimates (lower bounds) until `p8_eng_scale*`
 (engine v8 with `--bound-scan-max-res 0`, every curve pipeline at 5 M and 7.5 M) replaces them with measurements.
 At 5 M the GPU-prefilter union with 3D on 3k / 5k reaches structure P@1000 0.705 / 0.710 (Foldseek exhaustive 0.691).
+
+## Foldseek exhaustive repeats (measured 02:25-03:07, 16 threads, load 64-86; `jobs/p8_fs_exh_reps.sh`)
+0.5 M: 781 / 785 ms/query (first run, 22:28 yesterday: 2,733 ms/query at load 47 on the fs_scale DB); 5 M: 6,792 ms/query
+(first run 6,566). The 0.5 M first run is 3.5x slower than both repeats on the corrected DB (scratch/fsg_500000/m); cause not
+established (the first run used the fs_scale subset DB built before the createsubdb header fix). **The curve now takes the
+fastest of first run and repeats for every Foldseek CPU setting and for the k-mer prefilter** (favours the competitor), so
+Foldseek exhaustive at 0.5 M is 781 ms/query, and ratios against it in STORY are recomputed.
