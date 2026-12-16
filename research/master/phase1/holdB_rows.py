@@ -1,0 +1,27 @@
+"""Paper rows (Table 12b) from holdB/holdB_eval.json. usage: holdB_rows.py"""
+import json, csv, datetime
+d = json.load(open('holdB/holdB_eval.json')); m = d['methods']
+pick = {"middle2 dump50kB.sum0.5-wccn0.1+csls@500000_K1000_vec": "ours default (WCCN K1000)",
+        "middle2 dump50kB.sum0.5-wccn0.1+csls@500000_K10000_swn": "ours + middle 10k",
+        "middle2 dump50kB.sum0.5-wccn0.1+csls@500000_K10000_swn_r3d5000": "ours + middle 10k, 3D on 5k",
+        "middle2 dump50kB.u20_wccn10k_gp10k@500000_K20000_swn": "ours + GPU prefilter union + middle 20k",
+        "middle2 dump50kB.u20_wccn10k_gp10k@500000_K20000_swn_r3d3000": "ours + GPU prefilter union + middle 20k, 3D on 3k",
+        "middle2 dump50kB.u20_wccn10k_gp10k@500000_K20000_swn_r3d5000": "ours + GPU prefilter union + middle 20k, 3D on 5k",
+        "middle2 dump50kB.sum0.5-wtm0.1+csls@500000_K1000_vec": "label-free: wtm default (K1000)",
+        "middle2 dump50kB.sum0.5-wtm0.1+csls@500000_K10000_swn_r3d5000": "label-free: wtm + middle 10k, 3D on 5k",
+        "middle2 dump50kB.u20_wtm10k_gp10k@500000_K20000_swn_r3d5000": "label-free: wtm + GPU prefilter union + middle 20k, 3D on 5k",
+        "fs_default_B": "Foldseek default", "fs_ms10k_B": "Foldseek max-seqs 10k", "fs_exh_B": "Foldseek exhaustive", "fsgpu_default_B": "Foldseek-GPU default"}
+for k in m:   # smaller unions (p1u_budget3d), if present
+    if k.startswith("middle2 dump50kB.u1") and "r3d" in k:
+        u = k.split("dump50kB.")[1].split("@")[0]; pick[k] = f"ours + GPU prefilter union {u} + 3D on {k.split('r3d')[1][0]}k"
+with open('paper_rows/tab12b_holdout.csv', 'w', newline='') as f:
+    w = csv.writer(f); w.writerow(["benchmark", "method", "version", "setting", "metric", "value", "ci_lo", "ci_hi", "hardware", "date", "run_record"])
+    for k, lab in pick.items():
+        if k not in m: continue
+        r = m[k]
+        for mt, key in (("struct_P@100", "structure_tm0.5_precision@100"), ("struct_P@300", "structure_tm0.5_precision@300"), ("struct_P@1000", "structure_tm0.5_precision@1000"), ("scope_sf_R@1000", "scope_sf_labels@1000")):
+            w.writerow(["hold-out B, 0.5 M (300 further TEST queries)", "foldseek" if lab.startswith("Foldseek") else "ours", "", lab, mt, round(r[key], 4), "", "", "A40 (borrowed GPU 2) / 8 CPU threads", datetime.date.today().isoformat(), "phase1/holdB_eval.py"])
+    for k, v in d["paired_bootstrap"].items():
+        a, b = k.rsplit(" @", 1)[0].split(" - "); bb = k.rsplit("@", 1)[1]
+        if a in pick and b in pick: w.writerow(["hold-out B, 0.5 M (300 further TEST queries)", "paired difference", "", f"{pick[a]} minus {pick[b]}", f"struct_P@{bb} difference", round(v[0], 4), round(v[1], 4), round(v[2], 4), "", datetime.date.today().isoformat(), "phase1/holdB_eval.py (2,000 query resamples)"])
+print("rows written")

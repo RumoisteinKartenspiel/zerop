@@ -482,3 +482,9 @@ top 5k: structure P@100 / P@300 / P@1000 = 0.934 / 0.871 / **0.714**, SCOPe sf R
 0.717 / 0.391; Foldseek exhaustive 0.910 / - / 0.691 / 0.270). The depth-gap closure does not depend on SCOPe labels.
 Engine v8 lists at 5 M (`p8_eng_scale5M`, candidates from the same dumps) reproduce the middle2 numbers (union 3D 3k: 0.705
 both; middle 10k: 0.545 vs 0.538 from the in-engine top-N selection by SW/sqrt(min L) vs middle2's).
+
+### Hold-out B, label-free (measured 03:28-03:35, `jobs/p1_holdB_wtm.sh`)
+wtm (no SCOPe label anywhere) on the set-B queries: default K1000 0.628 / 0.367 / 0.135 (P@100/300/1000), middle 10k + 3D 5k
+0.733 / 0.507 / 0.261, union wtm 10k + GPU prefilter 10k + 3D 5k **0.798 / 0.596 / 0.358** (SCOPe sf 0.770). Minus Foldseek
+exhaustive: +0.048 [+0.035, +0.064] @100, +0.043 [+0.031, +0.057] @300, +0.026 [+0.015, +0.038] @1000. The fully held-out
+configuration (no labels, no choice made on these queries) beats Foldseek exhaustive at every depth.
