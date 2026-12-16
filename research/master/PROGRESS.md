@@ -582,3 +582,10 @@ From here on times come from `date`.
   all night); requeued behind p1t5_eval (waits for the 9 chunks, then truth5M_eval + truth_eval).
   New: p1u_big (x2: k-mer prefilter 20k + vector unions, budgets 10k/20k, 0.5 M and 5 M), p8_xlane_timing (x1; borrowed
   A40, GPU UUID recorded), p8_fs_5Mlists2 (cpu2).
+- 00:39 Collected: 9/9 5 M truth chunks; p1t5_eval; union reruns; Foldseek-GPU borrowed-lane repeats (GPU 1:
+  0.5 M default 27-30 ms/q, ms10k 94-96 ms/q; 5 M 79-84 / 200-209 ms/q, load 110-134); tool default on borrowed GPU 1
+  4.16-4.23 ms (GPU 6: 4.08). Two-truths curve built (phase8/curve, RESULTS): ours wins <= 60 ms, union pipelines match /
+  beat Foldseek max-seqs 10k at equal time and lead P@100, Foldseek exhaustive leads P@1000 at depth (0.691 vs 0.650 at 5 M).
+  New jobs: x0 p1u_05_sweep (budgets 5k-50k), x1 p8_xlane_timing2 -> p1u_gpupref (GPU prefilter as cheap first pass),
+  x2 p1u_big -> p1u_5M_75M (all-source 5 M, 7.5 M union), x3 2lvl -> p1_modes_scale (fast/sensitive at 0.5/5 M),
+  cpu2 p1_depth_gap (what the missed neighbours look like) -> p6_calib_final (Table 6 with frozen tool).

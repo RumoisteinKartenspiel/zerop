@@ -1,0 +1,25 @@
+pipeline,family,size,ms_per_query,struct_P@100,struct_P@1000,struct_R@1000,scope_sf_R@1000,list_len
+0p K1000,0p,0.5 M,8.3,0.478,0.102,0.0326,0.492,1000
+0p K1000,0p,5 M,8.5,0.705,0.25,0.0101,0.321,1000
+ours fast (WCCN K500),ours,0.5 M,4.2,0.589,0.11,0.0386,0.609,500
+ours default (WCCN K1000),ours,0.5 M,8.3,0.631,0.157,0.0515,0.698,1000
+ours default (WCCN K1000),ours,5 M,8.5,0.858,0.369,0.0154,0.464,1000
+ours + middle 10k,ours,0.5 M,34.5,0.722,0.246,0.082,0.744,1000
+ours + middle 10k,ours,5 M,34.7,0.901,0.538,0.0237,0.473,1000
+ours + middle 20k,ours,0.5 M,57.4,0.74,0.263,0.089,0.729,1000
+ours + k-mer union + middle 20k,union,0.5 M,95.4,0.777,0.303,0.1049,0.716,1000
+ours + k-mer union + middle 20k,union,5 M,352.3,0.932,0.65,0.0319,0.411,1000
+ours + Foldseek-GPU union + middle 10k,union,0.5 M,116.1,0.763,0.291,0.1005,0.716,1000
+ours + Foldseek-GPU union + middle 10k,union,5 M,202.7,0.925,0.629,0.0302,0.412,1000
+Foldseek -s 4,fs,0.5 M,16.1,0.483,0.128,0.0455,0.226,333
+Foldseek -s 4,fs,5 M,76.7,0.707,0.369,0.0164,0.123,544
+Foldseek default,fs,0.5 M,37.4,0.648,0.2,0.0704,0.336,466
+Foldseek default,fs,5 M,267.9,0.853,0.474,0.0224,0.166,667
+Foldseek max-seqs 10k,fs,0.5 M,80.7,0.697,0.292,0.1041,0.495,1942
+Foldseek max-seqs 10k,fs,5 M,346.2,0.885,0.617,0.0306,0.229,3697
+Foldseek exhaustive,fs,0.5 M,2732.8,0.739,0.36,0.1307,0.624,999
+Foldseek exhaustive,fs,5 M,6565.6,0.91,0.691,0.0373,0.27,28386
+Foldseek-GPU default,fsg,0.5 M,22.9,0.636,0.195,0.0681,0.323,454
+Foldseek-GPU default,fsg,5 M,74.1,0.842,0.466,0.0214,0.155,653
+Foldseek-GPU max-seqs 10k,fsg,0.5 M,81.6,0.691,0.288,0.1022,0.474,1938
+Foldseek-GPU max-seqs 10k,fsg,5 M,168.1,0.88,0.608,0.0295,0.225,3621

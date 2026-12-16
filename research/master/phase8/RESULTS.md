@@ -173,3 +173,38 @@ Recall equals the lane run (superfamily @1000: plain 0.433, middle 0.484). Per-q
 CPU runs: 16 threads at machine load 35-110 (shared, not quiet; quiet repeats queued). GPU runs: GPU 6 with 16 CPU threads, at
 machine load 72-90; wall times include DB loading. Ours at 5 M (same queries): plain 0.433, middle stage 0.484 (sum),
 WCCN + RRF-normalised middle 0.491, label-free wtm 0.492; 0p plain 0.321, 0p + middle 0.406.
+
+## Two truths, recall/precision versus time at 0.5 M and 5 M (measured 00:50; `phase8/curve_two_truths.py`, `curve/`)
+
+Structure truth = 0p TM >= 0.5 from exhaustive runs only, no pipeline list contributes (0.5 M: 50k-deep dense run; 5 M:
+the same plus nine chunked exhaustive runs over the other 4.5 M entries, ~51,300 truth targets per query, so recall@1000
+is tiny and fixed-denominator precision is the informative metric). 300 TEST queries. Times in ms/query: ours from
+measured stage times (scan, SW over K1, SW + 3D on the final 1000; GPU 6, the 20k SW on borrowed GPU 1); prefilter times
+measured (CPU k-mer: 16 threads, machine load 110-127); Foldseek CPU 16 threads at load 35-130 (not quiet); Foldseek-GPU
+wall incl. DB load on GPU 6. Union pipelines are summed sequentially.
+
+| Pipeline | 0.5 M ms | P@100 | P@1000 | SCOPe sf R@1000 | 5 M ms | P@100 | P@1000 | SCOPe sf R@1000 |
+|---|---|---|---|---|---|---|---|---|
+| 0p K1000 | 8.3 | 0.478 | 0.102 | 0.492 | 8.5 | 0.705 | 0.250 | 0.321 |
+| ours default (WCCN K1000) | 8.3 | 0.631 | 0.157 | 0.698 | 8.5 | 0.858 | 0.369 | 0.464 |
+| ours + middle 10k | 34.5 | 0.722 | 0.246 | 0.744 | 34.7 | 0.901 | 0.538 | 0.473 |
+| ours + middle 20k | 57.4 | 0.740 | 0.263 | 0.729 | | | | |
+| ours + Foldseek-GPU candidates + middle 10k | 116 | 0.763 | 0.291 | 0.716 | 203 | 0.925 | 0.629 | 0.412 |
+| ours + k-mer prefilter + middle 20k | 95 | **0.777** | 0.303 | 0.716 | 352 | **0.932** | 0.650 | 0.411 |
+| Foldseek -s 4 | 16 | 0.483 | 0.128 | 0.226 | 77 | 0.707 | 0.369 | 0.123 |
+| Foldseek default | 37 | 0.648 | 0.200 | 0.336 | 268 | 0.853 | 0.474 | 0.166 |
+| Foldseek max-seqs 10000 | 81 | 0.697 | 0.292 | 0.495 | 346 | 0.885 | 0.617 | 0.229 |
+| Foldseek exhaustive | 2,733 | 0.739 | **0.360** | 0.624 | 6,566 | 0.910 | **0.691** | 0.270 |
+| Foldseek-GPU default | 23 | 0.636 | 0.195 | 0.323 | 74 | 0.842 | 0.466 | 0.155 |
+| Foldseek-GPU max-seqs 10000 | 82 | 0.691 | 0.288 | 0.474 | 168 | 0.880 | 0.608 | 0.225 |
+
+Where each wins (stated plainly):
+- Up to ~60 ms/query ours wins on both truths: at 5 M ours + middle 10k (35 ms) has P@1000 0.538 vs 0.466 for Foldseek-GPU
+  default (74 ms) and 0.474 for Foldseek CPU default (268 ms), and twice to three times the SCOPe recall.
+- At equal time around 100-350 ms the union pipelines (our vectors + Foldseek's prefilter candidates, our middle stage)
+  match or beat Foldseek max-seqs 10000 (5 M P@1000 0.650 vs 0.617 at ~350 ms; 0.629 vs 0.608 GPU vs GPU) and have the
+  highest P@100 of all methods, including Foldseek exhaustive (0.932 vs 0.910).
+- Deep in the list Foldseek exhaustive still leads (5 M P@1000 0.691 vs 0.650) at 19-190x our time. Not closed.
+- SCOPe-label recall: ours leads at every size and time point.
+Caveats: the CPU k-mer prefilter time (295 ms at 5 M) dominates our union pipeline and was taken on a loaded machine;
+a GPU prefilter run (p1u_gpupref) is queued. Foldseek-CPU times are not quiet-machine times (repeat queued).
