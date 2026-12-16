@@ -589,3 +589,4 @@ From here on times come from `date`.
   New jobs: x0 p1u_05_sweep (budgets 5k-50k), x1 p8_xlane_timing2 -> p1u_gpupref (GPU prefilter as cheap first pass),
   x2 p1u_big -> p1u_5M_75M (all-source 5 M, 7.5 M union), x3 2lvl -> p1_modes_scale (fast/sensitive at 0.5/5 M),
   cpu2 p1_depth_gap (what the missed neighbours look like) -> p6_calib_final (Table 6 with frozen tool).
+- 00:40 queued 7.5 M structure truth (chunks 10-14 on x0/x1/x3, guard: wait while work dir > 100 GB) + p1t75_eval (cpu2).

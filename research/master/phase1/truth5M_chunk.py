@@ -4,7 +4,7 @@ are the 0.5 M set (dense_truth50k.tsv exists). Chunk c (1..9) = ranks c*0.5M..(c
 exhaustive 0p (int8 SW on every entry; top 50,000 per query by final score kept, 3D-rescored), rows with TM >= 0.4 kept,
 expansion deleted. usage: truth5M_chunk.py C"""
 import sys, os, subprocess, json, time, shutil, numpy as np
-c = int(sys.argv[1]); assert 1 <= c <= 9
+c = int(sys.argv[1]); assert 1 <= c <= 14   # 10-14: ranks 5 M .. all (7.5 M truth), chunk 14 takes the remainder
 W = "/home/noahh/frontier_testbed/zerop_master"; D = "/home/noahh/frontier_testbed/data/afdb50_sample"; T = "/home/noahh/frontier_testbed/exp/gpu/compact/tables"
 O = f"{W}/phase1/truth5M"; os.makedirs(O, exist_ok=True); out = f"{O}/chunk{c}.tm04.tsv"
 if os.path.exists(out): sys.exit(0)
@@ -16,7 +16,8 @@ def splitmix(x):
     return x ^ (x >> np.uint64(31))
 with np.errstate(over="ignore"):
     order = np.argsort(splitmix(keys.astype(np.uint64) ^ np.uint64(20261215)))
-sel = np.sort(order[c * 500000:(c + 1) * 500000])
+sel = np.sort(order[c * 500000:(c + 1) * 500000 if c < 14 else len(order)])
+while int(subprocess.run(["du", "-s", "--block-size=1G", W], capture_output=True, text=True).stdout.split()[0]) > 100: time.sleep(60)   # work dir <= 130 GB
 S = f"{W}/scratch/t5M_c{c}"; shutil.rmtree(S, ignore_errors=True); os.makedirs(S)
 env = dict(os.environ, ZC_NULL_TABLE=T + "/null_moments.f64", OMP_NUM_THREADS="8", TMPDIR="/dev/shm/zerop_master/tmp")
 np.savetxt(f"{S}/ids.txt", sel, fmt="%d"); t = time.time()
