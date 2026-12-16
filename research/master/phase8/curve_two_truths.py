@@ -90,11 +90,13 @@ for s_, sz in (("05", "500000"), ("5", "5000000"), ("75", "all")):   # k-mer pre
     rep = [json.load(open(f))["wall_s"] * 1000 / 300 for f in glob.glob(f"{W}/phase8/fs_reps/kmer20k_{sz}_r*.time.json")]
     if rep: KMER[s_] = min([KMER[s_]] + rep) if KMER.get(s_) else min(rep)
 def eng_scale_ms(name, sz):   # engine at 5 M / 7.5 M (p8_eng_scale*: candidates streamed from host, v8 int16 kernel), excl. DB open
-    v = []
-    for r in (1, 2):
-        fs = [f"{W}/phase8/eng_scale/{name}_{sz}_v8_r{r}_{p}.timing.json" for p in ("scope", "afdb")]
-        if all(os.path.exists(f) for f in fs): v.append(sum(json.load(open(f))["internal_total_s"] - json.load(open(f))["db_load_s"] for f in fs) * 1000 / 300)
-    return float(np.mean(v)) if v else None
+    for b in ("v10g8", "v8"):   # final engine (v10, 8 gather threads) where measured, else v8 (identical lists)
+        v = []
+        for r in (1, 2):
+            fs = [f"{W}/phase8/eng_scale/{name}_{sz}_{b}_r{r}_{p}.timing.json" for p in ("scope", "afdb")]
+            if all(os.path.exists(f) for f in fs): v.append(sum(json.load(open(f))["internal_total_s"] - json.load(open(f))["db_load_s"] for f in fs) * 1000 / 300)
+        if v: return float(np.mean(v))
+    return None
 SRC = {}
 for s_, sz in (("5", "5000000"), ("75", "all")):
     for lab, e, pre in (("ours fast (WCCN K500)", "fast_K500", None), ("ours sensitive (WCCN K2000)", "sensitive_K2000", None), ("ours default (WCCN K1000)", "default", None), ("ours + middle 10k", "middle10k", None), ("ours + middle 10k, 3D on 3k", "middle10k_w3k", None),
@@ -111,7 +113,7 @@ for lab, fam, kf, tf in rows:
         if k is None or k not in T: continue
         v = T[k]; t = tf(s_); tm = MEAS.get((lab, s_))
         if tm: t = tm
-        tab.append({"pipeline": lab, "family": fam, "size": SZ[s_][1], "ms_per_query": round(t, 1) if t else None, "time_source": ("measured end-to-end in the engine (excl. DB open)" if s_ == "05" else SRC.get((lab, s_), "estimate: engine time of 0.5 M (resident DB; lower bound) + scan / prefilter measured at N")) if tm else ("measured (Foldseek wall / 300)" if fam in ("fs", "fsg") else "sum of measured stages"),
+        tab.append({"pipeline": lab, "family": fam, "size": SZ[s_][1], "ms_per_query": round(t, 1) if t else None, "time_source": ("measured end-to-end in the engine (excl. DB open)" if s_ == "05" else SRC.get((lab, s_), "estimate: engine time of 0.5 M (resident DB; lower bound) + scan / prefilter measured at N")) if tm else ("measured (Foldseek wall / 300)" if fam in ("fs", "fsg") else ("sum of measured stages" if s_ == "05" else "estimate: sum of stages (middle / 3D stages measured at 0.5 M, resident; lower bound at this size)")),
                     "struct_P@100": round(v[st + "_precision@100"], 3), "struct_P@1000": round(v[st + "_precision@1000"], 3),
                     "struct_R@1000": round(v[st + "@1000"], 4), "scope_sf_R@1000": round(v["scope_sf_labels@1000"], 3), "list_len": round(v["mean_list_len"])})
 os.makedirs(out, exist_ok=True)

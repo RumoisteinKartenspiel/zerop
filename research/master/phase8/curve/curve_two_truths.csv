@@ -1,43 +1,43 @@
 pipeline,family,size,ms_per_query,time_source,struct_P@100,struct_P@1000,struct_R@1000,scope_sf_R@1000,list_len
 0p K1000,0p,0.5 M,8.3,sum of measured stages,0.478,0.102,0.0326,0.492,1000
-0p K1000,0p,5 M,8.5,sum of measured stages,0.705,0.25,0.0101,0.321,1000
-0p K1000,0p,7.5 M,8.6,sum of measured stages,0.743,0.286,0.0079,0.287,1000
+0p K1000,0p,5 M,8.5,"estimate: sum of stages (middle / 3D stages measured at 0.5 M, resident; lower bound at this size)",0.705,0.25,0.0101,0.321,1000
+0p K1000,0p,7.5 M,8.6,"estimate: sum of stages (middle / 3D stages measured at 0.5 M, resident; lower bound at this size)",0.743,0.286,0.0079,0.287,1000
 ours fast (WCCN K500),ours,0.5 M,9.8,measured end-to-end in the engine (excl. DB open),0.589,0.11,0.0386,0.609,500
-ours fast (WCCN K500),ours,5 M,20.8,engine measured at N (streamed candidates) + scan / prefilter measured at N,0.833,0.232,0.0103,0.391,500
+ours fast (WCCN K500),ours,5 M,18.9,engine measured at N (streamed candidates) + scan / prefilter measured at N,0.833,0.232,0.0103,0.391,500
 ours fast (WCCN K500),ours,7.5 M,10.1,estimate: engine time of 0.5 M (resident DB; lower bound) + scan / prefilter measured at N,0.86,0.26,0.0079,0.351,500
 ours default (WCCN K1000),ours,0.5 M,13.1,measured end-to-end in the engine (excl. DB open),0.631,0.157,0.0515,0.698,1000
-ours default (WCCN K1000),ours,5 M,29.1,engine measured at N (streamed candidates) + scan / prefilter measured at N,0.858,0.369,0.0154,0.464,1000
+ours default (WCCN K1000),ours,5 M,26.2,engine measured at N (streamed candidates) + scan / prefilter measured at N,0.858,0.369,0.0154,0.464,1000
 ours default (WCCN K1000),ours,7.5 M,32.3,engine measured at N (streamed candidates) + scan / prefilter measured at N,0.879,0.422,0.0121,0.422,1000
 ours sensitive (WCCN K2000),ours,0.5 M,18.3,measured end-to-end in the engine (excl. DB open),0.665,0.191,0.0618,0.732,1000
-ours sensitive (WCCN K2000),ours,5 M,36.3,engine measured at N (streamed candidates) + scan / prefilter measured at N,0.876,0.439,0.0185,0.477,1000
+ours sensitive (WCCN K2000),ours,5 M,32.6,engine measured at N (streamed candidates) + scan / prefilter measured at N,0.876,0.439,0.0185,0.477,1000
 ours sensitive (WCCN K2000),ours,7.5 M,18.6,estimate: engine time of 0.5 M (resident DB; lower bound) + scan / prefilter measured at N,0.894,0.498,0.0144,0.438,1000
 ours + middle 10k,ours,0.5 M,41.9,measured end-to-end in the engine (excl. DB open),0.722,0.246,0.082,0.744,1000
-ours + middle 10k,ours,5 M,81.2,engine measured at N (streamed candidates) + scan / prefilter measured at N,0.901,0.538,0.0237,0.473,1000
+ours + middle 10k,ours,5 M,76.2,engine measured at N (streamed candidates) + scan / prefilter measured at N,0.901,0.538,0.0237,0.473,1000
 ours + middle 10k,ours,7.5 M,85.1,engine measured at N (streamed candidates) + scan / prefilter measured at N,0.916,0.594,0.018,0.418,1000
 ours + middle 20k,ours,0.5 M,57.4,sum of measured stages,0.74,0.263,0.089,0.729,1000
 ours + k-mer union + middle 20k,union,0.5 M,88.8,sum of measured stages,0.777,0.303,0.1049,0.716,1000
-ours + k-mer union + middle 20k,union,5 M,304.9,sum of measured stages,0.932,0.65,0.0319,0.411,1000
-ours + k-mer union + middle 20k,union,7.5 M,439.7,sum of measured stages,0.945,0.706,0.0242,0.356,1000
+ours + k-mer union + middle 20k,union,5 M,304.9,"estimate: sum of stages (middle / 3D stages measured at 0.5 M, resident; lower bound at this size)",0.932,0.65,0.0319,0.411,1000
+ours + k-mer union + middle 20k,union,7.5 M,439.7,"estimate: sum of stages (middle / 3D stages measured at 0.5 M, resident; lower bound at this size)",0.945,0.706,0.0242,0.356,1000
 "ours + k-mer union + middle 20k, 3D on 3k",union,0.5 M,105.4,sum of measured stages,0.781,0.362,0.1238,0.731,1250
-"ours + k-mer union + middle 20k, 3D on 3k",union,5 M,321.5,sum of measured stages,0.935,0.71,0.0348,0.391,1045
-"ours + k-mer union + middle 20k, 3D on 3k",union,7.5 M,456.3,sum of measured stages,0.947,0.761,0.0261,0.331,1034
+"ours + k-mer union + middle 20k, 3D on 3k",union,5 M,321.5,"estimate: sum of stages (middle / 3D stages measured at 0.5 M, resident; lower bound at this size)",0.935,0.71,0.0348,0.391,1045
+"ours + k-mer union + middle 20k, 3D on 3k",union,7.5 M,456.3,"estimate: sum of stages (middle / 3D stages measured at 0.5 M, resident; lower bound at this size)",0.947,0.761,0.0261,0.331,1034
 ours + GPU prefilter union + middle 20k,union,0.5 M,67.6,sum of measured stages,0.776,0.302,0.1041,0.717,1000
-ours + GPU prefilter union + middle 20k,union,5 M,107.5,sum of measured stages,0.931,0.647,0.0312,0.412,1000
-ours + GPU prefilter union + middle 20k,union,7.5 M,128.9,sum of measured stages,0.943,0.701,0.0236,0.356,1000
+ours + GPU prefilter union + middle 20k,union,5 M,107.5,"estimate: sum of stages (middle / 3D stages measured at 0.5 M, resident; lower bound at this size)",0.931,0.647,0.0312,0.412,1000
+ours + GPU prefilter union + middle 20k,union,7.5 M,128.9,"estimate: sum of stages (middle / 3D stages measured at 0.5 M, resident; lower bound at this size)",0.943,0.701,0.0236,0.356,1000
 "ours + GPU prefilter union + middle 20k, 3D on 3k",union,0.5 M,105.9,measured end-to-end in the engine (excl. DB open),0.78,0.361,0.1225,0.733,1247
-"ours + GPU prefilter union + middle 20k, 3D on 3k",union,5 M,238.2,engine measured at N (streamed candidates) + scan / prefilter measured at N,0.932,0.705,0.0339,0.393,1046
+"ours + GPU prefilter union + middle 20k, 3D on 3k",union,5 M,224.9,engine measured at N (streamed candidates) + scan / prefilter measured at N,0.932,0.705,0.0339,0.393,1046
 "ours + GPU prefilter union + middle 20k, 3D on 3k",union,7.5 M,279.8,engine measured at N (streamed candidates) + scan / prefilter measured at N,0.945,0.754,0.0253,0.333,1034
 "ours + GPU prefilter union + middle 20k, 3D on 5k",union,0.5 M,116.1,measured end-to-end in the engine (excl. DB open),0.781,0.37,0.1261,0.731,1381
-"ours + GPU prefilter union + middle 20k, 3D on 5k",union,5 M,250.2,engine measured at N (streamed candidates) + scan / prefilter measured at N,0.933,0.71,0.0343,0.393,1071
+"ours + GPU prefilter union + middle 20k, 3D on 5k",union,5 M,239.3,engine measured at N (streamed candidates) + scan / prefilter measured at N,0.933,0.71,0.0343,0.393,1071
 "ours + GPU prefilter union + middle 20k, 3D on 5k",union,7.5 M,289.4,engine measured at N (streamed candidates) + scan / prefilter measured at N,0.945,0.759,0.0256,0.333,1052
 "ours + k-mer union + middle 20k, 3D on 5k",union,0.5 M,122.0,sum of measured stages,0.782,0.372,0.1276,0.731,1386
-"ours + k-mer union + middle 20k, 3D on 5k",union,5 M,338.1,sum of measured stages,0.935,0.717,0.0353,0.391,1071
-"ours + k-mer union + middle 20k, 3D on 5k",union,7.5 M,472.9,sum of measured stages,0.948,0.767,0.0264,0.331,1052
+"ours + k-mer union + middle 20k, 3D on 5k",union,5 M,338.1,"estimate: sum of stages (middle / 3D stages measured at 0.5 M, resident; lower bound at this size)",0.935,0.717,0.0353,0.391,1071
+"ours + k-mer union + middle 20k, 3D on 5k",union,7.5 M,472.9,"estimate: sum of stages (middle / 3D stages measured at 0.5 M, resident; lower bound at this size)",0.948,0.767,0.0264,0.331,1052
 "ours + middle 10k, 3D on 3k",ours,0.5 M,48.7,measured end-to-end in the engine (excl. DB open),0.723,0.284,0.0925,0.765,1295
-"ours + middle 10k, 3D on 3k",ours,5 M,101.2,engine measured at N (streamed candidates) + scan / prefilter measured at N,0.902,0.592,0.0259,0.469,1062
+"ours + middle 10k, 3D on 3k",ours,5 M,92.0,engine measured at N (streamed candidates) + scan / prefilter measured at N,0.902,0.592,0.0259,0.469,1062
 "ours + middle 10k, 3D on 3k",ours,7.5 M,105.6,engine measured at N (streamed candidates) + scan / prefilter measured at N,0.917,0.645,0.0196,0.41,1047
 ours + Foldseek-GPU union + middle 10k,union,0.5 M,116.1,sum of measured stages,0.763,0.291,0.1005,0.716,1000
-ours + Foldseek-GPU union + middle 10k,union,5 M,202.7,sum of measured stages,0.925,0.629,0.0302,0.412,1000
+ours + Foldseek-GPU union + middle 10k,union,5 M,202.7,"estimate: sum of stages (middle / 3D stages measured at 0.5 M, resident; lower bound at this size)",0.925,0.629,0.0302,0.412,1000
 Foldseek -s 4,fs,0.5 M,16.1,measured (Foldseek wall / 300),0.483,0.128,0.0455,0.226,333
 Foldseek -s 4,fs,5 M,69.3,measured (Foldseek wall / 300),0.707,0.369,0.0164,0.123,544
 Foldseek -s 4,fs,7.5 M,90.4,measured (Foldseek wall / 300),0.727,0.424,0.013,0.114,583
