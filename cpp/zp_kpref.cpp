@@ -43,14 +43,14 @@ struct DB {
         feat = (const int8_t*)mapf(p + ".feat_u8", s); rs = (const float*)mapf(p + ".rscale_f32", s); aa = mapf(p + ".aa", s);
     }
     std::string name(uint32_t i) const { return std::string(names + d[i].name_off, d[i].name_len); }
-    void assign(const std::vector<float>& C, int K, const std::string& cache, int T) {
+    void assign(const std::vector<float>& C, const std::vector<float>& B, int K, const std::string& cache, int T) {
         size_t n = h->total_res; st.resize(n);
         if (!cache.empty()) { std::ifstream f(cache, std::ios::binary); if (f) { f.read((char*)st.data(), n); if ((size_t)f.gcount() == n) return; } }
         const int D = 55;
         #pragma omp parallel for schedule(static, 65536) num_threads(T)
         for (int64_t r = 0; r < (int64_t)n; r++) {
-            const int8_t* x = feat + (size_t)r * D; float sg = rs[r] < 0 ? -1.f : 1.f; float best = -1e30f; int bi = 0;
-            for (int k = 0; k < K; k++) { const float* c = &C[(size_t)k * D]; float s = 0; for (int j = 0; j < D; j++) s += c[j] * x[j]; s *= sg; if (s > best) { best = s; bi = k; } }
+            const int8_t* x = feat + (size_t)r * D; float nrm = 0; for (int j = 0; j < D; j++) nrm += (float)x[j] * x[j]; nrm = nrm > 0 ? 1.f / sqrtf(nrm) : 0.f; float sg = (rs[r] < 0 ? -1.f : 1.f) * nrm; float best = -1e30f; int bi = 0;
+            for (int k = 0; k < K; k++) { const float* c = &C[(size_t)k * D]; float s = 0; for (int j = 0; j < D; j++) s += c[j] * x[j]; s = s * sg - (B.empty() ? 0.f : B[k]); if (s > best) { best = s; bi = k; } }
             st[r] = (uint8_t)bi;
         }
         if (!cache.empty()) { std::ofstream f(cache, std::ios::binary); f.write((const char*)st.data(), n); }
@@ -58,19 +58,21 @@ struct DB {
 };
 
 int main(int argc, char** argv) {
+    std::string biasf;
     if (argc < 7) { fprintf(stderr, "usage: zp_kpref QDB TDB CENT SUBMAT K OUT [--pattern P] [--T t] [--N n] [--threads t] [--waa w] [--max-sim m] [--states-cache P] [--qstates-cache P]\n"); return 1; }
     std::string qp = argv[1], tp = argv[2], cp = argv[3], sp = argv[4], out = argv[6]; int K = atoi(argv[5]);
     std::string pat = "1101011", tcache, qcache; float T = 40, waa = 1.4f; int N = 10000, nth = 16, maxsim = 300, rankhits = 0;
     for (int i = 7; i < argc; i++) { std::string a = argv[i]; auto nx = [&]() { return std::string(argv[++i]); };
         if (a == "--pattern") pat = nx(); else if (a == "--T") T = atof(nx().c_str()); else if (a == "--N") N = atoi(nx().c_str());
         else if (a == "--threads") nth = atoi(nx().c_str()); else if (a == "--waa") waa = atof(nx().c_str()); else if (a == "--max-sim") maxsim = atoi(nx().c_str());
-        else if (a == "--rank-hits") rankhits = atoi(nx().c_str()); else if (a == "--states-cache") tcache = nx(); else if (a == "--qstates-cache") qcache = nx(); else { fprintf(stderr, "bad arg %s\n", a.c_str()); return 1; } }
+        else if (a == "--rank-hits") rankhits = atoi(nx().c_str()); else if (a == "--states-cache") tcache = nx(); else if (a == "--bias") biasf = nx(); else if (a == "--qstates-cache") qcache = nx(); else { fprintf(stderr, "bad arg %s\n", a.c_str()); return 1; } }
     auto t0 = std::chrono::steady_clock::now(); auto el = [&]() { return std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count(); };
-    std::vector<float> C((size_t)K * 55), S((size_t)K * K);
+    std::vector<float> C((size_t)K * 55), S((size_t)K * K), Bv;
+    if (!biasf.empty()) { Bv.resize(K); FILE* fb = fopen(biasf.c_str(), "rb"); if (fread(Bv.data(), 4, K, fb) != (size_t)K) return 1; fclose(fb); }
     { FILE* f = fopen(cp.c_str(), "rb"); if (fread(C.data(), 4, C.size(), f) != C.size()) return 1; fclose(f); f = fopen(sp.c_str(), "rb"); if (fread(S.data(), 4, S.size(), f) != S.size()) return 1; fclose(f); }
     // centre the state matrix under the background state frequencies of the target DB (expected score 0)
     DB q, t; q.open_db(qp); t.open_db(tp);
-    t.assign(C, K, tcache, nth); q.assign(C, K, qcache, nth);
+    t.assign(C, Bv, K, tcache, nth); q.assign(C, Bv, K, qcache, nth);
     std::vector<double> bg(K, 0); for (size_t r = 0; r < t.st.size(); r += 7) bg[t.st[r]] += 1; double bs = 0; for (double v : bg) bs += v; for (auto& v : bg) v /= bs;
     double mu = 0; for (int a = 0; a < K; a++) for (int b = 0; b < K; b++) mu += bg[a] * bg[b] * S[a * K + b];
     std::vector<float> Sc(S); for (auto& v : Sc) v -= (float)mu;

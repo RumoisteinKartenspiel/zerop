@@ -571,3 +571,26 @@ lists, which lowers Foldseek's P@1000. On the 278 of 300 queries with complete l
 +0.003..+0.005 (n.s.) and at P@1000 negative (GPU union -0.014 [-0.025, -0.004]). **The scale and hold-out-B claims above are
 suspended until the `-e inf` rerun (`jobs/p8_fs_exh_einf.sh`) is evaluated.** The 0.5 M set-A result stands, and on an
 independent TM-align truth it is stronger (P@1000 +0.043 by shorter chain).
+
+### Own candidate source (removing the Foldseek-prefilter dependency): first attempt, NEGATIVE, stopped (06:45-07:05)
+Coordinator item (1). Prototype, no Foldseek code or alphabet: residue states from spherical k-means of 0p's per-residue
+feature directions (fitted on 2 M unlabelled AFDB residues; `ownpref/kmeans_states.py`), then either a spaced k-mer index
+with two-hit diagonals and an ungapped extension (`cpp/zp_kpref.cpp`, 45-65 ms/query CPU at 0.5 M) or an exhaustive ungapped
+best-diagonal scan (`cpp/zp_ungapped.cpp`, CPU reference, 1.4-3.6 s/query). Coverage of the 0.5 M structure truth by the top
+10,000 AFDB candidates (50 or 300 set-A queries; `ownpref/cov_eval.py`), and the share of the truth outside the WCCN top 10k
+that the source adds ("complement"):
+
+| Source | R@10k | complement |
+|---|---|---|
+| WCCN vectors | 0.094 | - |
+| Foldseek-GPU ungapped prefilter | 0.170 | 0.127 |
+| Foldseek k-mer prefilter | 0.165 | 0.121 |
+| own k-mer, 20 raw states (best variant) | 0.064 | 0.046 |
+| own exhaustive ungapped, 20 / 256 raw states | 0.051 / 0.053 | 0.025 / 0.024 |
+| own, 20 centred states (k-mer / ungapped) | 0.046 / 0.039 | 0.023 / 0.012 |
+
+Even an exhaustive ungapped scan with 256 states reaches a third of Foldseek's coverage, so the loss is in the alphabet, not
+in the k-mer heuristics: unsupervised clusters of 0p's features (which share a large common direction, |mean| 0.79) do not
+carry the local-structure signal that Foldseek's learned 3Di alphabet does. A fix would need a substitution-trained alphabet
+(states and log-odds learned from aligned homologous residue pairs). Not pursued: the owner stopped new experiment families
+at 07:05. **Conclusion: the union result depends on Foldseek's prefilter; this is stated as a limit.**
