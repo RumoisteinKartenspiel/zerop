@@ -363,3 +363,5 @@ ms/query, 2 repeats, 5 M | 7.5 M: fast 18.3 / 18.4 | 20.2 / 20.1; default 26.9 /
 Foldseek-GPU at 7.5 M on GPU 6 (`p8_fsgpu75M_gpu6`): default 94.0 / 94.4, --max-seqs 10000 175.4 / 175.2 ms/query.
 The curve now takes all engine and Foldseek-GPU 7.5 M times from GPU 6. Still from borrowed A40s: the Foldseek-GPU ungapped
 prefilter of the union (10 ms at 0.5 M) and the vector scan.
+GPU 6 Foldseek-GPU ungapped prefilter (max-seqs 20000; `jobs/p8_gpref_gpu6.sh`, 3 repeats): 9.0-9.4 / 48.4-49.7 / 71.1-71.6
+ms/query at 0.5 / 5 / 7.5 M. Curve (all components but the vector scan now on GPU 6): GPU union 3D 5k 108 / 234 / 274 ms.

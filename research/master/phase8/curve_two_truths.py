@@ -35,7 +35,7 @@ for s_ in ("75",):
     KMER[s_] = json.load(open(f))["prefilter_wall_s"] * 1000 / 300 if os.path.exists(f) else None
 FSG10["75"] = None
 def gpt(n):
-    fs = glob.glob(f"{W}/phase8/fs_gpu_xlane/gpref20k_{n}_r*.time.json")
+    fs = glob.glob(f"{W}/phase8/fs_gpu_gpu6/gpref20k_{n}_r*.time.json") or glob.glob(f"{W}/phase8/fs_gpu_xlane/gpref20k_{n}_r*.time.json")   # GPU 6 final first
     return float(np.median([json.load(open(f))["wall_s"] for f in fs])) * 1000 / 300 if fs else None
 GPREF = {"05": gpt("500000"), "5": gpt("5000000"), "75": gpt("all")}   # Foldseek-GPU ungapped prefilter, borrowed A40, incl. DB load
 def mk(tag):  # middle2 key for size s
