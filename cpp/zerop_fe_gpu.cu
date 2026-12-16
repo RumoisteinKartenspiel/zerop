@@ -2396,6 +2396,7 @@ struct Options{
     float cos_scale=55.0f,cos_shift=-20.0f,aa_weight=1.4f,comp_bias_scale=1.0f;
     float gap_open=21.0f,gap_extend=2.1f,csls=0.0f;int64_t max_block_bytes=0;
     // frontier engine additions
+    uint64_t bound_scan_max_res=32ull*1024ull*1024ull;   // host scan for the int16 (v2) kernel bound when the DB is not resident; 0 = no limit
     int rescore_topn=0;   // >0: 3D-rescore only the top N per query by SW/sqrt(min L) (middle stage in the engine)
     bool gate=false,gate_two_pass=false;int gate_mode=2;float gate_thresh=0.0f;float len_norm=0.0f,score_norm_minl=0.0f,final_z3=0.0f;float s1_bias_w=1.0f;int s1x_dim=256;
 };
@@ -2409,7 +2410,7 @@ static void print_usage(std::ostream& os){
       <<"    [--prec int8|fp32] [--csls 0.0] [--exclude-name NAME] [--no-exclude-self]\n"
       <<"    [--sort-hits 0|1] [--gpu DEVICE] [--batch-q B] [--max-block-bytes N] [--timing-json PATH] [--exact-stage1]\n"
       <<"    [--kernel auto|v1|v2] [--prune-rev] [--shard-id I --num-shards S]\n"
-      <<"  frontier engine: [--cands-tsv FILE] [--gate-thresh T [--gate-mode sqrt_minl|sqrt_lq|raw] [--gate-two-pass]] [--rescore-topn N] [--len-norm P] [--s1-bias F32FILE [--s1-bias-w W]] [--s1-extra T_F16 Q_F16 [--s1-extra-dim 256]] [--final-z3 C [--final-z3-vecs T_F16 Q_F16]]\n";
+      <<"  frontier engine: [--cands-tsv FILE] [--gate-thresh T [--gate-mode sqrt_minl|sqrt_lq|raw] [--gate-two-pass]] [--rescore-topn N] [--bound-scan-max-res MRES(0=all)] [--len-norm P] [--s1-bias F32FILE [--s1-bias-w W]] [--s1-extra T_F16 Q_F16 [--s1-extra-dim 256]] [--final-z3 C [--final-z3-vecs T_F16 Q_F16]]\n";
     print_rescore3d_usage(os);
 }
 static bool unsupported_option(const std::string& a){
@@ -2439,6 +2440,7 @@ static bool parse_options(int argc,char** argv,Options& o,int& rc){
         else if(arg=="--s1-bias-w"){if(!nf(o.s1_bias_w,"--s1-bias-w"))return false;}
         else if(arg=="--gate-two-pass")o.gate_two_pass=true;
         else if(arg=="--rescore-topn"){if(!ni(o.rescore_topn,"--rescore-topn"))return false;}
+        else if(arg=="--bound-scan-max-res"){int v=0;if(!ni(v,"--bound-scan-max-res"))return false;o.bound_scan_max_res=v<=0?~0ull:(uint64_t)v*1024ull*1024ull;}
         else if(arg=="--gate-thresh"){if(!nf(o.gate_thresh,"--gate-thresh"))return false;o.gate=true;}
         else if(arg=="--gate-mode"){if(a+1>=argc){rc=1;return false;}std::string m=argv[++a];
             if(m=="raw")o.gate_mode=0;else if(m=="sqrt_lq")o.gate_mode=1;else if(m=="sqrt_minl")o.gate_mode=2;else{std::cerr<<"ERROR: --gate-mode raw|sqrt_lq|sqrt_minl\n";rc=1;return false;}}
@@ -3607,7 +3609,7 @@ static double scan_target_scale_norm_host(const MmapDB& db,int max_threads){
     const int D=(int)db.hdr->dim;
     if(!n)return 0.0;
     int nt=std::max(1,std::min(max_threads,(int)std::thread::hardware_concurrency()));
-    nt=std::min(nt,(int)std::min<uint64_t>(8,n));
+    nt=std::min(nt,(int)std::min<uint64_t>(16,n));
     std::vector<double> local((size_t)nt,0.0);
     std::vector<std::thread> workers;
     for(int ti=0;ti<nt;ti++){
@@ -4281,8 +4283,8 @@ static int run_search(int argc,char** argv){
                 target_bound_valid=true;
             }
         }
-        if(!target_bound_valid&&tdb.hdr->total_res<=32ull*1024ull*1024ull){
-            target_max_scale_norm=scan_target_scale_norm_host(tdb,8)*(1.0+1e-12)+1e-12;
+        if(!target_bound_valid&&tdb.hdr->total_res<=opt.bound_scan_max_res){
+            target_max_scale_norm=scan_target_scale_norm_host(tdb,16)*(1.0+1e-12)+1e-12;
             target_bound_valid=true;
         }
 
