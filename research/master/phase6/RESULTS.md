@@ -24,3 +24,23 @@ Same procedure for the fast (K = 500) and sensitive (K = 2000) lists (each refit
 | K 2000 | 0.89 / 4.22 / 8.02 % | 1.04 / 4.28 / 6.99 % |
 
 All within the factor-1.5 gate. The tool currently ships the K = 1000 model for every mode; applying it unchanged to the K = 500 / 2000 lists is not yet tested (open).
+
+## Refit for the final frozen modes (WCCN Stage 1; measured 2026-12-16 ~01:00, `jobs/p6_calib_final.sh`, `calib2.py`)
+Isotonic P(TP | z) fitted on SCOPe40 DEV-fold queries for each tool mode, checked on SCOPe40 TEST folds and CATH S40
+(q1000; TP = same H, FP = different T), which the fit never sees. Observed FDR (TP count) at the thresholds where the model
+claims 1 / 5 / 10 %:
+
+| mode | set | claimed 1 % / 5 % / 10 % |
+|---|---|---|
+| fast | DEV (fit) | 0.010 (22,537) / 0.050 (40,881) / 0.100 (48,407) |
+| fast | SCOPe TEST | 0.009 (80,918) / 0.051 (133,826) / 0.099 (153,640) |
+| fast | CATH | 0.011 (15,552) / 0.052 (29,717) / 0.086 (35,743) |
+| default | DEV (fit) | 0.010 (22,545) / 0.050 (40,422) / 0.100 (47,482) |
+| default | SCOPe TEST | 0.009 (81,103) / 0.048 (133,990) / 0.092 (153,919) |
+| default | CATH | 0.011 (15,624) / 0.052 (30,466) / 0.084 (36,922) |
+| sensitive | DEV (fit) | 0.010 (22,548) / 0.050 (40,300) / 0.100 (47,172) |
+| sensitive | SCOPe TEST | 0.009 (81,155) / 0.047 (134,214) / 0.089 (154,305) |
+| sensitive | CATH | 0.012 (15,638) / 0.053 (30,840) / 0.084 (37,619) |
+
+Gate (observed within ±20 % of claimed on held-out data) met for every mode and level: ratios 0.84-1.20 (worst: CATH at
+10 %, conservative 0.84; CATH at 1 % 1.2x). Models: `phase6/calib3_wccn_{mode}_model.npz` (work directory).
