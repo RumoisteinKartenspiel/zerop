@@ -503,3 +503,14 @@ Structure P@100 / P@300 / P@1000 (dense-only truth on A; exhaustive truth on B),
 Choice on A: WCCN 5k + prefilter 10k loses only 0.003 P@1000 against the 20k union with 25 % fewer SW candidates; on B
 it is 0.357 vs 0.359 (Foldseek exhaustive 0.332). The prefilter's candidates carry more of the deep-list gain than our
 vector's second 5k. Engine time of this variant at 5 M / 7.5 M is being measured (`p8_eng_scale2*`).
+
+### Label-free union with wide 3D at 7.5 M (measured 04:24, `jobs/p1_wtm75M.sh`)
+wtm 10k + k-mer 10k, 3D on the top 5k: structure P@100 / P@300 / P@1000 = 0.947 / 0.897 / **0.764**, SCOPe sf 0.329
+(Foldseek exhaustive 0.923 / 0.866 / 0.746 / 0.214). With the 5 M (0.714 vs 0.691) and hold-out B (+0.026 [0.015, 0.038])
+results: the label-free configuration beats Foldseek exhaustive at every size and depth tested.
+
+### Tool modes measured in the engine at 5 M (`p8_eng_scale2_5M`, v8; lists evaluated on structure truth)
+fast K500: 20.6 ms/query engine, P@100 0.833, P@1000 0.232; sensitive K2000 (3D on top 1000 by SW/sqrt(min L)): 36.2 ms,
+0.876 / 0.447; union WCCN 5k + GPU prefilter 10k, 3D 5k: 193 ms engine, 0.931 / 0.703 (20k union: 200 ms, 0.933 / 0.710).
+At 5 M the smaller union saves only 4 % of engine time (streamed gather and 3D dominate), so the 20k union stays the
+deep-list setting.

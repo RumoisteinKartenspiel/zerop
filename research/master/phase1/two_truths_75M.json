@@ -379,6 +379,51 @@
    "structure_tm0.5@1000": 0.017708966120272132,
    "structure_tm0.5_precision@1000": 0.5486133333333334
   },
+  "middle2 dump50k.u20_wtm10k_km10k@all_K20000_swn_r3d5000": {
+   "mean_list_len": 1054.5466666666666,
+   "scope_sf_labels@100": 0.1022937428276791,
+   "scope_sf_labels_precision@100": 0.006359649122807018,
+   "scope_sf_labels@300": 0.18554771595769237,
+   "scope_sf_labels_precision@300": 0.00510233918128655,
+   "scope_sf_labels@1000": 0.32936940251398494,
+   "scope_sf_labels_precision@1000": 0.004228070175438597,
+   "structure_tm0.5@100": 0.0035768571690328772,
+   "structure_tm0.5_precision@100": 0.9470999999999999,
+   "structure_tm0.5@300": 0.010127551629202203,
+   "structure_tm0.5_precision@300": 0.897011111111111,
+   "structure_tm0.5@1000": 0.026316505451319833,
+   "structure_tm0.5_precision@1000": 0.7642066666666667
+  },
+  "middle2 e2e_eng_gp20k_w3k@all_K0_swn": {
+   "mean_list_len": 1142.3266666666666,
+   "scope_sf_labels@100": 0.1006124562779715,
+   "scope_sf_labels_precision@100": 0.006140350877192983,
+   "scope_sf_labels@300": 0.187126928722102,
+   "scope_sf_labels_precision@300": 0.005160818713450292,
+   "scope_sf_labels@1000": 0.33376371754926243,
+   "scope_sf_labels_precision@1000": 0.004337719298245614,
+   "structure_tm0.5@100": 0.0035735145805763655,
+   "structure_tm0.5_precision@100": 0.9447333333333332,
+   "structure_tm0.5@300": 0.009981597286403196,
+   "structure_tm0.5_precision@300": 0.893611111111111,
+   "structure_tm0.5@1000": 0.02535263394100817,
+   "structure_tm0.5_precision@1000": 0.75442
+  },
+  "middle2 e2e_eng_gp20k_w5k@all_K0_swn": {
+   "mean_list_len": 1142.3266666666666,
+   "scope_sf_labels@100": 0.1006124562779715,
+   "scope_sf_labels_precision@100": 0.006140350877192983,
+   "scope_sf_labels@300": 0.187126928722102,
+   "scope_sf_labels_precision@300": 0.005160818713450292,
+   "scope_sf_labels@1000": 0.33327213994469046,
+   "scope_sf_labels_precision@1000": 0.00431140350877193,
+   "structure_tm0.5@100": 0.0035742283448246094,
+   "structure_tm0.5_precision@100": 0.945,
+   "structure_tm0.5@300": 0.009989025438784289,
+   "structure_tm0.5_precision@300": 0.8943111111111112,
+   "structure_tm0.5@1000": 0.025633253352216744,
+   "structure_tm0.5_precision@1000": 0.75907
+  },
   "middle2 dump50k.2lvl:sum0.5-wccn0.1-itq512a+csls>sum0.5-wccn0.1+csls@0.004@all_K10000_rrf": {
    "mean_list_len": 1000.0,
    "scope_sf_labels@100": 0.12651319251691498,
@@ -919,6 +964,21 @@
    "structure_tm0.5@1000": 0.012079138593154525,
    "structure_tm0.5_precision@1000": 0.42225666666666667
   },
+  "sum0.5-wtm0.1+csls Stage 1 (vector order)": {
+   "mean_list_len": 1000.0,
+   "scope_sf_labels@100": 0.18428186259434326,
+   "scope_sf_labels_precision@100": 0.01964912280701754,
+   "scope_sf_labels@300": 0.2771716748998976,
+   "scope_sf_labels_precision@300": 0.013494152046783626,
+   "scope_sf_labels@1000": 0.4191411801404788,
+   "scope_sf_labels_precision@1000": 0.008030701754385965,
+   "structure_tm0.5@100": 0.002382832607519059,
+   "structure_tm0.5_precision@100": 0.7087333333333333,
+   "structure_tm0.5@300": 0.005360659576486159,
+   "structure_tm0.5_precision@300": 0.569011111111111,
+   "structure_tm0.5@1000": 0.011406686542034994,
+   "structure_tm0.5_precision@1000": 0.40173000000000003
+  },
   "t0 Stage 1 (vector order)": {
    "mean_list_len": 1000.0,
    "scope_sf_labels@100": 0.12788484807725198,
@@ -963,6 +1023,21 @@
    "structure_tm0.5_precision@300": 0.7037111111111111,
    "structure_tm0.5@1000": 0.017708966120272132,
    "structure_tm0.5_precision@1000": 0.5486133333333334
+  },
+  "u20_wtm10k_km10k Stage 1 (vector order)": {
+   "mean_list_len": 1000.0,
+   "scope_sf_labels@100": 0.15600509863639725,
+   "scope_sf_labels_precision@100": 0.01293859649122807,
+   "scope_sf_labels@300": 0.23915634861760598,
+   "scope_sf_labels_precision@300": 0.009502923976608187,
+   "scope_sf_labels@1000": 0.3672261851133345,
+   "scope_sf_labels_precision@1000": 0.0060087719298245615,
+   "structure_tm0.5@100": 0.002915612402992848,
+   "structure_tm0.5_precision@100": 0.7971666666666666,
+   "structure_tm0.5@300": 0.0072704854297864436,
+   "structure_tm0.5_precision@300": 0.6929333333333333,
+   "structure_tm0.5@1000": 0.01733597484863986,
+   "structure_tm0.5_precision@1000": 0.53789
   }
  }
 }

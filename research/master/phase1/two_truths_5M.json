@@ -1204,6 +1204,21 @@
    "structure_tm0.5@1000": 0.015387560586224232,
    "structure_tm0.5_precision@1000": 0.36874
   },
+  "middle2 es8_fast_K500@5000000_K0_swn": {
+   "mean_list_len": 500.0,
+   "scope_sf_labels@100": 0.19527489552773308,
+   "scope_sf_labels_precision@100": 0.01763157894736842,
+   "scope_sf_labels@300": 0.33131949029985125,
+   "scope_sf_labels_precision@300": 0.01679824561403509,
+   "scope_sf_labels@1000": 0.39100521100931473,
+   "scope_sf_labels_precision@1000": 0.006846491228070176,
+   "structure_tm0.5@100": 0.004308499265288188,
+   "structure_tm0.5_precision@100": 0.8326333333333334,
+   "structure_tm0.5@300": 0.008719443789537715,
+   "structure_tm0.5_precision@300": 0.6220555555555556,
+   "structure_tm0.5@1000": 0.010307402214952658,
+   "structure_tm0.5_precision@1000": 0.23231
+  },
   "middle2 es8_middle10k@5000000_K0_swn": {
    "mean_list_len": 1164.52,
    "scope_sf_labels@100": 0.1612456638353481,
@@ -1234,6 +1249,36 @@
    "structure_tm0.5@1000": 0.02591775627313666,
    "structure_tm0.5_precision@1000": 0.59171
   },
+  "middle2 es8_sensitive_K2000@5000000_K0_swn": {
+   "mean_list_len": 1051.0033333333333,
+   "scope_sf_labels@100": 0.17184029708879647,
+   "scope_sf_labels_precision@100": 0.01368421052631579,
+   "scope_sf_labels@300": 0.2994593576550246,
+   "scope_sf_labels_precision@300": 0.012543859649122809,
+   "scope_sf_labels@1000": 0.49659097989803497,
+   "scope_sf_labels_precision@1000": 0.010706140350877193,
+   "structure_tm0.5@100": 0.004691441763776185,
+   "structure_tm0.5_precision@100": 0.8760666666666667,
+   "structure_tm0.5@300": 0.010598480988664973,
+   "structure_tm0.5_precision@300": 0.7293333333333334,
+   "structure_tm0.5@1000": 0.018755890463958372,
+   "structure_tm0.5_precision@1000": 0.4470466666666667
+  },
+  "middle2 es8_union15_gp_w5k@5000000_K0_swn": {
+   "mean_list_len": 1123.3333333333333,
+   "scope_sf_labels@100": 0.12401498350393508,
+   "scope_sf_labels_precision@100": 0.008333333333333333,
+   "scope_sf_labels@300": 0.22287109650663509,
+   "scope_sf_labels_precision@300": 0.006915204678362573,
+   "scope_sf_labels@1000": 0.3893712625382298,
+   "scope_sf_labels_precision@1000": 0.005728070175438597,
+   "structure_tm0.5@100": 0.005275069557532454,
+   "structure_tm0.5_precision@100": 0.9308333333333333,
+   "structure_tm0.5@300": 0.014279203635629774,
+   "structure_tm0.5_precision@300": 0.8634444444444443,
+   "structure_tm0.5@1000": 0.03376628318083407,
+   "structure_tm0.5_precision@1000": 0.7026
+  },
   "middle2 es8_union_gp20k_w3k@5000000_K0_swn": {
    "mean_list_len": 1189.77,
    "scope_sf_labels@100": 0.12322557035754253,
@@ -1248,6 +1293,21 @@
    "structure_tm0.5_precision@300": 0.8674444444444445,
    "structure_tm0.5@1000": 0.03388989209304904,
    "structure_tm0.5_precision@1000": 0.7048933333333333
+  },
+  "middle2 es8_union_gp20k_w5k@5000000_K0_swn": {
+   "mean_list_len": 1189.77,
+   "scope_sf_labels@100": 0.12322557035754253,
+   "scope_sf_labels_precision@100": 0.008157894736842105,
+   "scope_sf_labels@300": 0.221369748466521,
+   "scope_sf_labels_precision@300": 0.006812865497076023,
+   "scope_sf_labels@1000": 0.3931355368097532,
+   "scope_sf_labels_precision@1000": 0.005706140350877194,
+   "structure_tm0.5@100": 0.005285214112745723,
+   "structure_tm0.5_precision@100": 0.9327,
+   "structure_tm0.5@300": 0.014420835650480524,
+   "structure_tm0.5_precision@300": 0.8684555555555554,
+   "structure_tm0.5@1000": 0.03433473075069825,
+   "structure_tm0.5_precision@1000": 0.7104699999999999
   },
   "middle2 dump50k.2lvl:sum0.5-wccn0.1-itq512a+csls>sum0.5-wccn0.1+csls@0.004@5000000_K10000_rrf": {
    "mean_list_len": 1000.0,
@@ -1713,6 +1773,21 @@
    "structure_tm0.5_precision@300": 0.6596999999999998,
    "structure_tm0.5@1000": 0.02284025558358877,
    "structure_tm0.5_precision@1000": 0.4912166666666667
+  },
+  "u15_wccn5k_gp10k Stage 1 (vector order)": {
+   "mean_list_len": 1000.0,
+   "scope_sf_labels@100": 0.17228610834746996,
+   "scope_sf_labels_precision@100": 0.01618421052631579,
+   "scope_sf_labels@300": 0.27880437747891595,
+   "scope_sf_labels_precision@300": 0.012134502923976607,
+   "scope_sf_labels@1000": 0.40755911938465667,
+   "scope_sf_labels_precision@1000": 0.007456140350877194,
+   "structure_tm0.5@100": 0.004214453062827199,
+   "structure_tm0.5_precision@100": 0.7746000000000001,
+   "structure_tm0.5@300": 0.01012012656335104,
+   "structure_tm0.5_precision@300": 0.6560999999999999,
+   "structure_tm0.5@1000": 0.02216477811700291,
+   "structure_tm0.5_precision@1000": 0.48639333333333334
   },
   "u20_km20k Stage 1 (vector order)": {
    "mean_list_len": 1000.0,
