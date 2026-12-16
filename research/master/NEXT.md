@@ -1,3 +1,12 @@
+## 03:40 state
+Done tonight: depth gap closed (union + 3D on top 5k beats Foldseek exhaustive at 0.5 / 5 / 7.5 M; confirmed on hold-out
+query set B with CI excluding 0, and label-free); engine v7 (--rescore-topn, middle stage in the engine) and v8
+(--bound-scan-max-res, int16 kernel when streaming; identical lists); times measured at every size.
+Running: engine set 2 at 5 / 7.5 M (fast, sensitive, union 15k), label-free union at 7.5 M, 7.5 M e2e with prefilter,
+Foldseek exhaustive 7.5 M repeat. When done: truth5M_eval (5M, all), curve, make_paper, RESULTS.
+Next (most valuable): the host-side gather at scale (half of stage 2 at 5 / 7.5 M): keep the candidate DB in pinned host
+RAM / RAM disk or a GPU-resident int8 subset; then an in-tool prefilter hand-off (no TSV/python glue).
+
 ## 02:05 state (GPU 6 STOP stays; borrowed x0-x3 until 06:00)
 Main result tonight: union of our vectors with Foldseek's prefilter candidates + middle stage + 3D on the top 3-5k beats
 Foldseek exhaustive on the method-independent structure truth at 0.5 M (P@1000 0.370 vs 0.360) and 5 M (0.717 vs 0.691)

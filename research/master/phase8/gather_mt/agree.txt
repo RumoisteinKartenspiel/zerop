@@ -1,0 +1,11 @@
+v10_res_T1_r1 identical
+v10_res_T1_r2 identical
+v8_str_T1_r1 identical
+v8_str_T1_r2 identical
+v10_str_T1_r1 identical
+v10_str_T1_r2 identical
+v10_str_T4_r1 identical
+v10_str_T4_r2 identical
+v10_str_T8_r1 identical
+v10_str_T8_r2 identical
+v10_str_T16_r1 identical

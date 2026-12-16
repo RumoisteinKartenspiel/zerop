@@ -285,3 +285,26 @@ now uses these measurements (+ measured scan and prefilter at that size). Pipeli
 5 M: default 29 (0.369), middle 10k 81 (0.538), GPU union + 3D 5k 250 (0.710) vs Foldseek default 255 (0.474), Foldseek-GPU
 default 74 (0.466), Foldseek exhaustive 6,566 (0.691). 7.5 M: 32 (0.422), 85 (0.594), 289 (0.759) vs 364 (0.533), 99
 (0.524), 9,071 (0.746). Fast / sensitive at 5 / 7.5 M are still 0.5 M-engine estimates (being measured).
+
+## Why the engine streams at 5 M (03:57, engine v9 `ZP_DEBUG_PLAN`, `jobs/p8_plan_debug.sh`)
+At 0.5 M the VRAM plan is: free 47.4 GB, fixed buffers 0.55 GB, tier-0 0.51 GB, target residues 9.95 GB (155 M residues x
+64 B packed) -> resident. The 5 M union candidate DB holds 2.42 M distinct entries (all queries' candidates together),
+i.e. ~750 M residues x (64 B packed + 12 B coordinates) ~ 57 GB > 47 GB, so streaming is intrinsic to batching 300 queries
+over a candidate set this size; the 5 M part of the debug job was cancelled (no information left to gain; it would have
+held an expansion slot). Next engineering step: gather per query batch from a RAM-resident (not page-cache) store, or
+smaller per-batch candidate unions, rather than residency.
+
+## Streaming cost and multithreaded gather (measured 04:06-04:13, borrowed GPU 3; `jobs/p8_gather_mt.sh`, engine v10)
+0.5 M DB on the RAM disk, GPU-prefilter union 20k + 3D on 5k, AFDB part, streaming forced with --max-block-bytes. All
+lists identical to the resident run (checked per run). Engine ms/query (stage 2 / SW kernel / 3D):
+
+| Mode | total | stage 2 | SW kernel | 3D |
+|---|---|---|---|---|
+| resident (v10) | 92.1 | 57.3 | 52.6 | 25.6 |
+| streaming, v8 (1 gather thread) | 129.8 | 77.3 | 52.7 | 42.2 |
+| streaming, v10 --gather-threads 4 / 8 | 130.6 / 122.7 | 77.5 / 73.3 | 52.9 / 52.7 | 41.9 / 39.0 |
+
+Streaming adds ~38 ms/query at this size: ~20 ms host gather + pack in stage 2 and ~17 ms in the 3D stage (coordinates are
+gathered too, single-threaded). Eight gather threads recover ~4 ms of stage 2 (and ~3 ms in 3D through less contention):
+a small gain from a RAM-resident DB; the 5 M run (`p8_eng_scale3_5M`, disk-backed page cache) tests the larger case. The
+3D-stage coordinate gather is the next target.

@@ -597,3 +597,10 @@ From here on times come from `date`.
 - 01:41 KEY: 3D on top 3000 by SW/sqrt(min L) instead of 1000 closes the 0.5 M depth gap: union WCCN10k+GPU-prefilter10k P@1000 0.302 -> 0.361 (Foldseek exhaustive 0.360), P@100 0.780 (exh 0.739), SCOPe sf 0.733; WCCN middle 10k 0.246 -> 0.284. GPU prefilter 50 ms/q at 5 M (CPU k-mer 295). Queued: e2e wide set (x0), 7.5 M GPU-prefilter union with wide 3D (x1); 5 M wide on x3.
 - 01:53 engine v7 --rescore-topn built (bin_fe/zerop_fe_gpu_v7); engine e2e at 0.5 M: default 13.1, middle10k 43.8, middle10k+3D3k 49.0, GPU-prefilter union+3D3k 111 ms/q (engine, excl DB open). Wide 3D (5k) union: P@1000 0.370 > Foldseek exh 0.360 at 0.5 M.
 - 02:00 5 M wide 3D: union k-mer + 3D 5k P@1000 0.717 > Foldseek exh 0.691; P@100 0.935 > 0.910.
+- 02:16 RAM disk was 154 GB (> 150): compressed finished intermediates in place with zstd (p1i/{cands,hits}*.tsv from traindata, fs_scope/fs_exh_{aa,3di}.tsv from phase 0); decompress with zstd -d to reuse.
+- 02:25 7.5 M: union+3D5k P@1000 0.767 > Foldseek exh 0.746. Foldseek-GPU 7.5 M 98/213 ms. make_union_dump comment bug (02:15-02:25) broke 3 jobs; fixed, requeued.
+- 02:37 found: at 5 M the engine streams candidates (DB > GPU) and v7 falls back to the v1 SW kernel (no int16 bound for > 32 M residues): union engine 250 ms/q at 5 M vs 101 at 0.5 M, so 'N-independent engine time' in the curve was wrong for 5/7.5 M. v8 adds --bound-scan-max-res; jobs p8_eng_scale5M/75M measure v7 vs v8 at scale for all curve pipelines.
+- 02:45 p8_e2e_engine75M FAILED: its compact-store expansion was OOM-killed (two other expansions held ~230 GB each). Requeued with one-expansion-at-a-time wait.
+- 02:59 HOLD-OUT B (300 new TEST queries): union+3D5k − Foldseek exh = +0.028 [0.017, 0.040] P@1000, +0.048 P@100. Gate met.
+- 03:17 7.5 M scan measured: 0.276 ms/q (B512 thresh; estimate was 0.25). p3_scan75M then failed on the irrelevant argpartition upper-bound config (bad_alloc).
+- 03:35 hold-out B label-free union+3D5k − Foldseek exh = +0.026 [0.015, 0.038] @1000. Label-free at 5 M 0.714 > 0.691.
