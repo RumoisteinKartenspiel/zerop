@@ -348,3 +348,10 @@ on 5k 178.8 / 193.8 (20k union 230.8 / 204.9 in this run, 218 earlier; default 3
 Engine ms/query v8 -> v10: GPU union 20k 3D 5k 218 -> 195 (204.0 / 186.3), middle 10k 85 -> 77, default 32 -> 28. Curve at
 7.5 M with v10: union 3D 5k 267 ms per query end to end (scan + prefilter + engine, each measured at 7.5 M) vs Foldseek
 exhaustive 9,071 ms (1/34).
+
+## FINAL engine timings at 0.5 M on GPU 6 (lane zerop, 05:32-05:40, `jobs/p8_e2e_gpu6.sh`; load average ~33, GPUs otherwise idle)
+Engine ms/query excl. DB open (2 repeats): fast K500 10.0 / 9.3, default 13.3 / 12.9, sensitive K2000 16.8 / 16.8, middle 10k
+40.4 / 39.5, middle 3D 3k 50.1 / 48.3, middle 3D 5k 57.8 / 57.5, GPU union 3D 3k 89.6 / 89.5, GPU union 3D 5k 99.2 / 98.7.
+Within the spread of the four borrowed A40s. The curve (Table 12) now takes 0.5 M engine times from this run; end to end
+GPU union 3D 5k = 109 ms per query (scan + Foldseek-GPU prefilter + engine) vs Foldseek exhaustive 781 ms (1/7).
+Queued on GPU 6: v10 at 5 M and 7.5 M (all eight pipelines), Foldseek-GPU 7.5 M timing.

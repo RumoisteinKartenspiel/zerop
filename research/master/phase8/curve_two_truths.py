@@ -69,11 +69,13 @@ TT = {"05": (T05, "structure_dense_only")}; TT["5"] = (T5, "structure_tm0.5")
 f75 = W + "/phase1/truth/two_truths_75M.json"
 if os.path.exists(f75): TT["75"] = (json.load(open(f75))["methods"], "structure_tm0.5")
 def eng_ms(name):   # engine-internal ms/query, SCOPe + AFDB part, DB open excluded, mean of repeats (p8_e2e_engine, borrowed A40)
-    v = []
-    for r in (1, 2):
-        fs = [f"{W}/phase8/e2e/{name}_r{r}_{p}.timing.json" for p in ("scope", "afdb")]
-        if all(os.path.exists(f) for f in fs): v.append(sum(json.load(open(f))["internal_total_s"] - json.load(open(f))["db_load_s"] for f in fs) * 1000 / 300)
-    return float(np.mean(v)) if v else None
+    for d in ("e2e_gpu6", "e2e"):   # final GPU 6 run (lane zerop, 05:32) where present, else borrowed A40 (GPU 0)
+        v = []
+        for r in (1, 2):
+            fs = [f"{W}/phase8/{d}/{name}_r{r}_{p}.timing.json" for p in ("scope", "afdb")]
+            if all(os.path.exists(f) for f in fs): v.append(sum(json.load(open(f))["internal_total_s"] - json.load(open(f))["db_load_s"] for f in fs) * 1000 / 300)
+        if v: return float(np.mean(v))
+    return None
 MEAS = {("ours + GPU prefilter union + middle 20k, 3D on 5k", "05"): (eng_ms("union_gp20k_w5k") + GPREF["05"]) if eng_ms("union_gp20k_w5k") else None,
         ("ours fast (WCCN K500)", "05"): eng_ms("fast_K500"), ("ours sensitive (WCCN K2000)", "05"): eng_ms("sensitive_K2000"),
         ("ours default (WCCN K1000)", "05"): eng_ms("default"), ("ours + middle 10k", "05"): eng_ms("middle10k"),
@@ -90,10 +92,10 @@ for s_, sz in (("05", "500000"), ("5", "5000000"), ("75", "all")):   # k-mer pre
     rep = [json.load(open(f))["wall_s"] * 1000 / 300 for f in glob.glob(f"{W}/phase8/fs_reps/kmer20k_{sz}_r*.time.json")]
     if rep: KMER[s_] = min([KMER[s_]] + rep) if KMER.get(s_) else min(rep)
 def eng_scale_ms(name, sz):   # engine at 5 M / 7.5 M (p8_eng_scale*: candidates streamed from host, v8 int16 kernel), excl. DB open
-    for b in ("v10g8", "v8"):   # final engine (v10, 8 gather threads) where measured, else v8 (identical lists)
+    for dd, b in (("eng_scale_gpu6", "v10g8"), ("eng_scale", "v10g8"), ("eng_scale", "v8")):   # final GPU 6 run, then borrowed A40 v10, then v8 (identical lists)
         v = []
         for r in (1, 2):
-            fs = [f"{W}/phase8/eng_scale/{name}_{sz}_{b}_r{r}_{p}.timing.json" for p in ("scope", "afdb")]
+            fs = [f"{W}/phase8/{dd}/{name}_{sz}_{b}_r{r}_{p}.timing.json" for p in ("scope", "afdb")]
             if all(os.path.exists(f) for f in fs): v.append(sum(json.load(open(f))["internal_total_s"] - json.load(open(f))["db_load_s"] for f in fs) * 1000 / 300)
         if v: return float(np.mean(v))
     return None

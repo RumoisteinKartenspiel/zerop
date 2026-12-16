@@ -55,7 +55,7 @@ coordinate codec). All fitted parts are trained on SCOPe40 folds disjoint from t
    were already among the union's candidates but ranked 1k–5k by SW/√min L (median 2,556). Sending the top 5,000 instead of
    1,000 to 3D (final list still 1,000) closes it at every size: structure precision@1000 0.372 / 0.717 / 0.767 vs 0.360 /
    0.691 / 0.746 for Foldseek exhaustive at 0.5 / 5 / 7.5 M, precision@100 0.782 / 0.935 / 0.948 vs 0.739 / 0.910 / 0.923,
-   with the GPU prefilter at 116 / 239 / 267 ms per query (prefilter, scan and engine measured at each size) against
+   with the GPU prefilter at 109 / 239 / 267 ms per query (prefilter, scan and engine measured at each size) against
    0.78 / 6.6 / 9.1 s for Foldseek exhaustive (16 threads), i.e. 1/7 to 1/34 of its time. With a 10,000-replicate fold-cluster bootstrap the gain at 5 / 7.5 M is significant at
    precision@100 for every union (+0.022 to +0.025) and at @1000 for the k-mer union (+0.025 / +0.020, lower bounds
    +0.004 / +0.001); for the GPU-prefilter union the @1000 interval includes zero (+0.013 [-0.007, +0.034] at 7.5 M): equal or better. The budgets were chosen on these queries; on 300 further TEST queries (hold-out B, nothing re-chosen) the
