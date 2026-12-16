@@ -389,3 +389,25 @@ Dense-only 50k truth, middle stage over the vector top 10k: wtm swn R@1000 0.081
 0.744); DEV-WCCN swn 0.082 / 0.722 / 0.246 (0.744). The label-free fit, trained for exactly this target, does not beat
 the DEV-fitted one on structure truth; both beat the summed vector (0.072 / 0.686 / 0.219). Decision: keep DEV-WCCN as
 the default and ship wtm (`--metric wccn-tm`) as the label-free option whose all-query SCOPe numbers are fully held out.
+
+### The depth gap to Foldseek exhaustive: candidate problem or scoring problem? (measured 01:00-01:40, 0.5 M)
+
+`depth_gap.py`, `depth_gap2.py`, `depth_gap3.py`; truth neighbours (dense 50k truth) in Foldseek exhaustive's top 1000
+that our pipelines miss in their top 1000:
+- They are mostly domain-in-a-longer-protein matches: median target/query length ratio 3.0-3.2 (shared hits: 1.3-1.7);
+  65-71 % of the missed are > 2x longer than the query; TM normalised by the longer chain is < 0.5 for 49-60 %.
+- WCCN middle 10k (vector candidates only): 54 % of the missed are beyond vector rank 50k, so for the vector-only
+  pipeline it is a candidate problem (a whole-chain vector of a multi-domain protein does not look like the domain).
+  The 3Di window vectors of phase 1 (multivec_w120) do not fix it: they hold only 10-14 % of the missed in their top 5000,
+  and only 1 % that the WCCN top 50k does not already hold.
+- Union pipeline (WCCN 10k + k-mer 10k): 64 % of the missed (67 % of the long ones) ARE among its 20k candidates (Foldseek's
+  k-mer prefilter holds 64-74 % of them in its top 20k; the GPU ungapped prefilter 59-77 %). They are lost in selection:
+  their SW/sqrt(min L) rank is 1,000-5,000 (median 2,556). 3D-rescoring the top 3,000 instead of 1,000 would put 456
+  instead of 276 truth neighbours per query in the rescored pool (5,000: 554).
+So with Foldseek's candidates in the union, the remaining gap is mainly scoring (our SW ranks domain-in-long-protein hits
+too low before 3D). Experiment queued: 3D on the top 2k / 3k / 5k (p1r3_wide05, p1r3_wide5M).
+
+### 7.5 M two truths (measured 01:26; 14 chunks of exhaustive 0p, ~76,900 truth targets per query)
+P@100 / P@1000 / SCOPe sf R@1000: 0p K1000 0.743/0.286/0.287; ours WCCN default 0.879/0.422/0.422; WCCN + middle 10k
+0.916/0.594/0.418; two-level 64 B codes + middle 0.916/0.592/0.417 (same as exact); Foldseek default 0.870/0.533/0.143;
+max-seqs 10k 0.902/0.673/0.185; max-seqs 100k 0.914/0.723/0.201; exhaustive 0.923/0.746/0.214. Union at 7.5 M running.

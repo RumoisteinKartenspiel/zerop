@@ -1,0 +1,119 @@
+{
+ "note": "What do the structure-truth neighbours look like that Foldseek exhaustive finds and our best pipelines miss? (coordinator\n00:31). 0.5 M, 300 TEST queries, dense-only 50k truth (TM >= 0.5, shorter chain). For each pipeline P (our lists) the\ntargets in Foldseek-exhaustive top 1000 that are truth but not in P's top 1000 (\"missed\") are compared with the truth\ntargets both found (\"shared\"): length ratio Lt/Lq, TM normalised by the longer chain (col 3) vs by the shorter (col 4),\nand the target's rank in our WCCN vector order (top 50k; > 50k = never a candidate). usage: depth_gap.py OUT.json",
+ "pipelines": {
+  "WCCN middle 10k (swn)": {
+   "missed_by_ours_found_by_fs_exh": {
+    "n": 56456,
+    "len_ratio_median": 3.1711119013750593,
+    "len_ratio_lt_0.5": 0.04233385291200227,
+    "len_ratio_gt_2": 0.7108898965566105,
+    "tm_longer_median": 0.5033475000000001,
+    "tm_shorter_median": 0.624884,
+    "tm_longer_lt_0.5": 0.4888585801332011,
+    "vector_rank_le_10k": 0.08946790420858722,
+    "vector_rank_10k_50k": 0.37158140853053706,
+    "vector_rank_gt_50k": 0.5389506872608757
+   },
+   "found_by_both": {
+    "n": 45058,
+    "len_ratio_median": 1.345132743362832,
+    "len_ratio_lt_0.5": 0.01995206178703005,
+    "len_ratio_gt_2": 0.24708153934928315,
+    "tm_longer_median": 0.5440095,
+    "tm_shorter_median": 0.655912,
+    "tm_longer_lt_0.5": 0.3600026632340539,
+    "vector_rank_le_10k": 1.0,
+    "vector_rank_10k_50k": 0.0,
+    "vector_rank_gt_50k": 0.0
+   },
+   "found_by_ours_only": {
+    "n": 20390,
+    "len_ratio_median": 1.3,
+    "len_ratio_lt_0.5": 0.038155958803334965,
+    "len_ratio_gt_2": 0.19779303580186366,
+    "tm_longer_median": 0.485307,
+    "tm_shorter_median": 0.5705344999999999,
+    "tm_longer_lt_0.5": 0.5600294261893085,
+    "vector_rank_le_10k": 1.0,
+    "vector_rank_10k_50k": 0.0,
+    "vector_rank_gt_50k": 0.0
+   }
+  },
+  "vector 5k + Foldseek ms10k 5k, middle (swn)": {
+   "missed_by_ours_found_by_fs_exh": {
+    "n": 39097,
+    "len_ratio_median": 2.9705882352941178,
+    "len_ratio_lt_0.5": 0.05422410926669565,
+    "len_ratio_gt_2": 0.6487454280379569,
+    "tm_longer_median": 0.473822,
+    "tm_shorter_median": 0.599858,
+    "tm_longer_lt_0.5": 0.5977696498452567,
+    "vector_rank_le_10k": 0.19761106990306163,
+    "vector_rank_10k_50k": 0.2797401335140804,
+    "vector_rank_gt_50k": 0.522648796582858
+   },
+   "found_by_both": {
+    "n": 62417,
+    "len_ratio_median": 1.6886792452830188,
+    "len_ratio_lt_0.5": 0.018728871941938896,
+    "len_ratio_gt_2": 0.414999118829806,
+    "tm_longer_median": 0.555222,
+    "tm_shorter_median": 0.667849,
+    "tm_longer_lt_0.5": 0.3276190781357643,
+    "vector_rank_le_10k": 0.6790297515100053,
+    "vector_rank_10k_50k": 0.16086963487511416,
+    "vector_rank_gt_50k": 0.16010061361488057
+   },
+   "found_by_ours_only": {
+    "n": 17260,
+    "len_ratio_median": 1.3571428571428572,
+    "len_ratio_lt_0.5": 0.038470451911935113,
+    "len_ratio_gt_2": 0.23053302433371958,
+    "tm_longer_median": 0.486799,
+    "tm_shorter_median": 0.568262,
+    "tm_longer_lt_0.5": 0.5528389339513325,
+    "vector_rank_le_10k": 0.825260718424102,
+    "vector_rank_10k_50k": 0.12479721900347625,
+    "vector_rank_gt_50k": 0.049942062572421786
+   }
+  },
+  "WCCN 10k + k-mer 10k, middle 20k (swn)": {
+   "missed_by_ours_found_by_fs_exh": {
+    "n": 38076,
+    "len_ratio_median": 3.0458041958041955,
+    "len_ratio_lt_0.5": 0.05394474209475785,
+    "len_ratio_gt_2": 0.6576321042126274,
+    "tm_longer_median": 0.4739435,
+    "tm_shorter_median": 0.6003025,
+    "tm_longer_lt_0.5": 0.597778127954617,
+    "vector_rank_le_10k": 0.18006093077003887,
+    "vector_rank_10k_50k": 0.2855079315054102,
+    "vector_rank_gt_50k": 0.5344311377245509
+   },
+   "found_by_both": {
+    "n": 63438,
+    "len_ratio_median": 1.6842105263157894,
+    "len_ratio_lt_0.5": 0.019467826854566665,
+    "len_ratio_gt_2": 0.413427283331757,
+    "tm_longer_median": 0.553706,
+    "tm_shorter_median": 0.666398,
+    "tm_longer_lt_0.5": 0.3319619155711088,
+    "vector_rank_le_10k": 0.6818153157413538,
+    "vector_rank_10k_50k": 0.15932091175636054,
+    "vector_rank_gt_50k": 0.1588637725022857
+   },
+   "found_by_ours_only": {
+    "n": 19291,
+    "len_ratio_median": 1.3793103448275863,
+    "len_ratio_lt_0.5": 0.05002332694002384,
+    "len_ratio_gt_2": 0.2459696231403245,
+    "tm_longer_median": 0.484559,
+    "tm_shorter_median": 0.568409,
+    "tm_longer_lt_0.5": 0.5617127157741952,
+    "vector_rank_le_10k": 0.7667824374060442,
+    "vector_rank_10k_50k": 0.15141775957700482,
+    "vector_rank_gt_50k": 0.0817998030169509
+   }
+  }
+ }
+}

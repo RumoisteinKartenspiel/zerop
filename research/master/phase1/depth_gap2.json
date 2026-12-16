@@ -1,0 +1,27 @@
+{
+ "note": "Follow-up to depth_gap.py: for the truth neighbours that Foldseek exhaustive finds and our best union pipeline\n(WCCN 10k + k-mer 10k, middle 20k) misses, which candidate source contains them, and at what depth?\nSources: WCCN vector order (top 50k), Foldseek CPU k-mer prefilter (top 20k), Foldseek-GPU ungapped prefilter (top 20k),\n3Di window vectors (multivec_w120, top 5000: multi and global), and the union candidate set itself (20k, i.e. lost in\nscoring, not generation). Split by length ratio (Lt/Lq > 2 vs <= 2). usage: depth_gap2.py OUT.json",
+ "long (Lt/Lq > 2)": {
+  "n": 25040,
+  "in_union_20k_candidates (lost in scoring)": 0.6679712460063898,
+  "wccn_vec_top10k": 0.131629392971246,
+  "wccn_vec_top50k": 0.3933306709265176,
+  "kmer_top10k": 0.6391373801916933,
+  "kmer_top20k": 0.7445686900958467,
+  "gpu_prefilter_top20k": 0.7687300319488818,
+  "window_vectors_multi_top5000": 0.10491214057507987,
+  "global_vectors_top5000": 0.060543130990415334,
+  "window_top5000_but_not_vec_top50k": 0.010303514376996805
+ },
+ "other": {
+  "n": 13036,
+  "in_union_20k_candidates (lost in scoring)": 0.5966554157717091,
+  "wccn_vec_top10k": 0.2730899048787972,
+  "wccn_vec_top50k": 0.6043264805154955,
+  "kmer_top10k": 0.5167996317888923,
+  "kmer_top20k": 0.6463639153114452,
+  "gpu_prefilter_top20k": 0.5866063209573489,
+  "window_vectors_multi_top5000": 0.14137772322798403,
+  "global_vectors_top5000": 0.14651733660632096,
+  "window_top5000_but_not_vec_top50k": 0.00122737035900583
+ }
+}

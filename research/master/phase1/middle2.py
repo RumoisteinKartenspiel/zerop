@@ -16,6 +16,8 @@ W = "/home/noahh/frontier_testbed/zerop_master"; D = "/home/noahh/frontier_testb
 ENG = W + "/bin_fe/zerop_fe_gpu_v5"; SDB = "/home/noahh/frontier_testbed/data/prep/db/scope40"
 STOCK = ["--cos-scale", "55", "--cos-shift", "-20", "--gap-open", "21", "--gap-extend", "2.1", "--csls", "0", "--aa-weight", "1.4", "--rev", "--comp-bias"]
 z = np.load(W + f"/phase1/contam/{tag}.npz"); qsel, top = z["qsel"], z["top"][:, :K1]
+R3N = int(os.environ.get("MID_R3D_N", "1000"))   # 3D-rescore the top R3N by the stage-2 variant score; final list = top 1000 by final score
+VARS = [v for v in os.environ.get("MID_VARIANTS", "").split(",") if v]   # restrict final variants (end-to-end timing runs)
 PAD = -(1 << 40)   # padding of union candidate lists (make_union_dump.py): skipped everywhere
 names = V.scope_names(); keys = np.load(D + "/vec/afdb.z3i8.keys.npy")
 want = set(int(keys[r]) for r in np.unique(top[top >= 0])); k2n = {}; La = {}
@@ -61,7 +63,8 @@ for qi, q in enumerate(qn):
     sc = {"vec": -rv.astype(float), "sw": s_raw, "swn": s_n,
           "rrf": 1 / (60 + rv) + 1 / (60 + rank(s_raw)), "rrfn": 1 / (60 + rv) + 1 / (60 + rank(s_n))}
     for v, x in sc.items():
-        o = np.argsort(-x, kind="stable")[:1000]; picks.setdefault(v, {})[q] = [ts[i] for i in o]
+        if VARS and v not in VARS: continue
+        o = np.argsort(-x, kind="stable")[:R3N]; picks.setdefault(v if R3N == 1000 else f"{v}_r3d{R3N}", {})[q] = [ts[i] for i in o]
 lab = dict(l.split() for l in open("/home/noahh/frontier_testbed/data/prep/lookup.tsv"))
 uni = set(open(W + "/phase0/split/scope11202_all.txt").read().split())
 def lv(q, t):
@@ -82,7 +85,7 @@ for v, pk in picks.items():
             for q, lst in pk.items():
                 for t in lst:
                     if t.startswith("AF-") == isa: f.write(f"{q}\t{t}\n")
-        engine(cf, db, f"{S}/{key}_{v}_{part}.r3d.tsv", True, 1000, f"{S}/{key}_{v}_{part}.r3d.timing.json")
+        engine(cf, db, f"{S}/{key}_{v}_{part}.r3d.tsv", True, R3N, f"{S}/{key}_{v}_{part}.r3d.timing.json")
         fin.update(read(f"{S}/{key}_{v}_{part}.r3d.tsv"))
     fq = {}
     for (q, t), s in fin.items(): fq.setdefault(q, []).append((s, t))

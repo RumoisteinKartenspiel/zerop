@@ -590,3 +590,7 @@ From here on times come from `date`.
   x2 p1u_big -> p1u_5M_75M (all-source 5 M, 7.5 M union), x3 2lvl -> p1_modes_scale (fast/sensitive at 0.5/5 M),
   cpu2 p1_depth_gap (what the missed neighbours look like) -> p6_calib_final (Table 6 with frozen tool).
 - 00:40 queued 7.5 M structure truth (chunks 10-14 on x0/x1/x3, guard: wait while work dir > 100 GB) + p1t75_eval (cpu2).
+- 01:36 Miss analysis answered: missed neighbours are domain-in-long-protein hits (median Lt/Lq 3); for the union
+  pipeline 64 % are already in its candidates and rank 1k-5k by SW/sqrt(min L) -> scoring/selection problem; window
+  vectors do not help. Queued 3D on top 2k/3k/5k (x1 0.5 M, x3 5 M). 7.5 M two truths done (RESULTS phase 1).
+  End-to-end timed runs at 0.5 M queued on x0 (p8_e2e05). middle2: MID_VARIANTS, MID_R3D_N options.
