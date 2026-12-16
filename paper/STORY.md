@@ -80,8 +80,8 @@ protocol and the exact command lines recorded.
    94 ms) at precision@100 / @1000 0.916 / 0.594 vs 0.861 / 0.524; with 3D on the top 3k, 95 ms (0.54× Foldseek-GPU
    --max-seqs 10000's 175 ms) at 0.917 / 0.645 vs 0.898 / 0.662 (ahead at the top, slightly behind at depth); the GPU
    union with 3D on 5k, 274 ms (1.6×), 0.945 / 0.759. Fast / default / sensitive modes (20-35 ms) reach 0.86-0.89 @100,
-   i.e. Foldseek-GPU default's precision@100 at a quarter to a third of its time. (Accuracy values use the -e 10-free
-   Foldseek-GPU lists; no e-value issue there.)
+   i.e. Foldseek-GPU default's precision@100 at a quarter to a third of its time. (Foldseek-GPU default as shipped; --max-seqs 10000
+   with -e 10 like the CPU max-seqs rows; an -e inf Foldseek-GPU run at scale was not made.)
    **Dependency:** half of the candidates come from Foldseek's prefilter (k-mer or GPU ungapped). Our vectors alone, with the
    same middle stage and 3D budget, stay well below Foldseek exhaustive at depth (5 M @1000 -0.097). A first in-house
    candidate source (k-means states of 0p features, k-mer or exhaustive ungapped) reached a third of Foldseek's prefilter
