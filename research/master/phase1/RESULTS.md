@@ -538,3 +538,18 @@ bootstrap is kept. Minus Foldseek exhaustive @1000, cluster CI: GPU union 3D 5k 
 same +0.029 [+0.014, +0.047]; k-mer union 3D 5k +0.031 [+0.016, +0.050]; label-free union 3D 5k +0.026 [+0.011, +0.044];
 GPU union 3D 10k +0.034 [+0.019, +0.051]; GPU union 3D 3k +0.019 [+0.005, +0.036]. @100: GPU union 3D 5k +0.048
 [+0.033, +0.067]. Every union setting stays above zero with fold clustering; the CIs widen by about a third.
+
+### Significance at 5 M / 7.5 M (set A, 300 queries, 10,000-replicate fold-cluster bootstrap, 152 folds; 05:05)
+Union + 3D on 5k minus Foldseek exhaustive, structure precision:
+
+| | @100 5 M | @100 7.5 M | @1000 5 M | @1000 7.5 M |
+|---|---|---|---|---|
+| k-mer union | +0.025 [+0.009, +0.045] | +0.025 [+0.009, +0.043] | +0.025 [+0.004, +0.048] | +0.020 [+0.001, +0.042] |
+| GPU-prefilter union | +0.023 [+0.007, +0.041] | +0.022 [+0.007, +0.040] | +0.019 [-0.002, +0.042] | +0.013 [-0.007, +0.034] |
+| label-free (wtm) k-mer union | +0.024 [+0.008, +0.044] | +0.024 [+0.008, +0.043] | +0.023 [+0.002, +0.046] | +0.018 [-0.002, +0.040] |
+
+**Honest reading:** at scale every union variant is significantly better at @100. At @1000 the k-mer union is
+significantly better at both sizes (lower bounds just above zero); the GPU-prefilter union and the label-free union at
+7.5 M are ahead on the point estimate but their fold-cluster CIs include zero, so for them the claim at @1000 and scale is
+"at least equal to Foldseek exhaustive, at 1/27-1/31 of its time", not "better". (Set A also chose the budgets; hold-out B
+at 0.5 M is significant for all variants.)

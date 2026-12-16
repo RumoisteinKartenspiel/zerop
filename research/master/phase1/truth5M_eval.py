@@ -53,4 +53,17 @@ for m, L in lists.items():
             r[f"{nm}@{b}"] = float(np.mean([len(set(L[q][:b]) & T[q]) / len(T[q]) for q in qn if T[q]]))
             r[f"{nm}_precision@{b}"] = float(np.mean([len(set(L[q][:b]) & T[q]) / b for q in qn if T[q]]))
     res["methods"][m] = r; print(m, {k: round(v, 3) for k, v in r.items()}, flush=True)
+# paired fold-cluster bootstrap (protocol C4: 10,000 replicates; clusters = SCOPe fold of the query) of structure
+# precision@b, union / wide-3D lists minus Foldseek exhaustive at this size
+qT = [q for q in qn if truth[q]]; fexh = "fs_exh_5000000" if SZ == "5000000" else "fs_exh_all"
+if fexh in lists:
+    PQ = lambda L, b: np.array([len(set(L[q][:b]) & truth[q]) / b for q in qT])
+    rng = np.random.default_rng(0); R = 10000; fold = [".".join(lab[q].split(".")[:2]) for q in qT]; fu = sorted(set(fold))
+    fi = np.array([fu.index(f) for f in fold]); cw = rng.integers(0, len(fu), (R, len(fu))); wq = np.stack([np.bincount(r, minlength=len(fu)) for r in cw])[:, fi].astype(float)
+    res["paired_cluster_bootstrap"] = {}; res["bootstrap"] = {"replicates": R, "clusters": "SCOPe fold of the query", "n_clusters": len(fu)}
+    for a_ in [m for m in lists if m.startswith("middle2") and ("u20" in m or "union" in m or "r3d" in m)]:
+        for b in (100, 1000):
+            d = PQ(lists[a_], b) - PQ(lists[fexh], b); bc = (wq * d).sum(1) / wq.sum(1)
+            res["paired_cluster_bootstrap"][f"{a_} - {fexh} @{b}"] = [float(d.mean()), float(np.percentile(bc, 2.5)), float(np.percentile(bc, 97.5))]
+            print("%-80s %+.3f [%+.3f, %+.3f]" % (f"{a_[-60:]} - {fexh} @{b}", d.mean(), np.percentile(bc, 2.5), np.percentile(bc, 97.5)), flush=True)
 json.dump(res, open(out, "w"), indent=1)
