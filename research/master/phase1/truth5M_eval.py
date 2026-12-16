@@ -29,7 +29,7 @@ def tsv_list(files, col=2, strip=False):
     return {q: [t for _, t in sorted(H.get(q, []), reverse=True) if t != q] for q in qn}
 for f in sorted(glob.glob(SH + f"/*/*@{SZ}_K*_scope.r3d.tsv")):
     lists["middle2 " + os.path.basename(f).replace("_scope.r3d.tsv", "")] = tsv_list([f, f.replace("_scope.", "_afdb.")])
-for f in sorted((glob.glob(SH + "/fs_fixed/fs*_5000000.tsv") + glob.glob(W + "/scratch/fsg_5000000/fsgpu_*_5000000.tsv") if SZ == "5000000" else glob.glob(SH + "/fs_scale/fs_*_all.tsv"))):
+for f in sorted((glob.glob(SH + "/fs_fixed/fs*_5000000.tsv") + glob.glob(W + "/scratch/fsg_5000000/fsgpu_*_5000000.tsv") if SZ == "5000000" else glob.glob(SH + "/fs_scale/fs_*_all.tsv") + glob.glob(SH + "/fs_fixed/fs_exhinf_all.tsv"))):
     lists[os.path.basename(f)[:-4]] = tsv_list([f], strip=True)
 need = set()
 for f in sorted(glob.glob(W + f"/phase1/contam/dump50k.*@{SZ}.npz")):
@@ -56,6 +56,7 @@ for m, L in lists.items():
 # paired fold-cluster bootstrap (protocol C4: 10,000 replicates; clusters = SCOPe fold of the query) of structure
 # precision@b, union / wide-3D lists minus Foldseek exhaustive at this size
 qT = [q for q in qn if truth[q]]; fexh = "fs_exh_5000000" if SZ == "5000000" else "fs_exh_all"
+if ("fs_exhinf_" + ("5000000" if SZ == "5000000" else "all")) in lists: fexh = "fs_exhinf_" + ("5000000" if SZ == "5000000" else "all")   # protocol -e inf baseline when present
 if fexh in lists:
     PQ = lambda L, b: np.array([len(set(L[q][:b]) & truth[q]) / b for q in qT])
     rng = np.random.default_rng(0); R = 10000; fold = [".".join(lab[q].split(".")[:2]) for q in qT]; fu = sorted(set(fold))
