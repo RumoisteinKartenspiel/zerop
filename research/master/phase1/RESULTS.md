@@ -425,3 +425,16 @@ Final 3D rescoring on the top N by SW/sqrt(min L) instead of 1000 (final list = 
 With Foldseek's prefilter candidates in the union and 3D on the top 3,000-5,000, our pipeline matches or exceeds Foldseek
 exhaustive at every depth on the 0.5 M structure truth (P@1000 0.361-0.372 vs 0.360) and keeps a higher SCOPe recall.
 5 M and 7.5 M versions running (p1r3_wide5M, p1r3_wide5M_gp, p1r3_wide75M).
+
+### Wide 3D at 5 M (measured 01:50, `jobs/p1r3_wide5M.sh`; truth: 51,300 TM >= 0.5 neighbours per query)
+| Pipeline | P@100 | P@300 | P@1000 | SCOPe sf R@1000 |
+|---|---|---|---|---|
+| WCCN middle 10k, 3D on 1k / 3k / 5k | 0.901 / 0.902 / 0.902 | 0.798 | 0.538 / 0.592 / 0.594 | 0.473 / 0.469 / 0.469 |
+| WCCN 10k + k-mer 10k, 3D on 1k / 3k / 5k | 0.932 / 0.935 / 0.935 | 0.865 / 0.871 / 0.872 | 0.650 / 0.710 / **0.717** | 0.411 / 0.391 / 0.391 |
+| WCCN 10k + GPU prefilter 10k, 3D on 1k | 0.931 | 0.862 | 0.647 | 0.412 |
+| Foldseek exhaustive | 0.910 | | 0.691 | 0.270 |
+| Foldseek max-seqs 10000 | 0.885 | | 0.617 | 0.229 |
+
+At 5 M the union pipeline with 3D on the top 3-5k exceeds Foldseek exhaustive at every depth on structure truth
+(P@1000 0.717 vs 0.691, P@100 0.935 vs 0.910) and keeps 1.4x its SCOPe recall. GPU-prefilter version with wide 3D and the
+7.5 M versions are running. The label-free metric in the same union (wtm 10k + k-mer 10k): 0.648, same as WCCN (0.650).
