@@ -308,3 +308,8 @@ Streaming adds ~38 ms/query at this size: ~20 ms host gather + pack in stage 2 a
 gathered too, single-threaded). Eight gather threads recover ~4 ms of stage 2 (and ~3 ms in 3D through less contention):
 a small gain from a RAM-resident DB; the 5 M run (`p8_eng_scale3_5M`, disk-backed page cache) tests the larger case. The
 3D-stage coordinate gather is the next target.
+v11 (coordinate gather of the 3D stage threaded too; 04:16-04:20, `jobs/p8_gather_mt2.sh`): streaming 128.8 / 129.1 / 130.3
+ms/query with 1 / 8 / 16 threads (resident 93.3); lists identical. **Negative result:** on a RAM-resident DB the streaming
+penalty is not host memcpy; it is the serial gather -> pack -> SW / 3D sequence per chunk (no overlap of the next chunk's
+gather and upload with the current chunk's kernels) and the repacking of the 3D stage's targets. Next: double-buffer chunks
+across stage-2 / 3D calls and reuse the stage-2 pack for the 3D stage.
