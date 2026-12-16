@@ -634,3 +634,11 @@ From here on times come from `date`.
   (0p truth scores all our pairs, not 14 % of Foldseek's top 1000) -> report TM-align truth alongside.
 - Dependency on Foldseek's prefilter now stated in STORY and abstract. Next: own GPU candidate source in the engine.
 - GPU 6 final timings done for 0.5 M, 5 M, 7.5 M engine (phase8/e2e_gpu6, eng_scale_gpu6); Foldseek-GPU 7.5 M timing running.
+
+## 07:15 owner instruction 07:05: finish, do not extend
+- Hold-out B vs Foldseek exhaustive -e inf: @100 +0.033 [+0.021, +0.045], @1000 -0.002 [-0.012, +0.008] -> "better at the top,
+  equal at depth 1000". STORY 4b, Limits and abstract rewritten with final numbers; scale accuracy marked provisional.
+- Own-prefilter attempt stopped (negative: 1/3 of Foldseek's prefilter coverage); dependency stated as a limit.
+- Still running (cron queues finish them): cpu2 p8_fs_exh_einf (7.5 M then 5 M with -e inf; ~1.5-2.5 h), cpu
+  p8_zz_cpu16_quiet (waits for load < 24; may not start while the machine is busy). After they finish: truth5M_eval.py for
+  5000000 and all (needs fs_exhinf_* added to its list globs), curve, make_paper.sh.

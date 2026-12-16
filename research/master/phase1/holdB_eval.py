@@ -48,7 +48,7 @@ wq = cnt[:, fi].astype(np.float64)                                              
 res["paired_bootstrap"] = {}; res["paired_cluster_bootstrap"] = {}; res["bootstrap"] = {"replicates": R, "clusters": "SCOPe fold of the query", "n_clusters": nf}
 cmp_a = [m for m in lists if ("u20" in m and "r3d" in m) or "wccn0.1+csls@500000_K10000_swn_r3d5000" in m or "wtm" in m and "r3d" in m or m.startswith("middle2 eng_")]
 for a_ in cmp_a:
-    for b_ in ("fs_exh_B", "fs_ms10k_B", "fs_ms100k_B"):
+    for b_ in ("fs_exhinf_B", "fs_exh_B", "fs_ms10k_B", "fs_ms100k_B"):   # fs_exhinf_B: protocol setting -e inf (fs_exh_B ran -e 10)
         if b_ not in PQ: continue
         for b in (100, 300, 1000):
             d = PQ[a_][b] - PQ[b_][b]; bs = d[idx].mean(1); bc = (wq * d).sum(1) / wq.sum(1)

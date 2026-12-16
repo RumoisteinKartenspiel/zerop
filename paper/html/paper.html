@@ -7510,7 +7510,7 @@ a.anchor-link {
 <!-- End of mermaid configuration --></head>
 <body class="jp-Notebook" data-jp-theme-light="true" data-jp-theme-name="JupyterLab Light">
 <main>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=07950b58">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=b9cb2502">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7520,7 +7520,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=419a74ed">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=72f95549">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7546,18 +7546,18 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=283741b6">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=338170de">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="Abstract-(draft,-2026-12-16;-numbers-are-computed-in-the-cells-below)">Abstract (draft, 2026-12-16; numbers are computed in the cells below)<a class="anchor-link" href="#Abstract-(draft,-2026-12-16;-numbers-are-computed-in-the-cells-below)">¶</a></h2><p>Structure search at AlphaFold-database scale is limited by what the prefilter loses, by the bytes stored per residue and by the cost of each alignment. We add a small fitted prefilter vector (0p's vector plus a 256-D 3Di k-mer vector, whitened, with a hubness correction), a rescoring gate and fast TM-scoring to the zero-parameter method 0p, and store coordinates with a closed-loop codec. On SCOPe40 test folds the default mode runs at 4.1 ms per query on one A40 and improves on 0p's default by +0.04 / +0.06 / +0.05 ROC5 (family / superfamily / fold; 95 % CIs exclude 0); a label-free variant reaches 0.922 / 0.687 / 0.247 on all queries. On held-out CATH S40 the sensitive mode equals 0p's exhaustive search on homology and exceeds it on topology at 1/20 of its time. The database takes 1.8 bytes per residue. At 0.5 to 7.5 million entries, measured against a structure truth that no method's list feeds, the tool is the most accurate up to ~100 ms per query; combined with Foldseek's own prefilter candidates (half of the candidate list; our vectors alone do not suffice) and 3D-rescoring of the top 5,000 it matches or exceeds Foldseek's exhaustive search at every depth (precision@100 0.948 vs 0.923, @1000 0.767 vs 0.746 at 7.5 M; significant at @100 at every size and, on 300 held-out queries, at @1000 too: +0.028, fold-cluster 95 % CI +0.013 to +0.046) at 1/7 (0.5 M) to 1/34 (7.5 M) of its time. <em>Draft — CORRECTION 06:40: the 5 M / 7.5 M / hold-out Foldseek exhaustive baselines used -e 10 instead of -e inf; the scale and hold-out claims in this abstract are suspended until the rerun; at 0.5 M (set A) the gain stands and is larger on an independent TM-align truth.</em></p>
+<h2 id="Abstract-(draft,-2026-12-16;-numbers-are-computed-in-the-cells-below)">Abstract (draft, 2026-12-16; numbers are computed in the cells below)<a class="anchor-link" href="#Abstract-(draft,-2026-12-16;-numbers-are-computed-in-the-cells-below)">¶</a></h2><p>Structure search at AlphaFold-database scale is limited by what the prefilter loses, by the bytes stored per residue and by the cost of each alignment. We add a small fitted prefilter vector (0p's vector plus a 256-D 3Di k-mer vector, whitened, with a hubness correction), a rescoring gate and fast TM-scoring to the zero-parameter method 0p, and store coordinates with a closed-loop codec. On SCOPe40 test folds the default mode runs at 4.1 ms per query on one A40 and improves on 0p's default by +0.04 / +0.06 / +0.05 ROC5 (family / superfamily / fold; 95 % CIs exclude 0); a label-free variant reaches 0.922 / 0.687 / 0.247 on all queries. On held-out CATH S40 the sensitive mode equals 0p's exhaustive search on homology and exceeds it on topology at 1/20 of its time. The database takes 1.8 bytes per residue. At 0.5 to 7.5 million entries, measured against a structure truth that no method's list feeds, the tool is the most accurate up to ~100 ms per query. Combined with Foldseek's own prefilter candidates (half of the candidate list; our vectors alone do not suffice) and 3D-rescoring of the top 5,000, it is better than Foldseek's exhaustive search at the top of the list and equal at depth 1,000 (0.5 M, 300 held-out queries: precision@100 +0.033, fold-cluster 95 % CI +0.021 to +0.045; @1000 -0.002, CI -0.012 to +0.008; also ahead on an independent TM-align truth) at 1/7 of its time. <em>Draft: final 0.5 M times on GPU 6; at 5 / 7.5 M (1/27 to 1/34 of Foldseek's time) the accuracy comparison is provisional until Foldseek exhaustive is rerun with -e inf; the truth is 0p TM-score &gt;= 0.5 from exhaustive 0p runs.</em></p>
 </div>
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=409cea48">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=aecbb326">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7571,7 +7571,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=890fd46e">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=084a65ed">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7581,7 +7581,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=531e5349">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=bc902c88">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7783,7 +7783,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=49b5c078">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=6c3ba422">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7816,7 +7816,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=3edf454b">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=6232bb38">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7826,7 +7826,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=107bb7a8">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=93793194">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7868,7 +7868,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=fed9b993">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=a096730b">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7878,7 +7878,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=51b69380">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=f9ebc3f6">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8248,7 +8248,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=54289fab">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=ad62c62a">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8258,7 +8258,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=37b252b0">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=ad289dfd">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8302,7 +8302,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=b25cc338">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=92fa5673">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8312,7 +8312,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=5ed5bfed">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=38112006">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8503,7 +8503,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=f1ea9504">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=daa8a62c">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8513,7 +8513,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=08226294">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=09a11180">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8662,7 +8662,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=75b849f6">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=f16dacc7">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8672,7 +8672,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c4e838df">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=9fdf3edf">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8861,7 +8861,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=e49a7af4">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=8242be47">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8871,7 +8871,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=17af547a">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=32b0afff">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8981,7 +8981,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=e936679a">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=bb251205">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8991,7 +8991,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=aa243cb5">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c73be79c">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9273,7 +9273,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=6728744e">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=df9384d0">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9283,7 +9283,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=55c28224">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=36311dac">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9509,7 +9509,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=fb9a75c4">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=b7083bac">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9519,7 +9519,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=1d235c74">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=1dd43914">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9627,7 +9627,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=aa8e09cc">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=3e211164">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9637,7 +9637,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=8c552f50">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=99a13688">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9651,7 +9651,7 @@ a.anchor-link {
 <span class="n">d</span> <span class="o">=</span> <span class="n">h</span><span class="p">[</span><span class="n">h</span><span class="o">.</span><span class="n">metric</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s1">'difference'</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">h</span><span class="o">.</span><span class="n">method</span> <span class="o">==</span> <span class="s1">'paired difference'</span><span class="p">)][[</span><span class="s1">'setting'</span><span class="p">,</span><span class="s1">'metric'</span><span class="p">,</span><span class="s1">'value'</span><span class="p">,</span><span class="s1">'ci_lo'</span><span class="p">,</span><span class="s1">'ci_hi'</span><span class="p">]]</span>
 <span class="n">display</span><span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">3</span><span class="p">))</span>
 <span class="n">k</span> <span class="o">=</span> <span class="n">d</span><span class="p">[(</span><span class="n">d</span><span class="o">.</span><span class="n">setting</span> <span class="o">==</span> <span class="s1">'ours + GPU prefilter union + middle 20k, 3D on 5k minus Foldseek exhaustive'</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">metric</span> <span class="o">==</span> <span class="s1">'struct_P@1000 difference'</span><span class="p">)]</span>
-<span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">k</span><span class="p">):</span> <span class="n">show</span><span class="p">(</span><span class="sa">f</span><span class="s2">"On the held-out queries the union pipeline with 3D on the top 5,000 exceeds Foldseek's exhaustive search by </span><span class="si">{</span><span class="n">k</span><span class="o">.</span><span class="n">value</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">+.3f</span><span class="si">}</span><span class="s2"> "</span>
+<span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">k</span><span class="p">):</span> <span class="n">show</span><span class="p">(</span><span class="sa">f</span><span class="s2">"On the held-out queries the union pipeline with 3D on the top 5,000 differs from Foldseek's exhaustive search (-e inf) by </span><span class="si">{</span><span class="n">k</span><span class="o">.</span><span class="n">value</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">+.3f</span><span class="si">}</span><span class="s2"> "</span>
                 <span class="sa">f</span><span class="s2">"structure precision@1000 (95 % cluster-bootstrap CI </span><span class="si">{</span><span class="n">k</span><span class="o">.</span><span class="n">ci_lo</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">+.3f</span><span class="si">}</span><span class="s2"> to </span><span class="si">{</span><span class="n">k</span><span class="o">.</span><span class="n">ci_hi</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">+.3f</span><span class="si">}</span><span class="s2">)."</span><span class="p">)</span>
 </pre></div>
 </div>
@@ -9692,7 +9692,7 @@ a.anchor-link {
 </thead>
 <tbody>
 <tr>
-<th>26</th>
+<th>27</th>
 <td>tool fast (engine, K1 500)</td>
 <td>0.630</td>
 <td>0.598</td>
@@ -9708,7 +9708,7 @@ a.anchor-link {
 <td>0.317</td>
 </tr>
 <tr>
-<th>9</th>
+<th>10</th>
 <td>label-free: wtm default (K1000)</td>
 <td>0.704</td>
 <td>0.628</td>
@@ -9716,7 +9716,7 @@ a.anchor-link {
 <td>0.367</td>
 </tr>
 <tr>
-<th>23</th>
+<th>24</th>
 <td>ours default (WCCN K1000)</td>
 <td>0.718</td>
 <td>0.640</td>
@@ -9724,7 +9724,7 @@ a.anchor-link {
 <td>0.382</td>
 </tr>
 <tr>
-<th>25</th>
+<th>26</th>
 <td>tool default (engine, K1 1000)</td>
 <td>0.718</td>
 <td>0.640</td>
@@ -9732,7 +9732,7 @@ a.anchor-link {
 <td>0.382</td>
 </tr>
 <tr>
-<th>28</th>
+<th>29</th>
 <td>tool sensitive (engine, K1 2000, 3D on 1k)</td>
 <td>0.773</td>
 <td>0.675</td>
@@ -9740,7 +9740,7 @@ a.anchor-link {
 <td>0.426</td>
 </tr>
 <tr>
-<th>5</th>
+<th>6</th>
 <td>Foldseek-GPU default</td>
 <td>0.304</td>
 <td>0.662</td>
@@ -9756,7 +9756,7 @@ a.anchor-link {
 <td>0.445</td>
 </tr>
 <tr>
-<th>21</th>
+<th>22</th>
 <td>ours + middle 10k</td>
 <td>0.789</td>
 <td>0.730</td>
@@ -9764,7 +9764,7 @@ a.anchor-link {
 <td>0.503</td>
 </tr>
 <tr>
-<th>8</th>
+<th>9</th>
 <td>label-free: wtm + middle 10k, 3D on 5k</td>
 <td>0.805</td>
 <td>0.733</td>
@@ -9772,7 +9772,7 @@ a.anchor-link {
 <td>0.507</td>
 </tr>
 <tr>
-<th>22</th>
+<th>23</th>
 <td>ours + middle 10k, 3D on 5k</td>
 <td>0.804</td>
 <td>0.732</td>
@@ -9780,7 +9780,7 @@ a.anchor-link {
 <td>0.511</td>
 </tr>
 <tr>
-<th>27</th>
+<th>28</th>
 <td>tool middle 10k, 3D on 5k (engine)</td>
 <td>0.804</td>
 <td>0.732</td>
@@ -9788,7 +9788,7 @@ a.anchor-link {
 <td>0.511</td>
 </tr>
 <tr>
-<th>6</th>
+<th>7</th>
 <td>Foldseek-GPU max-seqs 10k</td>
 <td>0.480</td>
 <td>0.721</td>
@@ -9796,7 +9796,7 @@ a.anchor-link {
 <td>0.511</td>
 </tr>
 <tr>
-<th>11</th>
+<th>12</th>
 <td>ours + GPU prefilter union + middle 20k</td>
 <td>0.761</td>
 <td>0.793</td>
@@ -9804,7 +9804,7 @@ a.anchor-link {
 <td>0.579</td>
 </tr>
 <tr>
-<th>4</th>
+<th>5</th>
 <td>Foldseek max-seqs 10k</td>
 <td>0.502</td>
 <td>0.728</td>
@@ -9812,7 +9812,7 @@ a.anchor-link {
 <td>0.521</td>
 </tr>
 <tr>
-<th>3</th>
+<th>4</th>
 <td>Foldseek max-seqs 100k</td>
 <td>0.616</td>
 <td>0.745</td>
@@ -9820,15 +9820,15 @@ a.anchor-link {
 <td>0.548</td>
 </tr>
 <tr>
-<th>2</th>
-<td>Foldseek exhaustive</td>
+<th>3</th>
+<td>Foldseek exhaustive with -e 10 (not the protoc...</td>
 <td>0.629</td>
 <td>0.750</td>
 <td>0.332</td>
 <td>0.553</td>
 </tr>
 <tr>
-<th>15</th>
+<th>16</th>
 <td>ours + GPU prefilter union u10_wccn5k_gp5k + 3...</td>
 <td>0.764</td>
 <td>0.788</td>
@@ -9836,7 +9836,7 @@ a.anchor-link {
 <td>0.581</td>
 </tr>
 <tr>
-<th>17</th>
+<th>18</th>
 <td>ours + GPU prefilter union u15_wccn10k_gp5k + ...</td>
 <td>0.770</td>
 <td>0.794</td>
@@ -9844,7 +9844,7 @@ a.anchor-link {
 <td>0.588</td>
 </tr>
 <tr>
-<th>16</th>
+<th>17</th>
 <td>ours + GPU prefilter union u10_wccn5k_gp5k + 3...</td>
 <td>0.763</td>
 <td>0.788</td>
@@ -9852,7 +9852,7 @@ a.anchor-link {
 <td>0.583</td>
 </tr>
 <tr>
-<th>19</th>
+<th>20</th>
 <td>ours + GPU prefilter union u15_wccn5k_gp10k + ...</td>
 <td>0.760</td>
 <td>0.794</td>
@@ -9860,7 +9860,7 @@ a.anchor-link {
 <td>0.590</td>
 </tr>
 <tr>
-<th>18</th>
+<th>19</th>
 <td>ours + GPU prefilter union u15_wccn10k_gp5k + ...</td>
 <td>0.771</td>
 <td>0.794</td>
@@ -9868,7 +9868,7 @@ a.anchor-link {
 <td>0.590</td>
 </tr>
 <tr>
-<th>13</th>
+<th>14</th>
 <td>ours + GPU prefilter union + middle 20k, 3D on 3k</td>
 <td>0.764</td>
 <td>0.797</td>
@@ -9876,7 +9876,7 @@ a.anchor-link {
 <td>0.595</td>
 </tr>
 <tr>
-<th>20</th>
+<th>21</th>
 <td>ours + GPU prefilter union u15_wccn5k_gp10k + ...</td>
 <td>0.760</td>
 <td>0.794</td>
@@ -9884,7 +9884,7 @@ a.anchor-link {
 <td>0.593</td>
 </tr>
 <tr>
-<th>7</th>
+<th>8</th>
 <td>label-free: wtm + GPU prefilter union + middle...</td>
 <td>0.770</td>
 <td>0.798</td>
@@ -9892,7 +9892,7 @@ a.anchor-link {
 <td>0.596</td>
 </tr>
 <tr>
-<th>14</th>
+<th>15</th>
 <td>ours + GPU prefilter union + middle 20k, 3D on 5k</td>
 <td>0.765</td>
 <td>0.798</td>
@@ -9900,7 +9900,7 @@ a.anchor-link {
 <td>0.598</td>
 </tr>
 <tr>
-<th>24</th>
+<th>25</th>
 <td>tool GPU-prefilter union 20k, 3D on 5k (engine)</td>
 <td>0.765</td>
 <td>0.798</td>
@@ -9908,7 +9908,15 @@ a.anchor-link {
 <td>0.598</td>
 </tr>
 <tr>
-<th>10</th>
+<th>2</th>
+<td>Foldseek exhaustive</td>
+<td>0.651</td>
+<td>0.765</td>
+<td>0.362</td>
+<td>0.574</td>
+</tr>
+<tr>
+<th>11</th>
 <td>ours + CPU k-mer union + middle 20k, 3D on 5k</td>
 <td>0.766</td>
 <td>0.799</td>
@@ -9916,7 +9924,7 @@ a.anchor-link {
 <td>0.601</td>
 </tr>
 <tr>
-<th>12</th>
+<th>13</th>
 <td>ours + GPU prefilter union + middle 20k, 3D on...</td>
 <td>0.765</td>
 <td>0.798</td>
@@ -9958,7 +9966,31 @@ a.anchor-link {
 </thead>
 <tbody>
 <tr>
-<th>116</th>
+<th>120</th>
+<td>ours + middle 10k, 3D on 5k minus Foldseek exh...</td>
+<td>struct_P@100 difference</td>
+<td>-0.033</td>
+<td>-0.054</td>
+<td>-0.014</td>
+</tr>
+<tr>
+<th>121</th>
+<td>ours + middle 10k, 3D on 5k minus Foldseek exh...</td>
+<td>struct_P@300 difference</td>
+<td>-0.062</td>
+<td>-0.083</td>
+<td>-0.043</td>
+</tr>
+<tr>
+<th>122</th>
+<td>ours + middle 10k, 3D on 5k minus Foldseek exh...</td>
+<td>struct_P@1000 difference</td>
+<td>-0.094</td>
+<td>-0.119</td>
+<td>-0.068</td>
+</tr>
+<tr>
+<th>123</th>
 <td>ours + middle 10k, 3D on 5k minus Foldseek exh...</td>
 <td>struct_P@100 difference</td>
 <td>-0.018</td>
@@ -9966,36 +9998,12 @@ a.anchor-link {
 <td>0.005</td>
 </tr>
 <tr>
-<th>117</th>
+<th>124</th>
 <td>ours + middle 10k, 3D on 5k minus Foldseek exh...</td>
 <td>struct_P@300 difference</td>
 <td>-0.042</td>
 <td>-0.063</td>
 <td>-0.021</td>
-</tr>
-<tr>
-<th>118</th>
-<td>ours + middle 10k, 3D on 5k minus Foldseek exh...</td>
-<td>struct_P@1000 difference</td>
-<td>-0.064</td>
-<td>-0.092</td>
-<td>-0.035</td>
-</tr>
-<tr>
-<th>119</th>
-<td>ours + middle 10k, 3D on 5k minus Foldseek max...</td>
-<td>struct_P@100 difference</td>
-<td>0.004</td>
-<td>-0.019</td>
-<td>0.026</td>
-</tr>
-<tr>
-<th>120</th>
-<td>ours + middle 10k, 3D on 5k minus Foldseek max...</td>
-<td>struct_P@300 difference</td>
-<td>-0.010</td>
-<td>-0.030</td>
-<td>0.011</td>
 </tr>
 <tr>
 <th>...</th>
@@ -10006,7 +10014,7 @@ a.anchor-link {
 <td>...</td>
 </tr>
 <tr>
-<th>219</th>
+<th>259</th>
 <td>tool GPU-prefilter union 20k, 3D on 5k (engine...</td>
 <td>struct_P@300 difference</td>
 <td>0.077</td>
@@ -10014,7 +10022,7 @@ a.anchor-link {
 <td>0.096</td>
 </tr>
 <tr>
-<th>220</th>
+<th>260</th>
 <td>tool GPU-prefilter union 20k, 3D on 5k (engine...</td>
 <td>struct_P@1000 difference</td>
 <td>0.064</td>
@@ -10022,7 +10030,7 @@ a.anchor-link {
 <td>0.081</td>
 </tr>
 <tr>
-<th>221</th>
+<th>261</th>
 <td>tool GPU-prefilter union 20k, 3D on 5k (engine...</td>
 <td>struct_P@100 difference</td>
 <td>0.053</td>
@@ -10030,7 +10038,7 @@ a.anchor-link {
 <td>0.074</td>
 </tr>
 <tr>
-<th>222</th>
+<th>262</th>
 <td>tool GPU-prefilter union 20k, 3D on 5k (engine...</td>
 <td>struct_P@300 difference</td>
 <td>0.050</td>
@@ -10038,7 +10046,7 @@ a.anchor-link {
 <td>0.068</td>
 </tr>
 <tr>
-<th>223</th>
+<th>263</th>
 <td>tool GPU-prefilter union 20k, 3D on 5k (engine...</td>
 <td>struct_P@1000 difference</td>
 <td>0.033</td>
@@ -10047,20 +10055,20 @@ a.anchor-link {
 </tr>
 </tbody>
 </table>
-<p>108 rows × 5 columns</p>
+<p>144 rows × 5 columns</p>
 </div>
 </div>
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-OutputArea-output" data-mime-type="text/markdown" tabindex="0">
-<p>On the held-out queries the union pipeline with 3D on the top 5,000 exceeds Foldseek's exhaustive search by +0.028 structure precision@1000 (95 % cluster-bootstrap CI +0.013 to +0.046).</p>
+<p>On the held-out queries the union pipeline with 3D on the top 5,000 differs from Foldseek's exhaustive search (-e inf) by -0.002 structure precision@1000 (95 % cluster-bootstrap CI -0.012 to +0.008).</p>
 </div>
 </div>
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=26b2a58e">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=9e3b1872">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -10070,7 +10078,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=e8c30570">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=0e4baa8c">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -10237,7 +10245,7 @@ a.anchor-link {
 <th>15</th>
 <td>0.5 M</td>
 <td>ours + GPU prefilter union + middle 20k</td>
-<td>67.6</td>
+<td>66.5</td>
 <td>0.776</td>
 <td>0.302</td>
 <td>0.717</td>
@@ -10277,7 +10285,7 @@ a.anchor-link {
 <th>16</th>
 <td>0.5 M</td>
 <td>ours + GPU prefilter union + middle 20k, 3D on 3k</td>
-<td>99.7</td>
+<td>98.6</td>
 <td>0.780</td>
 <td>0.361</td>
 <td>0.733</td>
@@ -10297,7 +10305,7 @@ a.anchor-link {
 <th>17</th>
 <td>0.5 M</td>
 <td>ours + GPU prefilter union + middle 20k, 3D on 5k</td>
-<td>109.1</td>
+<td>108.1</td>
 <td>0.781</td>
 <td>0.370</td>
 <td>0.731</td>
@@ -10357,7 +10365,7 @@ a.anchor-link {
 <th>32</th>
 <td>5 M</td>
 <td>ours fast (WCCN K500)</td>
-<td>18.9</td>
+<td>18.5</td>
 <td>0.833</td>
 <td>0.232</td>
 <td>0.391</td>
@@ -10367,7 +10375,7 @@ a.anchor-link {
 <th>31</th>
 <td>5 M</td>
 <td>ours default (WCCN K1000)</td>
-<td>26.2</td>
+<td>27.1</td>
 <td>0.858</td>
 <td>0.369</td>
 <td>0.464</td>
@@ -10377,7 +10385,7 @@ a.anchor-link {
 <th>33</th>
 <td>5 M</td>
 <td>ours sensitive (WCCN K2000)</td>
-<td>32.6</td>
+<td>32.8</td>
 <td>0.876</td>
 <td>0.439</td>
 <td>0.477</td>
@@ -10407,7 +10415,7 @@ a.anchor-link {
 <th>29</th>
 <td>5 M</td>
 <td>ours + middle 10k</td>
-<td>76.2</td>
+<td>78.2</td>
 <td>0.901</td>
 <td>0.538</td>
 <td>0.473</td>
@@ -10417,7 +10425,7 @@ a.anchor-link {
 <th>30</th>
 <td>5 M</td>
 <td>ours + middle 10k, 3D on 3k</td>
-<td>92.0</td>
+<td>94.2</td>
 <td>0.902</td>
 <td>0.592</td>
 <td>0.469</td>
@@ -10427,7 +10435,7 @@ a.anchor-link {
 <th>35</th>
 <td>5 M</td>
 <td>ours + GPU prefilter union + middle 20k</td>
-<td>107.5</td>
+<td>106.4</td>
 <td>0.931</td>
 <td>0.647</td>
 <td>0.412</td>
@@ -10457,7 +10465,7 @@ a.anchor-link {
 <th>36</th>
 <td>5 M</td>
 <td>ours + GPU prefilter union + middle 20k, 3D on 3k</td>
-<td>224.9</td>
+<td>229.0</td>
 <td>0.932</td>
 <td>0.705</td>
 <td>0.393</td>
@@ -10467,7 +10475,7 @@ a.anchor-link {
 <th>37</th>
 <td>5 M</td>
 <td>ours + GPU prefilter union + middle 20k, 3D on 5k</td>
-<td>239.3</td>
+<td>233.8</td>
 <td>0.933</td>
 <td>0.710</td>
 <td>0.393</td>
@@ -10557,7 +10565,7 @@ a.anchor-link {
 <th>52</th>
 <td>7.5 M</td>
 <td>ours fast (WCCN K500)</td>
-<td>22.3</td>
+<td>20.4</td>
 <td>0.860</td>
 <td>0.260</td>
 <td>0.351</td>
@@ -10567,7 +10575,7 @@ a.anchor-link {
 <th>51</th>
 <td>7.5 M</td>
 <td>ours default (WCCN K1000)</td>
-<td>28.4</td>
+<td>28.7</td>
 <td>0.879</td>
 <td>0.422</td>
 <td>0.422</td>
@@ -10577,7 +10585,7 @@ a.anchor-link {
 <th>53</th>
 <td>7.5 M</td>
 <td>ours sensitive (WCCN K2000)</td>
-<td>38.0</td>
+<td>34.5</td>
 <td>0.894</td>
 <td>0.498</td>
 <td>0.438</td>
@@ -10587,7 +10595,7 @@ a.anchor-link {
 <th>49</th>
 <td>7.5 M</td>
 <td>ours + middle 10k</td>
-<td>77.2</td>
+<td>76.8</td>
 <td>0.916</td>
 <td>0.594</td>
 <td>0.418</td>
@@ -10607,7 +10615,7 @@ a.anchor-link {
 <th>47</th>
 <td>7.5 M</td>
 <td>Foldseek-GPU default</td>
-<td>98.5</td>
+<td>94.2</td>
 <td>0.861</td>
 <td>0.524</td>
 <td>0.135</td>
@@ -10617,7 +10625,7 @@ a.anchor-link {
 <th>50</th>
 <td>7.5 M</td>
 <td>ours + middle 10k, 3D on 3k</td>
-<td>105.6</td>
+<td>95.2</td>
 <td>0.917</td>
 <td>0.645</td>
 <td>0.410</td>
@@ -10627,7 +10635,7 @@ a.anchor-link {
 <th>54</th>
 <td>7.5 M</td>
 <td>ours + GPU prefilter union + middle 20k</td>
-<td>128.9</td>
+<td>129.0</td>
 <td>0.943</td>
 <td>0.701</td>
 <td>0.356</td>
@@ -10637,29 +10645,29 @@ a.anchor-link {
 <th>48</th>
 <td>7.5 M</td>
 <td>Foldseek-GPU max-seqs 10k</td>
-<td>213.1</td>
+<td>175.3</td>
 <td>0.898</td>
 <td>0.662</td>
 <td>0.183</td>
 <td>measured (Foldseek wall / 300)</td>
 </tr>
 <tr>
-<th>56</th>
+<th>55</th>
 <td>7.5 M</td>
-<td>ours + GPU prefilter union + middle 20k, 3D on 5k</td>
-<td>266.6</td>
+<td>ours + GPU prefilter union + middle 20k, 3D on 3k</td>
+<td>253.2</td>
 <td>0.945</td>
-<td>0.759</td>
+<td>0.754</td>
 <td>0.333</td>
 <td>engine measured at N (streamed candidates) + s...</td>
 </tr>
 <tr>
-<th>55</th>
+<th>56</th>
 <td>7.5 M</td>
-<td>ours + GPU prefilter union + middle 20k, 3D on 3k</td>
-<td>279.8</td>
+<td>ours + GPU prefilter union + middle 20k, 3D on 5k</td>
+<td>274.4</td>
 <td>0.945</td>
-<td>0.754</td>
+<td>0.759</td>
 <td>0.333</td>
 <td>engine measured at N (streamed candidates) + s...</td>
 </tr>
@@ -10741,7 +10749,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=5c0cf85c">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=411bc1af">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -10751,7 +10759,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=43c53db2">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=2b37f950">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -10869,7 +10877,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=a202d996">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=dcc498e0">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -10879,7 +10887,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=60cb0a8f">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=efed7718">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -11501,7 +11509,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=92ece49c">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=177497bc">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -11515,7 +11523,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=d7bc19e5">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=3b214631">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>

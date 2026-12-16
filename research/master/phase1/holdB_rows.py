@@ -12,7 +12,7 @@ pick = {"middle2 dump50kB.sum0.5-wccn0.1+csls@500000_K1000_vec": "ours default (
         "middle2 dump50kB.u20_wtm10k_gp10k@500000_K20000_swn_r3d5000": "label-free: wtm + GPU prefilter union + middle 20k, 3D on 5k",
         "middle2 dump50kB.u20_wccn10k_km10k@500000_K20000_swn_r3d5000": "ours + CPU k-mer union + middle 20k, 3D on 5k",
         "middle2 dump50kB.u20_wccn10k_gp10k@500000_K20000_swn_r3d10000": "ours + GPU prefilter union + middle 20k, 3D on 10k",
-        "fs_default_B": "Foldseek default", "fs_ms10k_B": "Foldseek max-seqs 10k", "fs_exh_B": "Foldseek exhaustive", "fsgpu_default_B": "Foldseek-GPU default", "fsgpu_ms10k_B": "Foldseek-GPU max-seqs 10k", "fs_s4_B": "Foldseek -s 4", "fs_ms100k_B": "Foldseek max-seqs 100k"}
+        "fs_default_B": "Foldseek default", "fs_ms10k_B": "Foldseek max-seqs 10k", "fs_exhinf_B": "Foldseek exhaustive", "fs_exh_B": "Foldseek exhaustive with -e 10 (not the protocol setting)", "fsgpu_default_B": "Foldseek-GPU default", "fsgpu_ms10k_B": "Foldseek-GPU max-seqs 10k", "fs_s4_B": "Foldseek -s 4", "fs_ms100k_B": "Foldseek max-seqs 100k"}
 for k, lab in (("fast_K500", "tool fast (engine, K1 500)"), ("default", "tool default (engine, K1 1000)"), ("sensitive_K2000", "tool sensitive (engine, K1 2000, 3D on 1k)"),
                ("middle10k_w5k", "tool middle 10k, 3D on 5k (engine)"), ("union_gp20k_w5k", "tool GPU-prefilter union 20k, 3D on 5k (engine)")):
     pick[f"middle2 eng_{k}@B_K0_swn"] = lab

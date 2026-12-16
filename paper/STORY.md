@@ -53,22 +53,25 @@ coordinate codec). All fitted parts are trained on SCOPe40 folds disjoint from t
    (5 M: 0.650 vs 0.617) and has the highest precision@100 of all methods. The remaining depth gap to Foldseek exhaustive
    was a scoring budget, not a candidate problem: the missing neighbours are mostly domains inside 3× longer proteins, 64 %
    were already among the union's candidates but ranked 1k–5k by SW/√min L (median 2,556). Sending the top 5,000 instead of
-   1,000 to 3D (final list still 1,000) closes it at every size: structure precision@1000 0.372 / 0.717 / 0.767 vs 0.360 /
-   0.691 / 0.746 for Foldseek exhaustive at 0.5 / 5 / 7.5 M, precision@100 0.782 / 0.935 / 0.948 vs 0.739 / 0.910 / 0.923,
-   with the GPU prefilter at 109 / 239 / 267 ms per query (prefilter, scan and engine measured at each size) against
-   0.78 / 6.6 / 9.1 s for Foldseek exhaustive (16 threads), i.e. 1/7 to 1/34 of its time. With a 10,000-replicate fold-cluster bootstrap the gain at 5 / 7.5 M is significant at
-   precision@100 for every union (+0.022 to +0.025) and at @1000 for the k-mer union (+0.025 / +0.020, lower bounds
-   +0.004 / +0.001); for the GPU-prefilter union the @1000 interval includes zero (+0.013 [-0.007, +0.034] at 7.5 M): equal or better. **Correction (06:40): the 5 M, 7.5 M and hold-out-B Foldseek exhaustive baselines ran with `-e 10`, not `-e inf`;
-   an independent re-check finds that on the queries with complete Foldseek lists the 7.5 M gain vanishes at @100 and
-   turns negative at @1000. The scale claims are suspended until the `-e inf` rerun; only the 0.5 M set-A result (also
-   ahead on an independent TM-align truth) stands.** **Dependency, stated plainly:** half of
-   the candidates of this pipeline come from Foldseek's prefilter (k-mer or GPU ungapped); our own vectors alone, with the same
-   middle stage and 3D budget, stay below Foldseek exhaustive (5 M @1000 -0.097). An in-engine candidate source of our own is
-   being built to remove the dependency; until then the result reads "our scoring on top of Foldseek's prefilter beats
-   Foldseek's own scoring". The budgets were chosen on these queries; on 300 further TEST queries (hold-out B, nothing re-chosen) the
-   same pipeline beats Foldseek exhaustive by +0.028 precision@1000 [95 % fold-cluster bootstrap CI +0.013, +0.046] and +0.048 @100 [+0.033, +0.067], also when run as
-   one engine call (+0.029) and with a CPU k-mer prefilter (+0.031); so does the label-free version (no SCOPe label
-   anywhere): +0.026 [+0.011, +0.044] @1000 (Table 12b), 0.714 vs 0.691 at 5 M and 0.764 vs 0.746 at 7.5 M.
+   1,000 to 3D (final list still 1,000) narrows it. **Final numbers against Foldseek exhaustive with the protocol setting
+   (`--exhaustive-search 1 -e inf`), structure truth, fold-cluster bootstrap (10,000 replicates):**
+   - 0.5 M, set A (budgets chosen here): precision@100 0.781 vs 0.740 (+0.041 [+0.027, +0.056]); @1000 0.370 vs 0.360
+     (+0.011 [-0.003, +0.026]); GPU-prefilter pipeline 108 ms/query on GPU 6 vs 781 ms for Foldseek exhaustive (16 threads).
+   - 0.5 M, hold-out B (300 further TEST queries, nothing re-chosen): @100 +0.033 [+0.021, +0.045], @300 +0.024
+     [+0.013, +0.035], @1000 -0.002 [-0.012, +0.008]; the same in one engine call, with the k-mer prefilter and label-free.
+   - Independent truth (TM-align, exact, re-computed by an independent verifier on all list members, 0.5 M set A): @100
+     +0.037, @1000 +0.043 (normalised by the shorter chain; +0.021 / +0.014 by query length), all CIs above zero; the 0p-TM
+     truth uses the same scorer as our pipeline and scores all our pairs but not 14 % of Foldseek's top 1000.
+   - 5 M / 7.5 M: **provisional.** The Foldseek exhaustive baselines there ran with `-e 10` (short lists for 22 of 300 queries
+     at 7.5 M); against those our pipeline reads 0.717 / 0.767 vs 0.691 / 0.746 @1000, but on the 278 complete queries the
+     7.5 M gain is +0.003..+0.005 @100 (n.s.) and -0.014..-0.007 @1000. The `-e inf` rerun is running (`p8_fs_exh_einf`).
+   So the defensible claim is: **better at the top of the list, equal at depth 1,000, at 1/7 of Foldseek exhaustive's time at
+   0.5 M**; at 5 / 7.5 M the time ratio is 1/27 to 1/34 and the accuracy comparison awaits the rerun.
+   **Dependency:** half of the candidates come from Foldseek's prefilter (k-mer or GPU ungapped). Our vectors alone, with the
+   same middle stage and 3D budget, stay well below Foldseek exhaustive at depth (5 M @1000 -0.097). A first in-house
+   candidate source (k-means states of 0p features, k-mer or exhaustive ungapped) reached a third of Foldseek's prefilter
+   coverage and was stopped (phase 1 RESULTS): the result is "our scoring on Foldseek's prefilter candidates", not a
+   replacement of Foldseek.
    0p's vector shortlist is lowest everywhere (5 M precision@1000 0.250).
 5. **The engine can be faster and more accurate at the same time (TEST folds, Table 1b).** With that Stage 1, a
    rescoring gate and fast TM, K = 1000 runs at 4.1 ms/query and beats 0p's default (9.8 ms) by +0.031 / +0.055 /
@@ -104,6 +107,14 @@ label-free fit address this).
 - Structure-only (amino-acid weight 0) and +sequence (1.4) are reported separately.
 
 ## Limits known now
+- **Foldseek-prefilter dependency:** the deep-list result uses Foldseek's prefilter for half of the candidates; our own
+  candidate sources do not yet replace it (phase 1 RESULTS, own-prefilter attempt).
+- **Truth definition:** structure truth = 0p TM-score >= 0.5 (shorter chain) from exhaustive 0p runs, capped at the top
+  50,000 per query and chunk (the cap still holds TM >= 0.5 rows for every query); it shares the scorer with our pipeline.
+  An independent TM-align truth (verifier, 0.5 M) keeps the conclusions and widens our lead at @1000.
+- **Scale accuracy is provisional:** Foldseek exhaustive at 5 / 7.5 M ran with -e 10; rerun with -e inf pending.
+- Timings: final engine and Foldseek-GPU times on GPU 6 (A40) with other users' CPU load (~30-50 of 192 cores); the
+  quiet-machine CPU repeat (`p8_zz_cpu16_quiet`) waits for load < 24 and had not run at 07:15.
 - The paper's own query panels are not public; absolute levels on our panels differ (CATH: 3–4 pp lower for both
   0p and Foldseek; relative gains reproduce). Claims are made on paired differences on our panels.
 - The AFDB scale set is a sample of AFDB50 (v6) plus AFDB Clusters representatives, not the paper's exact

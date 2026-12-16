@@ -594,3 +594,10 @@ in the k-mer heuristics: unsupervised clusters of 0p's features (which share a l
 carry the local-structure signal that Foldseek's learned 3Di alphabet does. A fix would need a substitution-trained alphabet
 (states and log-odds learned from aligned homologous residue pairs). Not pursued: the owner stopped new experiment families
 at 07:05. **Conclusion: the union result depends on Foldseek's prefilter; this is stated as a limit.**
+
+### Hold-out B against Foldseek exhaustive with -e inf (07:10, `fs_fixed/fs_exhinf_B.tsv` from `p8_fs_exh_einf`)
+Foldseek exhaustive -e inf on B: P@100 / P@300 / P@1000 0.765 / 0.574 / 0.362 (sf 0.651); with -e 10 it was 0.750 / 0.553
+/ 0.332. Our GPU union 3D 5k minus it (fold-cluster CI): @100 +0.033 [+0.021, +0.045], @300 +0.024 [+0.013, +0.035],
+@1000 -0.002 [-0.012, +0.008]. k-mer union +0.034 / +0.027 / +0.001; label-free +0.032 / +0.022 / -0.004; one engine call
++0.033 / +0.024 / -0.001. **Final hold-out reading: better at the top of the list, equal at depth 1000.** The earlier
+"+0.028 @1000" on B was an artefact of the -e 10 baseline.

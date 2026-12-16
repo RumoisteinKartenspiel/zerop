@@ -34,11 +34,12 @@ paper = [
        "label-free variant reaches 0.922 / 0.687 / 0.247 on all queries. On held-out CATH S40 the sensitive mode equals 0p's "
        "exhaustive search on homology and exceeds it on topology at 1/20 of its time. The database takes 1.8 bytes per residue. "
        "At 0.5 to 7.5 million entries, measured against a structure truth that no method's list feeds, the tool is the most "
-       "accurate up to ~100 ms per query; combined with Foldseek's own prefilter candidates (half of the candidate list; our vectors alone do not suffice) and 3D-rescoring of the top 5,000 it "
-       "matches or exceeds Foldseek's exhaustive search at every depth (precision@100 0.948 vs 0.923, @1000 0.767 vs 0.746 at 7.5 M; "
-       "significant at @100 at every size and, on 300 held-out queries, at @1000 too: +0.028, fold-cluster 95 % CI +0.013 to +0.046) "
-       "at 1/7 (0.5 M) to 1/34 (7.5 M) of its time. "
-       "*Draft — CORRECTION 06:40: the 5 M / 7.5 M / hold-out Foldseek exhaustive baselines used -e 10 instead of -e inf; the scale and hold-out claims in this abstract are suspended until the rerun; at 0.5 M (set A) the gain stands and is larger on an independent TM-align truth.*"),
+       "accurate up to ~100 ms per query. Combined with Foldseek's own prefilter candidates (half of the candidate list; our vectors alone do not suffice) "
+       "and 3D-rescoring of the top 5,000, it is better than Foldseek's exhaustive search at the top of the list and equal at depth 1,000 "
+       "(0.5 M, 300 held-out queries: precision@100 +0.033, fold-cluster 95 % CI +0.021 to +0.045; @1000 -0.002, CI -0.012 to +0.008; "
+       "also ahead on an independent TM-align truth) at 1/7 of its time. "
+       "*Draft: final 0.5 M times on GPU 6; at 5 / 7.5 M (1/27 to 1/34 of Foldseek's time) the accuracy comparison is provisional "
+       "until Foldseek exhaustive is rerun with -e inf; the truth is 0p TM-score >= 0.5 from exhaustive 0p runs.*"),
     md("## Introduction (claims only)\n\n1. Structure search at AlphaFold-database scale is limited at once by what "
        "the prefilter loses, by the bytes stored per residue and by the cost of each alignment.\n2. A zero-parameter "
        "method (0p) excludes fitted components by design. We test whether fitted components trained on folds disjoint "
@@ -239,7 +240,7 @@ display(v.sort_values('struct_P@1000').round(3))
 d = h[h.metric.str.endswith('difference') & (h.method == 'paired difference')][['setting','metric','value','ci_lo','ci_hi']]
 display(d.round(3))
 k = d[(d.setting == 'ours + GPU prefilter union + middle 20k, 3D on 5k minus Foldseek exhaustive') & (d.metric == 'struct_P@1000 difference')]
-if len(k): show(f"On the held-out queries the union pipeline with 3D on the top 5,000 exceeds Foldseek's exhaustive search by {k.value.iloc[0]:+.3f} "
+if len(k): show(f"On the held-out queries the union pipeline with 3D on the top 5,000 differs from Foldseek's exhaustive search (-e inf) by {k.value.iloc[0]:+.3f} "
                 f"structure precision@1000 (95 % cluster-bootstrap CI {k.ci_lo.iloc[0]:+.3f} to {k.ci_hi.iloc[0]:+.3f}).")"""),
     md("### Fig. 5 / Table 12. Accuracy versus time at database scale on two truths (0.5 M, 5 M and 7.5 M entries)\n\n*Status: measured "
        "accuracy; times measured (engine end to end at 0.5 M and, streamed, at 5 / 7.5 M; scan and prefilter at each size; rows marked estimate in `version` otherwise). Structure truth: 0p TM >= 0.5 from exhaustive runs only "
