@@ -53,6 +53,7 @@ FS = {"05B": glob.glob(SH + "/p1hb/fs/*.tsv"),
       "05A": glob.glob(SH + "/fs_fixed/fs*_500000.tsv"),
       "5M": glob.glob(SH + "/fs_fixed/fs*_5000000.tsv") + glob.glob(W + "/scratch/fsg_5000000/fsgpu_*_5000000.tsv"),
       "75M": glob.glob(SH + "/fs_scale/fs_*_all.tsv") + glob.glob(SH + "/fs_fixed/fs_exhinf_all.tsv")}[SC]
+FS += glob.glob(SH + "/v2/scale/v2*_" + {"05A": "500000", "5M": "5000000", "75M": "all"}.get(SC, "none") + ".tsv")   # zerop v2 rows (v2_20_scale)
 for f in sorted(FS):
     b = os.path.basename(f)[:-4]
     if b.startswith(("gpref", "kmer")): continue   # prefilter candidate lists, not search results
