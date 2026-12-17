@@ -16,7 +16,7 @@ def ms(tag_glob):
     for f in glob.glob(f"{O}/rec/{tag_glob}.timing.json"):
         d = J(f); v.append(d.get("internal_ms_per_query") or d.get("ms_per_query"))
     w = []
-    for f in glob.glob(f"{O}/rec/{tag_glob}.json"):
+    for f in [x for x in glob.glob(f"{O}/rec/{tag_glob}.json") if not x.endswith(".timing.json")]:
         d = J(f); t = J(f.replace(".json", ".timing.json"))
         if d and t and t.get("n_queries"): w.append(d["wall_s"] * 1000 / t["n_queries"])
     s = lambda x: "—" if not x else (f"{st.median(x):.2f}" + (f" [{min(x):.2f}, {max(x):.2f}] n={len(x)}" if len(x) > 1 else ""))
@@ -72,7 +72,7 @@ sb = lambda pre, dg: db_bytes(f"{O}/db_files_scope.txt", pre, dg)
 rows = [("v2 CPU default", "fs:/dev/shm/zerop_master/v2/v2_scope_cpu_r1.tsv:2", "v2_scope_cpu_r*", "v2_cath_all_cpu", "v2_cath_q1000_cpu_r*", False),
         ("v2 GPU tier0 (3D on)", "fs:/dev/shm/zerop_master/v2/v2_scope_gput0_r1.tsv:2", "v2_scope_gput0_r*", None, None, False),
         ("v2 GPU diag (3D on)", "fs:/dev/shm/zerop_master/v2/v2_scope_diag_r3d_r1.tsv:2", "v2_scope_diag_r3d_r*", "v2_cath_all_diag_r3d", "v2_cath_q1000_diag_r3d_r*", True),
-        ("v2 GPU diag (3D off)", "fs:/dev/shm/zerop_master/v2/v2_scope_diag_r1.tsv:2", "v2_scope_diag_r*", "v2_cath_all_diag", None, True)]
+        ("v2 GPU diag (3D off)", "fs:/dev/shm/zerop_master/v2/v2_scope_diag_r1.tsv:2", "v2_scope_diag_r[123]", "v2_cath_all_diag", None, True)]
 L += ["| method | ROC5 family | superfamily | fold | Δ vs 0p v1 (fam / sf / fold) | CATH H / T (q1000) | SCOPe ms/query engine | SCOPe ms/query wall | CATH q1000 ms/query engine | B/res SCOPe DB |",
       "|---|---|---|---|---|---|---|---|---|---|"]
 for name, key, tg, ck, cq, dg in rows:
@@ -102,9 +102,9 @@ if sc:
     pts = []
     for f in sc:
         b = J(f); n = b["size"]
-        on, off = ms(f"scale_{n}_diag_r3d_r*")[0], ms(f"scale_{n}_diag_r*")[0]
+        on, off = ms(f"scale_{n}_diag_r3d_r*")[0], ms(f"scale_{n}_diag_r[123]")[0]
         s1 = [J(x)["stage1_ms_per_query"] for x in glob.glob(f"{O}/rec/scale_{n}_diag_r3d_r*.timing.json")]
-        gm = [J(x)["gpu_mem_peak_mib"] for x in glob.glob(f"{O}/rec/scale_{n}_diag_r3d_r*.json")]
+        gm = [J(x)["gpu_mem_peak_mib"] for x in glob.glob(f"{O}/rec/scale_{n}_diag_r3d_r[123].json")]
         p = PP.get(f"v2_diag_r3d_{n}")
         pt = "—" if not p else f"{p['P@100']:.3f} / {p['P@1000']:.3f}"
         L.append(f"| {n} | {b['entries']:,} | {b['residues']:,} | {b['bytes'] / 1e9:.1f} | {b['bytes'] / b['residues']:.1f} | "
