@@ -102,3 +102,5 @@ open(OUT + ".tmp", "w").write(txt.rstrip("\n") + "\n" + "\n".join(L) + "\n"); os
 import subprocess as _sp, sys as _sy; _sp.run([_sy.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "v2_summary.py")], check=False)   # zerop v2 sections
 import subprocess as _sp2, sys as _sy2; _sp2.run([_sy2.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "simp_summary.py")], check=False)   # architecture simplification section
 import subprocess as _sp3, sys as _sy3; _sp3.run([_sy3.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "h1b_summary.py")], check=False)   # 1 B hypotheses (H-tests)
+import subprocess as _sp8, sys as _sy8; _sp8.run([_sy8.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "baseline_refs.py")], check=False, stdout=_sp8.DEVNULL)   # v2 / Foldseek-GPU references (owner 2026-12-17)
+import subprocess as _sp9, sys as _sy9; _sp9.run([_sy9.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "paper_table.py")], check=False, stdout=_sp9.DEVNULL)   # paper table at the top (owner 2026-12-17)

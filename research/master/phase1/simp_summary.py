@@ -38,6 +38,7 @@ def headline(fn, title):
             ds.append("—" if not d else " / ".join(f"{d[l][0]:+.3f} [{d[l][1]:+.3f}, {d[l][2]:+.3f}]" for l in ("family", "superfamily", "fold")))
         L.append(f"| {nm(t)} | " + " | ".join(cells) + " | " + " | ".join(ds) + " |")
 def upstream(fn, bench, title):
+    global L
     d = J(f"{O}/{fn}")
     if not d: return
     lv = ("fam", "sfam", "fold") if bench == "scope" else ("S35", "H", "T")

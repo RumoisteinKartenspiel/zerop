@@ -88,6 +88,20 @@ for name, key, tag, cathtxt in (("Foldseek-GPU default", "fs:/dev/shm/zerop_mast
     L.append(f"| {name} | — | {rc(r, 'family')} | {rc(r, 'superfamily')} | {rc(r, 'fold')} | {cathtxt} | {msf(fs_ms(tag))} | "
              f"{bres('Foldseek-GPU', 0):.1f} | {bres('Foldseek', 1):.2f} | {bres('Foldseek-GPU', 2):.2f} |")
 
+# zerop v2 rows (owner 2026-12-17: every table compares with zerop v2 and Foldseek-GPU); v2 DB = .meta .aa .ca_d16 + diag index
+V2O = R + "/v2"; V2S = "/dev/shm/zerop_master/v2"
+def v2ms(tg):
+    v = [J(f).get("internal_ms_per_query") or J(f).get("ms_per_query") for f in glob.glob(f"{V2O}/rec/{tg}.timing.json")]
+    v = [x for x in v if x]; return (st.median(v), min(v), max(v), len(v)) if v else None
+v2b = J(V2O + "/scale/build_all.json"); v2_75 = v2b["bytes"] / res_af if v2b else float("nan")
+v2sc = sum(os.path.getsize(f) for f in glob.glob(V2S + "/scope40.*") if not f.endswith(".tsv")) / res_scope if glob.glob(V2S + "/scope40.*") else float("nan")
+for name, key, tg, cf in (("zerop v2 GPU diag + 3D (upstream b369db8)", "fs:/dev/shm/zerop_master/v2/v2_scope_diag_r3d_r1.tsv:2", "v2_scope_diag_r3d_r*", "zeval_v2_cath_all_diag_r3d.json"),
+                          ("zerop v2 GPU diag, 3D off", "fs:/dev/shm/zerop_master/v2/v2_scope_diag_r1.tsv:2", "v2_scope_diag_r[123]", "zeval_v2_cath_all_diag.json"),
+                          ("zerop v2 CPU default", "fs:/dev/shm/zerop_master/v2/v2_scope_cpu_r1.tsv:2", "v2_scope_cpu_r*", "zeval_v2_cath_all_cpu.json")):
+    r = roc(key); c = cath(V2O + "/" + cf)
+    L.append(f"| {name} | 1000 | {rc(r, 'family')} | {rc(r, 'superfamily')} | {rc(r, 'fold')} | {'—' if not c else f'{c[0]:.3f} / {c[1]:.3f}'} | "
+             f"{msf(v2ms(tg))} | {v2sc:.1f} | {v2sc:.2f} | {v2_75:.2f} |")
+
 # ---------- scale: structure truth (0p TM >= 0.5) P@100 / P@1000 with ms/query ----------
 # Times: phase 8 RESULTS (GPU 6, engine v10, engine-internal; the vector type does not change the budgets, so M1 / M2 /
 # M2w share the time of the same budget); Foldseek-GPU process wall with resident DB (phase 8; -e inf rows from e4 records).
@@ -109,10 +123,15 @@ def label(m):
     for p, n in (("t0+csls", "M1 + middle"), ("sum0.5-wccn0.1+csls", "M2w + middle"), ("sum0.5+csls", "M2 + middle"), ("dump50k.t0@", "0p + middle")):
         if p in m: return n + (" (3D on 3k)" if "r3d3000" in m else " (3D on 5k)" if "r3d5000" in m else "")
     return m
-keep = re.compile(r"(K10000_swn(_r3d[35]000)?$)|^fs_gpu|^fsgpu|fs_exhinf")
+keep = re.compile(r"(K10000_swn(_r3d[35]000)?$)|^fs_gpu|^fsgpu|fs_exhinf|^v2_diag")
+V2MS = {}
+for n, s_ in (("500000", "0.5 M"), ("5000000", "5 M"), ("all", "7.5 M")):
+    for kind, tg in (("v2_diag_r3d", f"scale_{n}_diag_r3d_r*"), ("v2_diag", f"scale_{n}_diag_r[123]")):
+        m_ = v2ms(tg)
+        if m_: V2MS.setdefault(s_, {})[kind] = m_[0]
 for sc, pf in (("0.5 M (set A)", "paired_05A.json"), ("0.5 M (hold-out B)", "paired_05B.json"), ("5 M", "paired_5M.json"), ("7.5 M", "paired_75M.json")):
     M = {}; P = {}
-    for f in glob.glob(R + "/*/" + pf):
+    for f in glob.glob(R + "/*/" + pf) + glob.glob(R + "/v2/scale/" + pf):
         d = J(f); M.update(d["methods"]); P.update(d["paired"])
     if not M: continue
     s = sc.split(" (")[0]
@@ -120,8 +139,11 @@ for sc, pf in (("0.5 M (set A)", "paired_05A.json"), ("0.5 M (hold-out B)", "pai
     for m, v in sorted(M.items(), key=lambda x: -x[1]["P@1000"]):
         name = m.split(":", 1)[-1]
         if not keep.search(name) or v["P@1000"] == 0 or "dev" in name: continue
-        if not name.startswith("fs") and label(name) == name: continue      # unions and other variants: see TABLES.md
+        if not name.startswith(("fs", "v2_diag")) and label(name) == name: continue      # unions and other variants: see TABLES.md
         k = ms_for(name); t = MS.get(s, {}).get(k) if k else None
+        if name.startswith("v2_diag"):
+            kind = "v2_diag_r3d" if "r3d" in name else "v2_diag"; t = V2MS.get(s, {}).get(kind)
+            L.append(f"| zerop v2 GPU diag{' + 3D' if 'r3d' in name else ', 3D off'} | {v['P@100']:.3f} | {v['P@1000']:.3f} | {'—' if t is None else f'{t:.0f}'} | {v2_75:.2f} |"); continue
         b = bres("Foldseek-GPU", 2) if "gpu" in name else bres("Foldseek", 2) if name.startswith("fs") else bres("M1" if "t0+csls" in name else "0p" if "dump50k.t0@" in name else "M2", 2)
         L.append(f"| {label(name)} | {v['P@100']:.3f} | {v['P@1000']:.3f} | {'—' if t is None else f'{t:.0f}'} | {b:.2f} |")
     pk = [k for k in P if any(x in k for x in ("t0+csls", "sum0.5+csls")) and "fs_gpu" in k]

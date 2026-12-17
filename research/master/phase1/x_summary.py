@@ -96,3 +96,5 @@ if os.path.exists(notes): Lx.append("\nNotes from the X jobs: " + "; ".join(l.st
 txt = open(OUT).read() if os.path.exists(OUT) else ""
 txt = txt.split("\n# 1 B projection")[0]
 open(OUT + ".tmp", "w").write(txt.rstrip("\n") + "\n" + "\n".join(Lx) + "\n"); os.replace(OUT + ".tmp", OUT); print("appended 1 B projection to", OUT)
+import subprocess as _sp8, sys as _sy8; _sp8.run([_sy8.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "baseline_refs.py")], check=False, stdout=_sp8.DEVNULL)   # v2 / Foldseek-GPU references (owner 2026-12-17)
+import subprocess as _sp9, sys as _sy9; _sp9.run([_sy9.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "paper_table.py")], check=False, stdout=_sp9.DEVNULL)   # paper table at the top (owner 2026-12-17)

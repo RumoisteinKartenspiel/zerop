@@ -93,7 +93,7 @@ def rerank(size, threads):
 
 def scale_lists(SC, qs):
     sz = {"05A": "500000", "5M": "5000000", "75M": "all", "05B": None}[SC]
-    keep = re.compile(r"(t0\+csls|sum0\.5\+csls|sum0\.5-wccn0\.1\+csls|u20_wccn10k_(gp|km)10k).*K(10000|20000)_swn(_r3d(3000|5000))?$")
+    keep = re.compile(r"(t0\+csls|sum0\.5\+csls|sum0\.5-wccn0\.1\+csls|u20_wccn10k_(gp|km)10k).*K(3000|10000|20000)_swn(_r3d(1000|3000|5000))?$")
     mid = glob.glob(SH + "/p1hb/*_scope.r3d.tsv") if sz is None else [f for f in glob.glob(SH + f"/*/*@{sz}_K*_scope.r3d.tsv") if "dump50kB" not in f]
     lists = {}
     for f in sorted(mid):
@@ -102,9 +102,10 @@ def scale_lists(SC, qs):
     fs = {"05B": glob.glob(SH + "/p1hb/fs/*.tsv"), "05A": glob.glob(SH + "/fs_fixed/fs*_500000.tsv"),
           "5M": glob.glob(SH + "/fs_fixed/fs*_5000000.tsv") + glob.glob(W + "/scratch/fsg_5000000/fsgpu_*_5000000.tsv"),
           "75M": glob.glob(SH + "/fs_scale/fs_gpu_*_all.tsv") + glob.glob(SH + "/fs_fixed/fs_exhinf_all.tsv")}[SC]
+    fs += glob.glob(SH + "/v2/scale/v2_diag_r3d_" + {"05A": "500000", "5M": "5000000", "75M": "all"}.get(SC, "none") + ".tsv")   # zerop v2 (paper-table baseline)
     for f in sorted(fs):
         b = os.path.basename(f)[:-4]
-        if b.startswith(("fsgpu", "fs_gpu", "fs_exhinf")) or b in ("fs_exh_500000", "fs_exh_B"): lists[b] = read_list([f], True, qs)
+        if b.startswith(("fsgpu", "fs_gpu", "fs_exhinf", "v2_diag")) or b in ("fs_exh_500000", "fs_exh_B"): lists[b] = read_list([f], True, qs)
     return lists
 
 def pooled(out, threads, compute_ok):
