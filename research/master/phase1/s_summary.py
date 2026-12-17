@@ -100,3 +100,4 @@ txt = open(OUT).read() if os.path.exists(OUT) else ""
 txt = txt.split("\n# Scalability (S1-S4")[0]
 open(OUT + ".tmp", "w").write(txt.rstrip("\n") + "\n" + "\n".join(L) + "\n"); os.replace(OUT + ".tmp", OUT); print("appended scalability to", OUT)
 import subprocess as _sp, sys as _sy; _sp.run([_sy.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "v2_summary.py")], check=False)   # zerop v2 sections
+import subprocess as _sp2, sys as _sy2; _sp2.run([_sy2.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "simp_summary.py")], check=False)   # architecture simplification section
