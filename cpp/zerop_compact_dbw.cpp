@@ -22,30 +22,35 @@ bool zc_write_stock_db(const std::string& out, const std::vector<std::string>& n
     int code[256]; for (int i = 0; i < 256; i++) code[i] = 20; const char* B = "ARNDCQEGHILKMFPSTWYV"; for (int i = 0; i < 20; i++) code[(unsigned char)B[i]] = i;
     uint32_t cap = 1; while (cap < n * 2) cap <<= 1;
     std::vector<DomRec> dr(n); if (n) std::memset(dr.data(), 0, dr.size() * sizeof(DomRec)); std::vector<HashSlot> ht(cap, HashSlot{0u, 0xFFFFFFFFu}); std::string blob;
-    std::ofstream ot(out + ".tier0_fp16", std::ios::binary), of(out + ".feat_u8", std::ios::binary), orr(out + ".rscale_f32", std::ios::binary), oa(out + ".aa", std::ios::binary), oc(out + ".ca", std::ios::binary);
-    std::vector<uint16_t> th(D0); std::vector<float> row(D); std::vector<uint8_t> fu; std::vector<float> rs, cx; std::vector<uint8_t> aa;
-    uint64_t off = 0, tot = 0; uint32_t maxL = 1;
+    // pass 1 (serial, cheap): names, hash table, offsets; pass 2 (OpenMP): per-entry arithmetic into whole-file buffers
+    uint64_t off = 0, tot = 0; uint32_t maxL = 1; std::vector<uint64_t> ro(n + 1, 0);
     for (uint32_t id = 0; id < n; id++) {
         const std::string& nm = names[id]; const int L = (int)seqs[id].size(); DomRec& d = dr[id];
         d.name_off = (uint32_t)blob.size(); d.name_len = (uint16_t)nm.size(); blob.append(nm); blob.push_back('\0');
         uint32_t h = fnv(nm.data(), nm.size()), s = h & (cap - 1); while (ht[s].dom_id != 0xFFFFFFFFu) s = (s + 1) & (cap - 1); ht[s] = {h, id};
-        d.res_off = off; d.L = (uint16_t)L; d.flags = 1; off += L; tot += L; maxL = std::max<uint32_t>(maxL, L);
+        d.res_off = off; d.L = (uint16_t)L; d.flags = 1; off += L; tot += L; maxL = std::max<uint32_t>(maxL, L); ro[id + 1] = off;
+    }
+    std::vector<uint16_t> TH((size_t)n * D0); std::vector<uint8_t> FU((size_t)tot * D), AA(tot); std::vector<float> RS(tot), CX(3 * (size_t)tot);
+#pragma omp parallel for schedule(dynamic, 16)
+    for (int64_t ii = 0; ii < (int64_t)n; ii++) {
+        const uint32_t id = (uint32_t)ii; const int L = (int)seqs[id].size(); const uint64_t r0 = ro[id]; float row[55];
         const float* z = t0 + (size_t)id * D0; double zn = 0; for (int k = 0; k < D0; k++) zn += (double)z[k] * (double)z[k];
-        float zi = zn > 1e-24 ? (float)(1.0 / std::sqrt(zn)) : 0.0f; for (int k = 0; k < D0; k++) th[k] = h16(z[k] * zi);
-        ot.write((const char*)th.data(), D0 * 2);
-        fu.resize((size_t)L * D); rs.resize(L);
+        float zi = zn > 1e-24 ? (float)(1.0 / std::sqrt(zn)) : 0.0f; for (int k = 0; k < D0; k++) TH[(size_t)id * D0 + k] = h16(z[k] * zi);
+        uint8_t* fu = &FU[r0 * D]; float* rs = &RS[r0];
         for (int r = 0; r < L; r++) {
-            std::memcpy(row.data(), feat[id] + (size_t)r * D, D * 4);
+            std::memcpy(row, feat[id] + (size_t)r * D, D * 4);
             float n2 = 0.0f; for (int k = 0; k < D; k++) n2 = std::fma(row[k], row[k], n2);   // stock createdb contracts this loop to FMA
             float inv = 1.0f / std::max(std::sqrt(n2), 1e-8f), mx = 0.0f;
             for (int k = 0; k < D; k++) { row[k] *= inv; mx = std::max(mx, std::abs(row[k])); }
             float sq = mx > 1e-12f ? mx / (float)Q : 0.0f, iq = mx > 1e-12f ? (float)Q / mx : 0.0f; rs[r] = sq;
             for (int k = 0; k < D; k++) { int q = (int)std::lrintf(row[k] * iq); q = std::max(-Q, std::min(Q, q)); fu[(size_t)r * D + k] = (uint8_t)(q + Q); }
         }
-        of.write((const char*)fu.data(), fu.size()); orr.write((const char*)rs.data(), (size_t)L * 4);
-        aa.resize(L); for (int i = 0; i < L; i++) aa[i] = (uint8_t)code[(unsigned char)seqs[id][i]]; oa.write((const char*)aa.data(), L);
-        cx.resize(L); for (int a = 0; a < 3; a++) { for (int i = 0; i < L; i++) cx[i] = ca[id][3 * i + a]; oc.write((const char*)cx.data(), (size_t)L * 4); }
+        for (int i = 0; i < L; i++) AA[r0 + i] = (uint8_t)code[(unsigned char)seqs[id][i]];
+        float* cx = &CX[3 * r0]; for (int a = 0; a < 3; a++) for (int i = 0; i < L; i++) cx[(size_t)a * L + i] = ca[id][3 * i + a];
     }
+    std::ofstream ot(out + ".tier0_fp16", std::ios::binary), of(out + ".feat_u8", std::ios::binary), orr(out + ".rscale_f32", std::ios::binary), oa(out + ".aa", std::ios::binary), oc(out + ".ca", std::ios::binary);
+    ot.write((const char*)TH.data(), TH.size() * 2); of.write((const char*)FU.data(), FU.size()); orr.write((const char*)RS.data(), RS.size() * 4);
+    oa.write((const char*)AA.data(), AA.size()); oc.write((const char*)CX.data(), CX.size() * 4);
     DbHeader hd; std::memset(&hd, 0, sizeof hd); std::memcpy(hd.magic, "0PDBv4", 6); hd.n_doms = n; hd.n_alignable = n; hd.dim = D; hd.tier0_dim = D0;
     hd.total_res = tot; hd.max_L = maxL; hd.hash_cap = cap; hd.names_bytes = blob.size();
     std::ofstream om(out + ".meta", std::ios::binary); om.write((const char*)&hd, sizeof hd); om.write((const char*)dr.data(), dr.size() * sizeof(DomRec));

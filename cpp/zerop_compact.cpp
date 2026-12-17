@@ -668,6 +668,7 @@ static void featurize_all(const vector<Rec>& recs, const Proj& P, vector<vector<
             NullMoments m = null_moments((int)recs[i].seq.size()); memcpy(&nul[20 * i], m.mu, 80); memcpy(&nul[20 * i + 10], m.sd, 80);
         }
         zc_gpu_featurize_pool((int)n, off.data(), ca.data(), seg.data(), nul.data(), F.data(), V);
+#pragma omp parallel for schedule(dynamic, 64)
         for (size_t i = 0; i < n; ++i) feats[i].assign(F.begin() + off[i] * DIM, F.begin() + off[i + 1] * DIM);
         return;
     }
@@ -982,7 +983,7 @@ static int cmd_expand(const string& out, const string& proj, const string& idsf,
     }
     double t2 = omp_get_wtime(); vector<vector<float>> feats(ids.size()); vector<float> V(ids.size() * T0); size_t res = 0; for (auto& r : recs) res += r.seq.size();
     featurize_all(recs, P, feats, V.data());
-    double t3 = omp_get_wtime(); vector<vector<float>> vecs(ids.size(), vector<float>(T0)); for (size_t i = 0; i < ids.size(); ++i) memcpy(vecs[i].data(), &V[i * T0], T0 * 4);
+    double t3 = omp_get_wtime(); vector<vector<float>> vecs; if (raw_set) { vecs.assign(ids.size(), vector<float>(T0)); for (size_t i = 0; i < ids.size(); ++i) memcpy(vecs[i].data(), &V[i * T0], T0 * 4); }
     if (raw_set) write_raw_set(outp, recs, feats, vecs);
     else { vector<string> nm, sq; vector<const float*> cp, fp; for (size_t i = 0; i < ids.size(); ++i) { nm.push_back(recs[i].name); sq.push_back(clean_seq(recs[i].seq)); cp.push_back(recs[i].ca.data()); fp.push_back(feats[i].data()); }
            if (!zc_write_stock_db(outp, nm, sq, cp, fp, V.data())) die("write stock db " + outp); }
