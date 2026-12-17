@@ -53,6 +53,7 @@ row("X1: 32 B codes + exact rerank of 3k, lossless store", zc_coords + 33 / L, 3
 for d, tag in (("0.37", "x1_lossy_d0.37_b8_m2cands"), ("0.45", "x1_lossy_d0.45_b8_c512_s3000"), ("0.60", "x1_lossy_d0.6_b8_c512_s3000")):
     c, rmsd = codec[d]; cres = c - 0.0  # per-residue at L 268; per-entry share differs < 0.01 B/res at L 262
     row(f"X1+X2: 64 B codes + rerank 3k, lossy Calpha codec delta {d} A (rmsd {rmsd} A, incl. aa, names, offsets)", cres + 65 / L, 65, 0, ms_1b(s1_64, 2), acc(tag))
+row("X1+X2: 32 B codes + rerank 3k, lossy Calpha codec delta 0.45 A", codec["0.45"][0] + 33 / L, 33, 0, ms_1b(s1_64 / 2, 2), acc("x1_lossy_d0.45_b8_c256_s3000"), "32 B scan time = half of 64 B (est)")
 row("X1+X2: 64 B codes + cold PCA-256 rerank, codec delta 0.45", codec["0.45"][0] + (65 + 256) / L, 65, 256, ms_1b(s1_64, 2), "pending (SCOPe run uses exact rerank)")
 row("zerop v2 GPU diag (upstream b369db8; .meta .aa .ca_d16 + diag index)", v2_disk, v2_hot, 0, 558 * (1e9 / NE) ** 0.81,
     acc("fs:/dev/shm/zerop_master/v2/v2_scope_diag_r3d_r1.tsv:2"), "ms: whole search, 558 ms at 7.5 M, alpha 0.81 (est)")
