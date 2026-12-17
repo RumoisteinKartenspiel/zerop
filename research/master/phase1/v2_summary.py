@@ -127,3 +127,4 @@ if os.path.exists(notes): L.append("\nNotes from the v2 jobs: " + "; ".join(l.st
 txt = open(OUT).read() if os.path.exists(OUT) else ""
 txt = txt.split("\n# zerop v2 (upstream")[0]
 open(OUT + ".tmp", "w").write(txt.rstrip("\n") + "\n" + "\n".join(L) + "\n"); os.replace(OUT + ".tmp", OUT); print("appended zerop v2 to", OUT)
+import subprocess as _sp2, sys as _sy2; _sp2.run([_sy2.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "x_summary.py")], check=False)   # 1 B projection (X1-X4)
