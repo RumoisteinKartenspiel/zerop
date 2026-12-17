@@ -101,3 +101,4 @@ txt = txt.split("\n# Scalability (S1-S4")[0]
 open(OUT + ".tmp", "w").write(txt.rstrip("\n") + "\n" + "\n".join(L) + "\n"); os.replace(OUT + ".tmp", OUT); print("appended scalability to", OUT)
 import subprocess as _sp, sys as _sy; _sp.run([_sy.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "v2_summary.py")], check=False)   # zerop v2 sections
 import subprocess as _sp2, sys as _sy2; _sp2.run([_sy2.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "simp_summary.py")], check=False)   # architecture simplification section
+import subprocess as _sp3, sys as _sy3; _sp3.run([_sy3.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "h1b_summary.py")], check=False)   # 1 B hypotheses (H-tests)
