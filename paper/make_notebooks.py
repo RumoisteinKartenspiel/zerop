@@ -470,4 +470,6 @@ def build(cells, name):
 
 
 if __name__ == "__main__":
-    build(paper, "paper.ipynb"); build(supp, "supplement.ipynb"); print("notebooks written")
+    from structure import structure   # NM layout: main (6 display items) -> Extended Data (10) -> Supplementary
+    m, e, s = structure(paper, supp)
+    build(m, "paper.ipynb"); build(e, "extended_data.ipynb"); build(s, "supplement.ipynb"); print("notebooks written")
