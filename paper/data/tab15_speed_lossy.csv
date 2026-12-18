@@ -1,0 +1,28 @@
+benchmark,method,version,setting,metric,value,ci_lo,ci_hi,hardware,date,run_record
+"AFDB 7.5 M, real batch unions of 300 TEST queries",ours,zerop_compact v1,"expand K 3000, batch 1",ms_per_query,1081.5832848194987,,,"NVIDIA A40 (gpu-m1 GPU 6), host AMD EPYC 7643, GPU 7",2026-12-17,e_review/sp/sp_timing.json
+"AFDB 7.5 M, real batch unions of 300 TEST queries",ours,zerop_compact v2,"expand K 3000, batch 1",ms_per_query,916.8553268304095,,,"NVIDIA A40 (gpu-m1 GPU 6), host AMD EPYC 7643, GPU 7",2026-12-17,e_review/sp/sp_timing.json
+"AFDB 7.5 M, real batch unions of 300 TEST queries",ours,zerop_compact v1,"expand K 3000, batch 30",ms_per_query,550.6789349342903,,,"NVIDIA A40 (gpu-m1 GPU 6), host AMD EPYC 7643, GPU 7",2026-12-17,e_review/sp/sp_timing.json
+"AFDB 7.5 M, real batch unions of 300 TEST queries",ours,zerop_compact v2,"expand K 3000, batch 30",ms_per_query,357.81157889869064,,,"NVIDIA A40 (gpu-m1 GPU 6), host AMD EPYC 7643, GPU 7",2026-12-17,e_review/sp/sp_timing.json
+"AFDB 7.5 M, real batch unions of 300 TEST queries",ours,zerop_compact v1,"expand K 3000, batch 300",ms_per_query,485.53989136358723,,,"NVIDIA A40 (gpu-m1 GPU 6), host AMD EPYC 7643, GPU 7",2026-12-17,e_review/sp/sp_timing.json
+"AFDB 7.5 M, real batch unions of 300 TEST queries",ours,zerop_compact v2,"expand K 3000, batch 300",ms_per_query,331.12448205666925,,,"NVIDIA A40 (gpu-m1 GPU 6), host AMD EPYC 7643, GPU 7",2026-12-17,e_review/sp/sp_timing.json
+"AFDB 7.5 M, real batch unions of 300 TEST queries",ours,zerop_compact v1,"expand K 10000, batch 1",ms_per_query,2423.863731417805,,,"NVIDIA A40 (gpu-m1 GPU 6), host AMD EPYC 7643, GPU 7",2026-12-17,e_review/sp/sp_timing.json
+"AFDB 7.5 M, real batch unions of 300 TEST queries",ours,zerop_compact v2,"expand K 10000, batch 1",ms_per_query,1747.680010017939,,,"NVIDIA A40 (gpu-m1 GPU 6), host AMD EPYC 7643, GPU 7",2026-12-17,e_review/sp/sp_timing.json
+"AFDB 7.5 M, real batch unions of 300 TEST queries",ours,zerop_compact v1,"expand K 10000, batch 30",ms_per_query,1725.262191183477,,,"NVIDIA A40 (gpu-m1 GPU 6), host AMD EPYC 7643, GPU 7",2026-12-17,e_review/sp/sp_timing.json
+"AFDB 7.5 M, real batch unions of 300 TEST queries",ours,zerop_compact v2,"expand K 10000, batch 30",ms_per_query,1037.3816194847072,,,"NVIDIA A40 (gpu-m1 GPU 6), host AMD EPYC 7643, GPU 7",2026-12-17,e_review/sp/sp_timing.json
+"AFDB 7.5 M, real batch unions of 300 TEST queries",ours,zerop_compact v1,"expand K 10000, batch 300",ms_per_query,1495.9410295266814,,,"NVIDIA A40 (gpu-m1 GPU 6), host AMD EPYC 7643, GPU 7",2026-12-17,e_review/sp/sp_timing.json
+"AFDB 7.5 M, real batch unions of 300 TEST queries",ours,zerop_compact v2,"expand K 10000, batch 300",ms_per_query,855.5950308369938,,,"NVIDIA A40 (gpu-m1 GPU 6), host AMD EPYC 7643, GPU 7",2026-12-17,e_review/sp/sp_timing.json
+z3 vectors from 3Di,ours,CuPy vs numpy,S 3000,gpu_s,0.020506232976913452,,,"NVIDIA A40 (gpu-m1 GPU 6), host AMD EPYC 7643",2026-12-17,e_review/sp/sp_timing.json
+z3 vectors from 3Di,ours,CuPy vs numpy,S 3000,cpu_s,0.4600270220544189,,,"NVIDIA A40 (gpu-m1 GPU 6), host AMD EPYC 7643",2026-12-17,e_review/sp/sp_timing.json
+z3 vectors from 3Di,ours,CuPy vs numpy,S 3000,int8_equal_frac,0.9999921875,,,"NVIDIA A40 (gpu-m1 GPU 6), host AMD EPYC 7643",2026-12-17,e_review/sp/sp_timing.json
+z3 vectors from 3Di,ours,CuPy vs numpy,S 30000,gpu_s,0.21712500497233123,,,"NVIDIA A40 (gpu-m1 GPU 6), host AMD EPYC 7643",2026-12-17,e_review/sp/sp_timing.json
+z3 vectors from 3Di,ours,CuPy vs numpy,S 30000,cpu_s,4.491161233978346,,,"NVIDIA A40 (gpu-m1 GPU 6), host AMD EPYC 7643",2026-12-17,e_review/sp/sp_timing.json
+z3 vectors from 3Di,ours,CuPy vs numpy,S 30000,int8_equal_frac,0.9999919270833333,,,"NVIDIA A40 (gpu-m1 GPU 6), host AMD EPYC 7643",2026-12-17,e_review/sp/sp_timing.json
+warm int8 z3 rerank (host RAM),ours,,"S 3000, batch 1",ms_per_query,0.6855260580778122,,,"host CPU, 1 thread",2026-12-17,e_review/sp/sp_timing.json
+warm int8 z3 rerank (host RAM),ours,,"S 3000, batch 30",ms_per_query,0.794408330693841,,,"host CPU, 1 thread",2026-12-17,e_review/sp/sp_timing.json
+warm int8 z3 rerank (host RAM),ours,,"S 30000, batch 1",ms_per_query,8.281780988909304,,,"host CPU, 1 thread",2026-12-17,e_review/sp/sp_timing.json
+warm int8 z3 rerank (host RAM),ours,,"S 30000, batch 30",ms_per_query,8.428004768211395,,,"host CPU, 1 thread",2026-12-17,e_review/sp/sp_timing.json
+AFDB 7.5 M whole store,ours,zcodec v1,"lossy Cα, δ 0.45 Å",entries,7503768,,,,2026-12-17,e_review/lz/store_size.json
+AFDB 7.5 M whole store,ours,zcodec v1,"lossy Cα, δ 0.45 Å",residues,1965784514,,,,2026-12-17,e_review/lz/store_size.json
+AFDB 7.5 M whole store,ours,zcodec v1,"lossy Cα, δ 0.45 Å",B_per_res,1.258712148955305,,,,2026-12-17,e_review/lz/store_size.json
+AFDB 7.5 M whole store,ours,zcodec v1,"lossy Cα, δ 0.45 Å",encode_wall_s,293.44010818,,,,2026-12-17,e_review/lz/store_size.json
+AFDB 7.5 M whole store,ours,zcodec v1,"lossy Cα, δ 0.45 Å",files_on_disk_bytes,2474356850,,,,2026-12-17,e_review/lz/store_size.json

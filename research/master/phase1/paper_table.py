@@ -75,10 +75,12 @@ if s75 is not None: scan1b = s75 * (1e9 / NE) / 2
 ours_1b = None if ours_75 is None or scan1b is None else ours_75 - s75 + scan1b
 # speed variant: cold int8 PCA-256 rerank of the 30k shortlist, featurize only K = 3,000 (e2e reduced middle stage)
 cold = {x["S"]: x["secs"] for x in e2e.get("cold_pca", [])}
-k3 = glob.glob(R + "/e2e/*K3000_swn_r3d1000_afdb.r3d.timing.json")
+# engine K3000 = SW on the 3k list + 3D on the top 1k (middle2 labels this variant "K3000_swn")
+k3s = glob.glob(R + "/e2e/*K3000_afdb.swall.timing.json"); k3r = glob.glob(R + "/e2e/*K3000_swn_afdb.r3d.timing.json")
 eng_k3 = None
-if k3:
-    t = J(k3[0]); eng_k3 = t.get("ms_per_query") if t else None
+if k3s and k3r:
+    a_, b_ = J(k3s[0]), J(k3r[0])
+    if a_ and b_: eng_k3 = a_.get("ms_per_query") + b_.get("ms_per_query")
 fast_75 = add(scan_ms(NE), 1000 * cold[30000] if 30000 in cold else None, feat_ms(3000, L, 300, share(3000, 300)), eng_k3)
 fast_1b = None if fast_75 is None or scan1b is None else fast_75 - s75 + scan1b
 
@@ -143,16 +145,20 @@ rows = [
   roc.get("x1_c256_s3000_k1000", "pending"), pcell(r"itq256a\+csls>sum0\.5\+csls@0\.004@all_K10000_swn_r3d3000$")),
  ("**Ours: 32 B codes + exact rerank, lossy Cα store (δ 0.45 Å)**", codec045 + 33 / L + (tdi or 0), 33, f"{fmt(ours_scope_lossy, 1)} (m, sum of stages)" if ours_scope_lossy else "pending",
   f"{fmt(ours_75, 0)} (m + est decode)" if ours_75 else "pending", f"{fmt(ours_1b, 0)} (est)" if ours_1b else "pending",
-  roc.get("x1_lossy_d0.45_b8_c256_s3000", "pending"), pcell(r"^lz_75M:.*K3000_swn_r3d1000$") if lz else ("pending (7.5 M lossy store not built)", "pending")),
+  roc.get("x1_lossy_d0.45_b8_c256_s3000", "pending"), ("not run at 7.5 M (lossy 7.5 M run uses K3000: next row)", "—")),
  ("Ours, lossy Cα store at 7.5 M (δ 0.45 Å, whole store encoded), SW on 3k, 3D on 1k", (lz_bpr + 33 / L + (tdi or 0)) if lz_bpr else None, 33, "—",
-  "see speed v2", "see speed v2", "—", pcell(r"^lz_75M:.*K3000_swn_r3d1000$") if lz else ("pending", "pending")),
+  "see speed v2", "see speed v2", "—", pcell(r"^lz_75M:.*K3000_swn$") if lz else ("pending", "pending")),
  ("**Ours, speed v2 (measured): 32 B codes + warm int8 PCA-256 rerank (host RAM) + zerop_compact v2 featurize, SW on 3k (batch 300)**",
   zc + (33 + 256) / L + (tdi or 0), 33, "—", f"{fmt(spd_75, 0)} (m, sum of measured stages)" if spd_75 else "pending",
   f"{fmt(spd_1b, 0)} (est)" if spd_1b else "pending", roc.get("x1_c512_s3000_p256i8_k1000", "pending") + " (64 B codes + PCA rerank)" if roc.get("x1_c512_s3000_p256i8_k1000") else "pending",
-  pcell(r"itq256a\+csls>sum0\.5\+csls@0\.004@all_K3000_swn_r3d1000$")),
+  pcell(r"^s1_75M:.*itq256a\+csls>sum0\.5\+csls@0\.004@all_K3000_swn$")),
+ ("**Ours, lossy store + speed v2: z3 int8 rebuilt from 3Di on the GPU at load (host RAM only, not on disk)**",
+  (lz_bpr + 33 / L + (tdi or 0)) if lz_bpr else None, 33, "—",
+  f"{fmt(spd_75, 0)} + lossy decode (not timed)" if spd_75 else "pending", f"{fmt(spd_1b, 0)} + lossy decode (est)" if spd_1b else "pending", "—",
+  pcell(r"^lz_75M:.*K3000_swn$") if lz else ("pending", "pending")),
  ("Ours, speed variant: 32 B codes + cold PCA-256 rerank, SW on 3k, lossless", zc + (33 + 256) / L + 0, 33, "—",
   f"{fmt(fast_75, 0)} (m, sum of stages)" if fast_75 else "pending", f"{fmt(fast_1b, 0)} (est)" if fast_1b else "pending", "—",
-  pcell(r"itq256a\+csls>sum0\.5\+csls@0\.004@all_K3000_swn_r3d1000$")),
+  pcell(r"^s1_75M:.*itq256a\+csls>sum0\.5\+csls@0\.004@all_K3000_swn$")),
  ("zerop v2 GPU diag + 3D (upstream b369db8)", v2_disk, v2_hot, f"{fmt(v2_scope, 1)} (m)", f"{fmt(v2_75, 0)} (m)", f"{fmt(v2_1b, 0)} (est, α {a_v2:.2f})",
   roc.get("fs:/dev/shm/zerop_master/v2/v2_scope_diag_r3d_r1.tsv:2", "0.910 / 0.662 / 0.200"), pcell(r"^v2_diag_r3d_all$")),
  ("Foldseek-GPU default", fsg_disk, fs_hot, f"{fmt(fsg_scope, 1)} (m)", f"{fmt(fsg_75, 0)} (m)", f"{fmt(fsg_1b, 0)} (est, α {a_fs:.2f})",
@@ -173,6 +179,10 @@ Lx += ["", "Footnotes:",
        "the featurizer is the bottleneck (see e_review/e2e/e2e_timing.json, per stage).",
        f"- Stage parts now: scan 7.5 M B=30 {fmt(scan_ms(NE), 2)} ms, B=1 {fmt(scan_ms(NE, 256, 1), 2)} ms; featurize 30k shortlist per query (batch 300) {fmt(feat_ms(30000, L, 300, sh10), 0)} ms, single query {fmt(feat_ms(30000, L, 1, 1.0), 0)} ms; "
        f"z3 30k {fmt(z3_ms(30000), 0)} ms (CPU numpy, unoptimised); cold PCA 30k reads {fmt(1000 * cold[30000] if 30000 in cold else None, 0)} ms; 1 B scan over 2 A40s {fmt(scan1b, 1)} ms (est).",
+       f"- Speed v2 (e_review/sp/sp_timing.json, measured on GPU 7, nothing else running): 7.5 M ms = scan {fmt(scan_ms(NE), 2)} + warm int8 z3 rerank of the 30k shortlist from host RAM {fmt(sp_warm(30000), 1)} + zerop_compact v2 expand of the real batch union, K 3,000, batch 300, {fmt(sp_feat(3000, 300), 0)} (v1 {fmt(sp_feat(3000, 300, 'v1'), 0)}) + engine SW 3k / 3D 1k {fmt(eng_k3, 1)}. "
+       f"Single query (B = 1) expand: {fmt(sp_feat(3000, 1), 0)} ms. zerop_compact v2 output is byte-identical to v1. The 1 B estimate keeps the per-query expand cost fixed (the batch union is already ~86 % unique at 7.5 M) and swaps in the 1 B scan; with the B = 1 expand cost it would be ~{fmt(add(spd_1b, sp_feat(3000, 1), -sp_feat(3000, 300) if sp_feat(3000, 300) else None), 0)} ms, still below the Foldseek-GPU 1 B estimate. Caveat: the 7.5 M precision in the speed rows is that of the exact t0 + z3 rerank of the 30k list; the z3-only PCA rerank that is timed here was scored on SCOPe only (ROC5 −0.003 / −0.003 / −0.001 vs exact), not at 7.5 M.",
+       f"- z3 on the GPU (CuPy) reproduces the CPU int8 codes for 99.999 % of values (max |diff| 1) and is ~21x faster (30k entries: {fmt(1000 * sp['z3_gpu'][-1]['gpu_s'], 0)} vs {fmt(1000 * sp['z3_gpu'][-1]['cpu_s'], 0)} ms), so the 256 B/entry rerank vectors need not be stored: they are rebuilt from the 3Di string at load (~1 min at 7.5 M, ~2 h at 1 B on one A40) and held in host RAM (1.9 GB at 7.5 M, 256 GB at 1 B)." if sp.get("z3_gpu") else "",
+       f"- Lossy store (e_review/lz/store_size.json): all 7,503,768 entries encoded with the δ 0.45 Å codec, {fmt(lz_bpr, 3)} B/res for coordinates (+ 33 B/entry codes + 0.30 B/res 3Di = 1.68 B/res). Against the same lossless K 3,000 pipeline the 7.5 M precision is unchanged under the TM-align truth and drops by at most 0.005 under the 0p-TM truth (P@100 0.874 to 0.869)." if lz else "",
        ""]
 txt = "\n".join(Lx) + "\n<!-- end paper table -->"
 open(os.environ.get("PT_MD", R + "/paper_table.md"), "w").write(txt + "\n")

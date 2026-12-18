@@ -1,7 +1,35 @@
 # STORY: the search paper (zerop frontier engine)
 
-Status 2026-12-16 01:45 (phases 0, 2, 4, 7 gates met; phase 1 gate failed and replaced by the scale claim below; scale measured on two truths at 0.5 / 5 / 7.5 M). Companion paper: FoldFusion (multiple structural alignment), written
+Status 2026-12-18 (update section below); earlier status 2026-12-16 01:45 (phases 0, 2, 4, 7 gates met; phase 1 gate failed and replaced by the scale claim below; scale measured on two truths at 0.5 / 5 / 7.5 M). Companion paper: FoldFusion (multiple structural alignment), written
 separately; this paper stands alone and shares only benchmark definitions, terms and `style.py`.
+
+## Update 2026-12-18: zerop v2 and the 1 B-structure databank (supersedes the claim below where they differ)
+zerop v2 (Boger & Doudna, bioRxiv 2026.12.03.771265; upstream b369db8) is now the 0p baseline; v1 numbers stay as history.
+The goal is restated by the owner: a search that scales to a **1 B-structure databank**, judged first by disk B/res, then by
+ms/query, then by accuracy, always against zerop v2 and Foldseek-GPU (sub-experiment + extrapolation where a full run does not fit).
+
+1. **v2 closes most of the accuracy gap (Table 13).** SCOPe40 TEST ROC5 fam / sf / fold: v2 GPU diag + 3D 0.910 / 0.662 / 0.200,
+   v2 CPU 0.884 / 0.621 / 0.184. M1 (0p + CSLS) is now below v2 (sf −0.023 [−0.033, −0.013]); M2 (+ 3Di 3-mer) is above it at sf
+   +0.011 [+0.001, +0.020] and fold +0.016 [+0.002, +0.032]. CATH unseen sf / topology: v2 0.860 / 0.296, M2 0.865 / 0.314.
+2. **Simplest model that beats v2: A3** = union of v2's own diag shortlist with a 0p + CSLS shortlist, scored by v2.
+   +0.009 / +0.017 / +0.011 vs v2 diag + 3D, all CIs exclude 0; CATH 0.872 / 0.318. No learned part, one unfitted correction.
+   3Di-free M2 (test B) fails (sf −0.043 vs v2): the 3Di alphabet carries M2's gain. CSLS on final scores (A2) hurts.
+3. **The 1 B claim (Table 14).** Compact configuration = 32 B ITQ codes on the GPU + exact rerank + lossy Cα store (δ 0.45 Å):
+   **1.68 B/res measured on the whole 7.5 M store** (1.259 B/res coordinates + 33 B/entry codes + 0.30 B/res 3Di), 0.44 TB at
+   1 B structures, vs 17.88 B/res (4.68 TB) for v2 and 11.08 B/res (2.90 TB) for Foldseek-GPU; 33 B/entry GPU memory vs 2,762
+   and 528. Lossy coordinates leave 7.5 M precision unchanged under the TM-align truth (P@100 / P@1000 0.939 / 0.694 both).
+4. **Speed (Table 15).** zerop_compact v2 (byte-identical output) + GPU z3 (21× faster, identical codes) + warm int8 z3 rerank
+   from host RAM (8 ms per 30k shortlist; rebuilt from 3Di at load, so not on disk): 367 ms/query at 7.5 M (measured stage sum;
+   lossy decode not yet timed) vs Foldseek-GPU 94 and v2 558; at 1 B (est) 410 vs 1,195 and 27,606. Host-side candidate
+   featurisation is still the bottleneck; a fused GPU featurise + align kernel is the next step.
+5. **Accuracy cost of the fast setting.** K 3,000 at 7.5 M: P@100 / P@1000 0.874 / 0.459 (0p-TM truth) vs Foldseek-GPU 0.861 /
+   0.524 and v2 0.925 / 0.623; TM-align truth 0.939 / 0.694 vs 0.883 / 0.588 and 0.950 / 0.751. The 30k-shortlist setting
+   matches v2 under TM-align at depth 1000 (0.950 / 0.766) but takes seconds per query. Claim wording therefore: "an order of
+   magnitude smaller than v2 and Foldseek-GPU, faster than both at 1 B (est), with top-100 precision between them"; depth-1000
+   precision is a stated limit.
+6. **1 B hypotheses (research/master/HYPOTHESES_1B.md).** T1 profile feedback: no gain after alignment. T3: true homologs per query
+   grow ∝ N, so fixed-K recall is not comparable across N; we report P@K. T4: reference-based coordinate coding loses to delta
+   coding. T5: a kNN graph gives +12 % recall at budget 1,000 for 200 B/entry (not adopted: bytes). T2 band score: speed only.
 
 ## Claim (to be earned, not yet shown)
 One GPU structure-search tool that, on the same machine and on benchmarks not used for tuning, is at the same time

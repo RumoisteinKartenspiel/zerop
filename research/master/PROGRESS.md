@@ -649,3 +649,17 @@ From here on times come from `date`.
   0.680/0.111 at 141 ms. Ours beats both on SCOPe40 TEST and CATH (all paired CIs exclude 0); at 1 % FDR Foldseek-GPU slightly
   ahead on SCOPe (0.216 vs 0.206). Table 2a + Fig. 3 points + STORY/abstract (Foldseek-GPU named main competitor; GPU/CPU split
   stated). Scale curve: x_FoldseekGPU time columns.
+
+## 2026-12-18 12:30 UTC: speed v2 and the lossy 7.5 M store measured; paper updated
+- sp_10 (GPU 7, quiet): zerop_compact v2 byte-identical to v1; expand of the real batch union K 3,000 / batch 300 331 ms/query
+  (v1 486), K 10,000 / batch 300 856 (v1 1,496), single query K 3,000 917 (v1 1,082). GPU z3 30k entries 217 ms vs 4,491 CPU,
+  99.999 % int8 identical. Warm int8 z3 rerank from host RAM: 8.4 ms per 30k shortlist. Stage sum at 7.5 M: 367 ms/query;
+  1 B est 410 (Foldseek-GPU 1,195 est, v2 27,606 est).
+- lz_10 (GPU 6): whole 7.5 M store encoded at δ 0.45 Å: 1.259 B/res coordinates (2.47 GB, 293 s on 50 threads), total 1.68 B/res
+  with codes and 3Di. K 3,000 on lossy coordinates vs lossless: P@100 0.869 vs 0.874 (0p-TM), identical under TM-align
+  (0.939 / 0.694); vs Foldseek-GPU @1000 −0.065 [−0.095, −0.036] (0p-TM).
+- paper_table.py: fixed row keys (middle2 labels the 3D-on-1k variant "K3000_swn"; engine K3000 = swall + swn r3d timings),
+  added the "lossy store + speed v2" row and footnotes, incl. the caveat that 7.5 M precision of the speed rows is that of the exact
+  rerank (PCA rerank scored on SCOPe only).
+- Paper: Tables 13 (v2 head to head + simplification), 14 (1 B databank), 15 (speed + lossy store) in paper.ipynb; STORY update
+  section; html rebuilt with make_paper.sh and copied to frontier_testbed/papers/show.

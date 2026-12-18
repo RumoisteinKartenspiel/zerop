@@ -200,6 +200,97 @@ def phase_rows():
         copy_csv(p, Path(p).name)
 
 
+# ---- 2026-12-18: zerop v2 head to head, simplification tests, 1 B-databank table, speed v2, lossy 7.5 M store -------------
+ER = WORK / "e_review"
+V2_LABELS = [
+    ("v2_scope_diag_r3d_r1", "zerop v2", "GPU diag prefilter + 3D score (upstream b369db8)"),
+    ("v2_scope_cpu_r1", "zerop v2", "CPU (upstream b369db8)"),
+    ("a1_scope40_a0.5", "simplification A1", "v2 CPU + CSLS (a 0.5, k 50)"),
+    ("a2_scope40", "simplification A2", "CSLS-type correction on final scores"),
+    ("a3_scope40", "simplification A3", "union of v2 diag list and 0p+CSLS list, v2 scoring"),
+    ("fe6_all_k1000_m1_g35", "ours", "M1 = 0p + CSLS, K 1000"),
+    ("fe6_all_k1000_m2_g35", "ours", "M2 = M1 + 3Di 3-mer vector, K 1000"),
+    ("fe6_all_k1000_m2w_g35", "ours", "M2w = M2 + WCCN (label-fitted), K 1000"),
+    ("fe6_all_k2000_m2_g35", "ours", "M2, K 2000"),
+    ("sx0.5hp7nd3di", "simplification B", "3Di-free M2 (hp7 residue vector instead of 3Di)"),
+    ("sx0.5km7nd3di", "simplification B", "3Di-free M2 (km7 residue vector instead of 3Di)"),
+]
+
+
+def _ci(x):
+    v, rest = x.strip().split(" ", 1)
+    lo, hi = rest.strip("[]").split(",")
+    return float(v), float(lo), float(hi)
+
+
+def v2_head_to_head():
+    rows, seen = [], set()
+    for src in ("v2/headline_vs_v2diag.md", "simp/headline_A.md", "simp/headline_B.md"):
+        f = ER / src
+        if not f.exists():
+            print("missing", f); continue
+        lines = [l for l in open(f) if l.startswith("| ") and not l.startswith("| run")]
+        hdr = [h.strip() for h in open(f).readline().strip().strip("|").split("|")]
+        ref = next((i for i, h in enumerate(hdr) if "v2_scope_diag_r3d" in h and h.startswith("Δ")), None)
+        for l in lines:
+            c = [x.strip() for x in l.strip().strip("|").split("|")]
+            lab = next((t for t in V2_LABELS if t[0] in c[0]), None)
+            if lab is None or lab[0] in seen: continue
+            seen.add(lab[0])
+            base = dict(benchmark="SCOPe40 TEST (7,814 q)", method=lab[1], setting=lab[2], hardware=A40, date="2026-12-17",
+                        run_record=f"{src}: {c[0]}")
+            for lv, x in zip(("family", "superfamily", "fold"), c[1:4]):
+                v, lo, hi = _ci(x); rows.append(dict(base, metric=f"ROC5_excl_{lv}", value=v, ci_lo=lo, ci_hi=hi))
+            if ref is not None and ref < len(c) and c[ref] != "—":
+                for lv, x in zip(("family", "superfamily", "fold"), c[ref].split(" / ")):
+                    v, lo, hi = _ci(x); rows.append(dict(base, metric=f"diff_vs_v2diag3d_{lv}", value=v, ci_lo=lo, ci_hi=hi))
+    write("tab13_v2_head_to_head.csv", rows)
+
+
+def databank_1b():
+    f = ER / "paper_table.md"
+    if not f.exists():
+        print("missing", f); return
+    tl = [l for l in open(f) if l.startswith("|") and not l.startswith("|---")]
+    hdr = [h.strip() for h in tl[0].strip().strip("|").split("|")]
+    OUT.mkdir(parents=True, exist_ok=True)
+    with open(OUT / "tab14_1b_databank.csv", "w", newline="") as g:
+        w = csv.writer(g); w.writerow(hdr)
+        for l in tl[1:]:
+            w.writerow([x.strip().replace("**", "") for x in l.strip().strip("|").split("|")])
+    notes = [l[2:].strip() for l in open(f) if l.startswith("- ")]
+    open(OUT / "tab14_1b_databank_notes.txt", "w").write("\n".join(notes) + "\n")
+    print(f"tab14_1b_databank.csv: {len(tl) - 1} rows")
+
+
+def speed_lossy():
+    rows = []
+    sp = ER / "sp/sp_timing.json"
+    if sp.exists():
+        d = json.load(open(sp)); rr = "e_review/sp/sp_timing.json"
+        agg = {}
+        for x in d.get("expand", []):
+            if x["rc"] == 0: agg.setdefault((x["K"], x["B"], x["ver"]), []).append(x["ms_per_query"])
+        for (K, B, ver), v in sorted(agg.items()):
+            rows.append(dict(benchmark="AFDB 7.5 M, real batch unions of 300 TEST queries", method="ours",
+                             version=f"zerop_compact {ver}", setting=f"expand K {K}, batch {B}", metric="ms_per_query",
+                             value=sum(v) / len(v), hardware=A40 + ", GPU 7", date="2026-12-17", run_record=rr))
+        for x in d.get("z3_gpu", []):
+            for k in ("gpu_s", "cpu_s", "int8_equal_frac"):
+                rows.append(dict(benchmark="z3 vectors from 3Di", method="ours", version="CuPy vs numpy",
+                                 setting=f"S {x['S']}", metric=k, value=x[k], hardware=A40, date="2026-12-17", run_record=rr))
+        for x in d.get("warm_pca", []):
+            rows.append(dict(benchmark="warm int8 z3 rerank (host RAM)", method="ours", setting=f"S {x['S']}, batch {x['B']}",
+                             metric="ms_per_query", value=x["ms_per_query"], hardware="host CPU, 1 thread", date="2026-12-17", run_record=rr))
+    lz = ER / "lz/store_size.json"
+    if lz.exists():
+        d = json.load(open(lz))
+        for k in ("entries", "residues", "B_per_res", "encode_wall_s", "files_on_disk_bytes"):
+            rows.append(dict(benchmark="AFDB 7.5 M whole store", method="ours", version="zcodec v1", setting="lossy Cα, δ 0.45 Å",
+                             metric=k, value=d[k], date="2026-12-17", run_record="e_review/lz/store_size.json"))
+    write("tab15_speed_lossy.csv", rows)
+
+
 if __name__ == "__main__":
     a40_baseline()
     phase0_upstream()
@@ -211,3 +302,6 @@ if __name__ == "__main__":
     cath_ours()
     copy_csv(WORK / "h_codec/paper_rows.csv", "tab5_codec.csv")
     phase_rows()
+    v2_head_to_head()
+    databank_1b()
+    speed_lossy()

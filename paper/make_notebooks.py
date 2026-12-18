@@ -318,6 +318,79 @@ if h2 is not None:
     display(dd.round(3))
     c = h2[h2.benchmark=='CATH S40 (1,000 q)']
     if len(c): display(c[['setting','metric','value','ci_lo','ci_hi']].round(3))"""),
+    md("### Table 13. Head to head with zerop v2 (upstream b369db8), and the simplest model that beats it\n\n*Status: measured "
+       "(2026-12-17). SCOPe40 TEST folds, 7,814 queries, exclusive ROC5 with 10,000-replicate fold-cluster bootstrap CIs (seed 20261107); "
+       "differences are paired on the same draws, against zerop v2 GPU diag prefilter + 3D score, the strongest v2 setting. "
+       "Simplification tests ask which of our parts are needed to beat v2: A = add one part to v2, B = remove 3Di from M2.*"),
+    code("""t = rd('tab13_v2_head_to_head.csv'); out = []
+for st in t.setting.unique():
+    q = t[t.setting == st]; r = {'method': q.method.iloc[0], 'setting': st}
+    for l in ['family', 'superfamily', 'fold']:
+        x = q[q.metric == f'ROC5_excl_{l}']
+        r[l] = f"{x.value.iloc[0]:.3f} [{x.ci_lo.iloc[0]:.3f}, {x.ci_hi.iloc[0]:.3f}]" if len(x) else ''
+        x = q[q.metric == f'diff_vs_v2diag3d_{l}']
+        r['Δ ' + l] = f"{x.value.iloc[0]:+.3f} [{x.ci_lo.iloc[0]:+.3f}, {x.ci_hi.iloc[0]:+.3f}]" if len(x) else '—'
+    out.append(r)
+display(pd.DataFrame(out))
+def dv(sub, l):
+    x = t[t.setting.str.contains(sub, regex=False) & (t.metric == f'diff_vs_v2diag3d_{l}')]
+    return f"{x.value.iloc[0]:+.3f} [{x.ci_lo.iloc[0]:+.3f}, {x.ci_hi.iloc[0]:+.3f}]" if len(x) else 'n/a'
+if len(t):
+    show(f"zerop v2 closes most of the gap that separated our tool from 0p v1. Our two-part prefilter M1 (0p + CSLS) is now below v2 at "
+         f"family and superfamily ({dv('M1 = ', 'family')}, {dv('M1 = ', 'superfamily')}); M2, which adds the 3Di 3-mer vector, is "
+         f"above it at superfamily {dv('M2 = ', 'superfamily')} and fold {dv('M2 = ', 'fold')}. Removing 3Di from M2 (test B) loses the gain "
+         f"({dv('hp7', 'superfamily')} at superfamily vs v2), so the learned 3Di alphabet, not the extra machinery, carries it. The "
+         f"simplest change that beats v2 at every level is A3, the union of v2's own diag shortlist with a 0p + CSLS shortlist, scored "
+         f"by v2: {dv('union', 'family')} / {dv('union', 'superfamily')} / {dv('union', 'fold')} (family / superfamily / fold); it "
+         f"adds one unfitted correction (CSLS, two hyperparameters chosen on DEV) and no learned part. Applying the correction to "
+         f"final scores instead (A2) hurts ({dv('final scores', 'superfamily')} at superfamily).")"""),
+    md("### Table 14. The 1 B-structure databank: disk, GPU memory, time and accuracy\n\n*Status: measured at 7.5 M AFDB entries "
+       "(7,503,768 entries, 1.97 G residues, mean length 262), extrapolated to 1 B where marked (est). Built by "
+       "`phase1/paper_table.py` from the run records; (m) measured, (est) extrapolated. zerop v2 and Foldseek-GPU are run on the "
+       "same machine, same queries and same distractors. Disk TB at 1 B = B/res × 262 G residues.*"),
+    code("""b = pd.read_csv(D + 'tab14_1b_databank.csv') if __import__('os').path.exists(D + 'tab14_1b_databank.csv') else pd.DataFrame()
+with pd.option_context('display.max_colwidth', 80): display(b)
+try: show("\\n".join("- " + l for l in open(D + 'tab14_1b_databank_notes.txt').read().strip().split("\\n")))
+except FileNotFoundError: pass
+def row(sub):
+    r = b[b.configuration.str.contains(sub, regex=False)]
+    return r.iloc[0] if len(r) else None
+lz, v2, fs, sp = row('lossy store + speed v2'), row('zerop v2'), row('Foldseek-GPU'), row('speed v2 (measured)')
+if lz is not None and v2 is not None and fs is not None:
+    show(f"The compact configuration needs {float(lz['disk B/res']):.2f} B/res on disk ({lz['disk TB at 1 B']} TB at 1 B structures) and "
+         f"{lz['GPU memory B/entry']} B per entry on the GPU, against {float(v2['disk B/res']):.2f} B/res and {v2['GPU memory B/entry']} B for zerop v2 "
+         f"and {float(fs['disk B/res']):.2f} B/res and {fs['GPU memory B/entry']} B for Foldseek-GPU: "
+         f"{float(v2['disk B/res'])/float(lz['disk B/res']):.1f}x and {float(fs['disk B/res'])/float(lz['disk B/res']):.1f}x smaller. "
+         f"With the speed fixes (timed on the lossless store; decoding the lossy store is not yet timed) the measured time at 7.5 M is {sp['ms/query 7.5 M'].split(' ')[0]} ms/query (Foldseek-GPU {fs['ms/query 7.5 M'].split(' ')[0]}, "
+         f"zerop v2 {v2['ms/query 7.5 M'].split(' ')[0]}); extrapolated to 1 B it is {sp['ms/query 1 B'].split(' ')[0]} ms against "
+         f"{fs['ms/query 1 B'].split(' ')[0]} (Foldseek-GPU) and {v2['ms/query 1 B'].split(' ')[0]} (zerop v2). At 7.5 M our top 100 is as precise as "
+         f"Foldseek-GPU's and below zerop v2's under the 0p-TM truth, and our top 1000 is less precise than either "
+         f"({sp['7.5 M P@100 / P@1000 (0p-TM)']} vs {fs['7.5 M P@100 / P@1000 (0p-TM)']} and {v2['7.5 M P@100 / P@1000 (0p-TM)']}); under the "
+         f"independent TM-align truth it is {sp['7.5 M P@100 / P@1000 (TM-align)']} vs {fs['7.5 M P@100 / P@1000 (TM-align)']} and "
+         f"{v2['7.5 M P@100 / P@1000 (TM-align)']}. The fast configuration trades depth for time: the 30k-shortlist configuration "
+         f"(row 2) reaches v2's TM-align precision at depth 1000 but takes seconds per query.")"""),
+    md("### Table 15. Speed fixes and the lossy 7.5 M store (measured)\n\n*Status: measured 2026-12-17 on GPU 7 with nothing else "
+       "running (quiet-GPU check recorded) and GPU 6 for the store. zerop_compact v2 output is byte-identical to v1 on all six output "
+       "files; GPU z3 is compared value by value with the CPU reference.*"),
+    code("""s = rd('tab15_speed_lossy.csv')
+e = s[s.setting.str.startswith('expand', na=False)].copy()
+if len(e):
+    e['K'] = e.setting.str.extract(r'K (\\d+)').astype(int); e['B'] = e.setting.str.extract(r'batch (\\d+)').astype(int)
+    pv = e.pivot_table(index=['K', 'B'], columns='version', values='value').round(0); display(pv)
+display(s[~s.setting.str.startswith('expand', na=False)][['benchmark', 'setting', 'metric', 'value']].round(4))
+def sv(bm, st, m):
+    x = s[(s.benchmark == bm) & (s.setting == st) & (s.metric == m)]
+    return float(x.value.iloc[0]) if len(x) else float('nan')
+if len(e):
+    show(f"Expanding the real batch union of a 3,000-candidate shortlist (batch of 300 queries) costs {pv.loc[(3000, 300), 'zerop_compact v2']:.0f} ms "
+         f"per query with zerop_compact v2, down from {pv.loc[(3000, 300), 'zerop_compact v1']:.0f} ms; the GPU builds the z3 vectors of 30,000 entries "
+         f"in {1000*sv('z3 vectors from 3Di', 'S 30000', 'gpu_s'):.0f} ms instead of {1000*sv('z3 vectors from 3Di', 'S 30000', 'cpu_s'):.0f} ms "
+         f"({100*sv('z3 vectors from 3Di', 'S 30000', 'int8_equal_frac'):.3f} % of int8 values identical, the rest differ by 1), and the warm rerank of a "
+         f"30,000-entry shortlist from host RAM takes {sv('warm int8 z3 rerank (host RAM)', 'S 30000, batch 30', 'ms_per_query'):.1f} ms. "
+         f"The whole 7.5 M store encoded with the 0.45 Å codec takes {sv('AFDB 7.5 M whole store', 'lossy Cα, δ 0.45 Å', 'B_per_res'):.3f} B/res for "
+         f"coordinates ({sv('AFDB 7.5 M whole store', 'lossy Cα, δ 0.45 Å', 'files_on_disk_bytes')/1e9:.2f} GB for "
+         f"{sv('AFDB 7.5 M whole store', 'lossy Cα, δ 0.45 Å', 'entries'):,.0f} entries, encoded in {sv('AFDB 7.5 M whole store', 'lossy Cα, δ 0.45 Å', 'encode_wall_s')/60:.0f} min on 50 CPU threads, i.e. ~{sv('AFDB 7.5 M whole store', 'lossy Cα, δ 0.45 Å', 'encode_wall_s')*1e9/sv('AFDB 7.5 M whole store', 'lossy Cα, δ 0.45 Å', 'entries')/3600:.0f} h for 1 B entries). "
+         f"Candidate featurisation on the host is still the largest cost; fusing it with alignment on the GPU is the remaining step.")"""),
     md("### Fig. 4 / Table 3. Database size (preliminary)\n\n*Status: preliminary (phase 5 codec; models fitted on DEV "
        "domains and on AFDB entries disjoint from the AFDB test set).*"),
     code("""c = rd('tab5_codec.csv')

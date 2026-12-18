@@ -1,0 +1,10 @@
+configuration,disk B/res,GPU memory B/entry,disk TB at 1 B,ms/query SCOPe,ms/query 7.5 M,ms/query 1 B,SCOPe TEST ROC5,7.5 M P@100 / P@1000 (0p-TM),7.5 M P@100 / P@1000 (TM-align)
+"M2 reference (fp16 t0 + int8 z3 vectors, lossless compact store)",12.10,"1,284",3.17,"5.8 (m, engine only, expanded DB)","95 (m, middle stage only; expansion excluded)",401 (est),0.914 / 0.673 / 0.216,0.900 / 0.582,0.952 / 0.773
+"Ours: 32 B codes + exact rerank, lossless store",5.43,33,1.42,"5.1 (m, sum of stages)","5,730 (m, sum of stages)","5,773 (est)",0.914 / 0.673 / 0.216,0.894 / 0.571,0.950 / 0.766
+"Ours: 32 B codes + exact rerank, lossy Cα store (δ 0.45 Å)",1.68,33,0.44,"5.1 (m, sum of stages)","5,730 (m + est decode)","5,773 (est)",0.913 / 0.670 / 0.211,not run at 7.5 M (lossy 7.5 M run uses K3000: next row),—
+"Ours, lossy Cα store at 7.5 M (δ 0.45 Å, whole store encoded), SW on 3k, 3D on 1k",1.68,33,0.44,—,see speed v2,see speed v2,—,0.869 / 0.459,0.939 / 0.694
+"Ours, speed v2 (measured): 32 B codes + warm int8 PCA-256 rerank (host RAM) + zerop_compact v2 featurize, SW on 3k (batch 300)",6.41,33,1.68,—,"367 (m, sum of measured stages)",410 (est),0.911 / 0.670 / 0.215 (64 B codes + PCA rerank),0.874 / 0.459,0.939 / 0.694
+"Ours, lossy store + speed v2: z3 int8 rebuilt from 3Di on the GPU at load (host RAM only, not on disk)",1.68,33,0.44,—,367 + lossy decode (not timed),410 + lossy decode (est),—,0.869 / 0.459,0.939 / 0.694
+"Ours, speed variant: 32 B codes + cold PCA-256 rerank, SW on 3k, lossless",6.11,33,1.60,—,"2,861 (m, sum of stages)","2,904 (est)",—,0.874 / 0.459,0.939 / 0.694
+zerop v2 GPU diag + 3D (upstream b369db8),17.88,"2,762",4.68,6.1 (m),558 (m),"27,606 (est, α 0.80)",0.910 / 0.662 / 0.200,0.925 / 0.623,0.950 / 0.751
+Foldseek-GPU default,11.08,528,2.90,6.6 (m),94 (m),"1,195 (est, α 0.52)",0.879 / 0.573 / 0.125,0.861 / 0.524,0.883 / 0.588
