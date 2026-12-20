@@ -7510,17 +7510,17 @@ a.anchor-link {
 <!-- End of mermaid configuration --></head>
 <body class="jp-Notebook" data-jp-theme-light="true" data-jp-theme-name="JupyterLab Light">
 <main>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=4ce01cd2">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=2967b600">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h1 id="A-billion-protein-structures-on-one-GPU:-store-minimal,-recompute-on-the-GPU-(working-title)">A billion protein structures on one GPU: store minimal, recompute on the GPU (working title)<a class="anchor-link" href="#A-billion-protein-structures-on-one-GPU:-store-minimal,-recompute-on-the-GPU-(working-title)">¶</a></h1><p><em>Nature Methods layout: main text with 6 display items, Extended Data Tables 1-10 (<code>extended_data.html</code>), Supplementary Information (<code>supplement.html</code>). Every number is computed in a code cell from <code>paper/data</code>.</em></p>
+<h1 id="A-billion-protein-structures-on-one-GPU:-store-minimal,-recompute-on-the-GPU-(working-title)">A billion protein structures on one GPU: store minimal, recompute on the GPU (working title)<a class="anchor-link" href="#A-billion-protein-structures-on-one-GPU:-store-minimal,-recompute-on-the-GPU-(working-title)">¶</a></h1><p><em>Nature Methods layout: main text with 6 display items, Extended Data Tables 1-11 (<code>extended_data.html</code>), Supplementary Information (<code>supplement.html</code>). Every number is computed in a code cell from <code>paper/data</code>.</em></p>
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=969f8999">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=e1879b5f">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7546,29 +7546,31 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=3fceab29">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=f1bdd375">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="Abstract">Abstract<a class="anchor-link" href="#Abstract">¶</a></h2><p><em>Draft for Nature Methods, 2026-12-18. Numbers are those measured so far; the review experiments NM-E1 to NM-E8 (queued) can
-change them, and every number in the Results is computed in the cells below from <code>paper/data</code>.</em></p>
+<h2 id="Abstract">Abstract<a class="anchor-link" href="#Abstract">¶</a></h2><p><em>Draft for Nature Methods, 2026-12-20. Every number in the Results is computed in the cells below from <code>paper/data</code> and the
+review run records.</em></p>
 <p>Protein structure databases now hold hundreds of millions of predicted models and will soon reach a billion. Searching them
 is limited less by alignment speed than by memory: the fastest GPU tools keep 6 to 18 bytes per residue on disk and must hold
 their index in GPU memory. We show that a structure search can store almost nothing and recompute the rest on the GPU at query
 time. Each entry is kept as a 32-byte binary code for the first-stage scan, a lossy C-alpha trace (delta 0.45 Angstrom) and its
 sequence, 1.7 bytes per residue in total; the 3Di string, the alignment features and the vectors for reranking are rebuilt on
 the GPU from the trace. At 7.5 million AlphaFold entries this database is 7 to 11 times smaller than those of Foldseek-GPU and
-zerop v2 (Extended Data Table 1), a billion-entry index fits in 33 GB of GPU memory, and a query takes about 0.4 s end to end. Its precision is
-between the default and the most sensitive Foldseek-GPU setting and below zerop v2 at depth (Fig. 1, Extended Data Table 2); on SCOPe40 test
-folds and CATH S40 it is more accurate than Foldseek-GPU at similar time (Tables 3 and 4). The method has few fitted parts,
-each trained on folds disjoint from all reported queries.</p>
+zerop v2 (Extended Data Table 1). The first-stage scan of a billion entries runs resident on one 48 GB GPU in 27 ms per query, and an 8-byte
+pre-scan cuts that memory fourfold without loss of recall. With a 10,000-entry shortlist our precision at depth 1,000 lies
+between the default and the most sensitive Foldseek-GPU setting and below zerop v2 (Fig. 1, Extended Data Extended Data Table 5); on
+SCOPe40 test folds and CATH S40 it is more accurate than Foldseek-GPU at similar time (Tables 3 and 4). The loss at scale lies
+entirely in the first stage: every candidate that reaches the alignment stage is ranked correctly, but the embedding shortlist
+holds only 33-48 % of the 100 nearest TM-align neighbours (Extended Data Table 11c).</p>
 </div>
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=3fc04d62">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=97223540">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7581,27 +7583,38 @@ entries. At that size the bytes per residue decide which hardware can search the
 coordinates and an index, and the GPU-resident part grows linearly with the database.</li>
 <li>We ask whether a search can keep only a minimal code per entry and recompute everything else on the GPU, and what that costs
 in accuracy and time. We compare against both tools on their own benchmarks (Extended Data Extended Data Table 1) and on 7.5 M AFDB entries
-with truths that no method's list defines (Fig. 1, Extended Data Supplementary Table 6).</li>
+with truths that no method's list defines (Fig. 1, Extended Data Tables 9-11).</li>
 </ol>
 </div>
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=0a833804">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=773a608e">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h2 id="Results">Results<a class="anchor-link" href="#Results">¶</a></h2><p><strong>Store minimal, recompute on the GPU.</strong> Extended Data Table 1 gives disk, GPU memory, time per query and accuracy at 7.5 M entries and
-extrapolated to 1 B for our compact store, Foldseek-GPU and zerop v2. The lossy trace costs 1.26 bytes per residue and
-changes accuracy by less than the bootstrap interval (Extended Data Table 4); the first-stage scan of 32-byte codes was measured
-up to 1 B entries resident on one A40 (Extended Data Table 10c; the 64-byte variant at 55 M in Extended Data Table 5).</p>
-<p><strong>Accuracy against time at scale.</strong> Fig. 1 shows precision against time at 0.5, 5 and 7.5 M entries on two truths; Extended Data Table 2
-gives the paired comparison with zerop v2 and Extended Data Table 10b the Foldseek-GPU timing ladder. Results hold on a
-query set on which nothing was chosen (Extended Data Table 3 at 0.5 M, Extended Data Table 10a at 7.5 M), on four truth
-definitions and on neighbour recall (Extended Data Supplementary Table 6). Part of the apparent loss at scale consists of true but
-unlabelled homologs among the distractors (Extended Data Extended Data Table 7).</p>
+extrapolated to 1 B for our compact store, Foldseek-GPU and zerop v2. Foldseek's 7.5 M database takes 18.1 GB, 11.9 GB of it
+C-alpha coordinates that its search needs (results change without them; Extended Data Extended Data Table 8). Our lossy trace costs 1.26
+bytes per residue and changes accuracy by less than the bootstrap interval (Extended Data Table 4); decoding the 3,000
+candidates of a query from it takes 6-10 ms. The first-stage scan of 32-byte codes was measured resident on one A40 up to 1 B
+entries (27 ms per query) and streamed from host memory at 2 B (50-112 ms; Extended Data Table 10c). A cascade from 8-byte to
+32-byte codes keeps 1 % of the database for the second pass and gives the same recall as the full 32-byte scan at 7.5 M (0.555
+vs 0.560 superfamily recall at 10,000), which would put 4 B entries on one GPU (Supplementary Supplementary Table 7).</p>
+<p><strong>Accuracy against time at scale.</strong> Fig. 1 shows precision against time at 0.5, 5 and 7.5 M entries on two truths; Extended
+Data Table 11a scores exactly the configuration that is timed. With a 3,000-entry shortlist its precision at 1,000 is 0.59, as
+Foldseek-GPU default (0.56) and below its most sensitive setting (0.73) and zerop v2 (0.70); with 10,000 entries and 3D
+rescoring it reaches 0.68. Foldseek-GPU default takes 83 ms per query at 7.5 M and its most sensitive setting 212 ms
+(Extended Data Table 10b). The same ordering holds on a held-out query set on which nothing was chosen (Extended Data Table
+10a), on four truth definitions (Extended Data Table 9a) and on the recall of the 100 nearest TM-align neighbours (Extended
+Data Tables 9b and 11b). That recall shows where accuracy is lost: the share of those neighbours in the Stage-1 shortlist (0.33
+at 3,000 candidates, 0.39-0.48 at 10,000, 0.58 at 50,000) equals the final recall, so the alignment stage ranks what it
+receives correctly and the embedding shortlist is the bottleneck (Extended Data Table 11c). Taking the union with Foldseek-GPU's
+prefilter candidates lifts the ceiling to 0.83 and precision at 1,000 to 0.80, the highest of all methods, but it needs
+Foldseek's database. Part of the apparent loss at scale consists of true but unlabelled homologs among the distractors
+(Extended Data Extended Data Table 7).</p>
 <p><strong>Benchmarks of the competitors.</strong> On SCOPe40 test folds (Table 3) and against the official Foldseek-GPU on SCOPe40 and
 CATH S40 (Table 4; CATH in Extended Data Extended Data Table 2), the default mode is more accurate at similar time per query. Calibrated
 false-discovery rates (Extended Data Extended Data Table 6), the three modes (Extended Data Supplementary Table 7) and the database size per component
@@ -7611,7 +7624,7 @@ Supplementary Tables 1-7.</p>
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=4779c8a5">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=3cdf5258">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7621,7 +7634,7 @@ Supplementary Tables 1-7.</p>
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=cb675c47">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=6f6945e5">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8292,7 +8305,7 @@ Supplementary Tables 1-7.</p>
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=3f1da0d2">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=771f13f0">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8302,7 +8315,7 @@ Supplementary Tables 1-7.</p>
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=b5e94b9d">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=997ce15f">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8518,7 +8531,7 @@ Supplementary Tables 1-7.</p>
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=c9aa4a0e">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=01c0f691">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8528,7 +8541,7 @@ Supplementary Tables 1-7.</p>
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=bcdb1bd9">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=f6f5c71b">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8734,7 +8747,7 @@ Supplementary Tables 1-7.</p>
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=0b051091">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=7c716601">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8744,7 +8757,7 @@ Supplementary Tables 1-7.</p>
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=86e3470c">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c20ed72e">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8935,7 +8948,7 @@ Supplementary Tables 1-7.</p>
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=5cef991c">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=529aacbf">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8945,7 +8958,7 @@ Supplementary Tables 1-7.</p>
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=7ecca353">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=88462f3b">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9832,7 +9845,7 @@ Supplementary Tables 1-7.</p>
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=e5ca5062">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=70e5f286">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -9842,7 +9855,7 @@ Supplementary Tables 1-7.</p>
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=35de4c2e">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=4b55e516">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -10464,26 +10477,31 @@ Supplementary Tables 1-7.</p>
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=1b739e11">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=68d550d3">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h2 id="Discussion">Discussion<a class="anchor-link" href="#Discussion">¶</a></h2><ul>
-<li>At 7.5 M entries our list is less precise at depth 1,000 than Foldseek-GPU's most sensitive setting and zerop v2; the gap is
-set by the 3,000-entry shortlist (K = 10,000 in Extended Data Extended Data Table 8 / NM-E2). We do not claim higher accuracy at scale.</li>
-<li>Baseline database sizes are measured file sizes of the shipped formats; minimal variants (Foldseek without C-alpha,
-compressed) are in Extended Data Extended Data Table 8 / NM-E5.</li>
+<li>The minimal store makes a billion-entry search fit one GPU; it does not make it more accurate. At 7.5 M entries our lists
+are less precise at depth 1,000 than Foldseek-GPU's most sensitive setting and zerop v2, and we do not claim higher accuracy
+at scale.</li>
+<li>The gap is set by the embedding shortlist, not by the alignment (Extended Data Table 11c). A supervised linear metric (WCCN,
+fitted on development folds) raises the shortlist ceiling at the same bytes (0.39 to 0.48 at 10,000 candidates) and is
+being scored in the timed configuration (E2w); a structure-aware first stage is the main open problem.</li>
+<li>Baseline database sizes are measured file sizes of the shipped formats; Foldseek cannot drop its C-alpha file without
+changing its results (Extended Data Extended Data Table 8).</li>
 <li>1 B figures are extrapolations from 0.5-7.5 M (time) and from a synthetic scan (memory); only the first stage was run at 1 B.</li>
-<li>Accuracy depends on the truth: under a target-normalised TM-score our lists, which favour targets of query length, gain on
-both baselines (Extended Data Table 9a).</li>
+<li>Accuracy depends on the truth: the baselines rank longer targets (median target/query length about 1.9 vs 1.1 for ours), so
+under a target-normalised TM-score our lists gain on both baselines (Extended Data Table 9a).</li>
+<li>Query expansion (averaging the query with its top database codes) did not help (+0.005 recall) and is not used.</li>
 </ul>
 </div>
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=f1194af5">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=f8221d39">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
