@@ -7,4 +7,4 @@ configuration,disk B/res,GPU memory B/entry,disk TB at 1 B,ms/query SCOPe,ms/que
 "Ours, lossy store + speed v2: z3 int8 rebuilt from 3Di on the GPU at load (host RAM only, not on disk)",1.68,33,0.44,—,367 + lossy decode (not timed),410 + lossy decode (est),—,0.869 / 0.459,0.939 / 0.694
 "Ours, speed variant: 32 B codes + cold PCA-256 rerank, SW on 3k, lossless",6.11,33,1.60,—,"2,861 (m, sum of stages)","2,904 (est)",—,0.874 / 0.459,0.939 / 0.694
 zerop v2 GPU diag + 3D (upstream b369db8),17.88,"2,762",4.68,6.1 (m),558 (m),"27,606 (est, α 0.80)",0.910 / 0.662 / 0.200,0.925 / 0.623,0.950 / 0.751
-Foldseek-GPU default,11.08,528,2.90,6.6 (m),94 (m),"1,195 (est, α 0.52)",0.879 / 0.573 / 0.125,0.861 / 0.524,0.883 / 0.588
+Foldseek-GPU default,10.07,264,2.64,6.6 (m),94 (m),"1,195 (est, α 0.52)",0.879 / 0.573 / 0.125,0.861 / 0.524,0.883 / 0.588

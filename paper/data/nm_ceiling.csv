@@ -1,0 +1,52 @@
+first stage,entries kept,share of the 100 nearest neighbours
+32 B codes alone,7503,0.317
+32 B codes alone,15007,0.355
+32 B codes alone,37518,0.414
+32 B codes alone,75037,0.464
+32 B codes alone,150075,0.523
+32 B codes alone,375188,0.623
+32 B codes alone,750376,0.72
+32 B codes alone,1500753,0.83
+32 B codes alone,3751884,0.954
+"32 B codes alone, supervised metric",7503,0.395
+"32 B codes alone, supervised metric",15007,0.44
+"32 B codes alone, supervised metric",37518,0.505
+"32 B codes alone, supervised metric",75037,0.562
+"32 B codes alone, supervised metric",150075,0.625
+"32 B codes alone, supervised metric",375188,0.72
+"32 B codes alone, supervised metric",750376,0.796
+"32 B codes alone, supervised metric",1500753,0.871
+"32 B codes alone, supervised metric",3751884,0.955
+3Di scan (Foldseek-GPU prefilter),1000,0.672
+3Di scan (Foldseek-GPU prefilter),3000,0.753
+3Di scan (Foldseek-GPU prefilter),10000,0.821
+3Di scan (Foldseek-GPU prefilter),20000,0.85
+"embedding, as timed (32 B codes)",1000,0.227
+"embedding, as timed (32 B codes)",3000,0.282
+"embedding, as timed (32 B codes)",10000,0.344
+"embedding, full vectors",1000,0.274
+"embedding, full vectors",3000,0.327
+"embedding, full vectors",10000,0.387
+"embedding, full vectors",20000,0.423
+"embedding, full vectors",50000,0.476
+"embedding, full vectors",75037,0.503
+"embedding, full vectors",150075,0.556
+"embedding, full vectors",375188,0.646
+"embedding, full vectors",750376,0.737
+"embedding, full vectors",1500753,0.829
+"embedding, full vectors",3751884,0.945
+"embedding, full vectors, supervised metric",1000,0.343
+"embedding, full vectors, supervised metric",3000,0.408
+"embedding, full vectors, supervised metric",10000,0.48
+"embedding, full vectors, supervised metric",20000,0.519
+"embedding, full vectors, supervised metric",50000,0.579
+"embedding, full vectors, supervised metric",75037,0.605
+"embedding, full vectors, supervised metric",150075,0.662
+"embedding, full vectors, supervised metric",375188,0.743
+"embedding, full vectors, supervised metric",750376,0.807
+"embedding, full vectors, supervised metric",1500753,0.873
+"embedding, full vectors, supervised metric",3751884,0.952
+union of supervised embedding and 3Di scan,1000,0.667
+union of supervised embedding and 3Di scan,3000,0.758
+union of supervised embedding and 3Di scan,10000,0.828
+union of supervised embedding and 3Di scan,20000,0.86

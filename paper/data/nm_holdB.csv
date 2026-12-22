@@ -1,0 +1,6 @@
+method,P@100,P@1000,"P@100, shorter chain","P@1000, shorter chain"
+"Foldseek-GPU, --max-seqs 10000 -e inf",0.926,0.758,0.946,0.792
+"Foldseek-GPU, -e inf",0.912,0.638,0.93,0.668
+"Foldseek-GPU, default",0.893,0.593,0.91,0.619
+"this work, embedding first stage, 3,000 candidates",0.883,0.582,0.934,0.681
+"zerop v2, GPU + 3D",0.935,0.718,0.961,0.764

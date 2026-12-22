@@ -294,7 +294,7 @@ show(f"On CATH S40, which played no part in any choice, the shortlist of 1,000 i
      f"(homology {d(k2,'diff_vs_gpu_dense_r3d_aa14_Homology')}, topology {d(k2,'diff_vs_gpu_dense_r3d_aa14_Topology')}) at "
      f"{val(k2, metric='ms_per_query'):.1f} ms instead of 140 ms.")"""),
     md("### Table 2a. Head to head with the official Foldseek-GPU (main Foldseek competitor)\n\n*Status: measured on GPU 6 "
-       "(foldseek-gpu da3e122; the ungapped 3Di+AA prefilter runs on the GPU with the database GPU-resident via gpuserver, the gapped "
+       "(foldseek-gpu da3e122; the ungapped 3Di prefilter runs on the GPU with the database GPU-resident via gpuserver, the gapped "
        "alignment stage runs on 16 CPU threads; 3 timed repeats, load recorded). SCOPe40 TEST folds: ROC5 exclusive with 10,000-replicate "
        "fold-cluster bootstrap CIs and paired differences on the same draws. Exact command lines in the setting column.*"),
     code("""try:

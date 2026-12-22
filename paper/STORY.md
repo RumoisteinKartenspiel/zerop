@@ -1,5 +1,7 @@
 # STORY: the search paper (zerop frontier engine)
 
+**2026-12-22: superseded where it differs by the rewritten paper (paper.ipynb) and PLAN_2026-12-22.md, which lists the corrected claims.**
+
 Status 2026-12-18 (update section below); earlier status 2026-12-16 01:45 (phases 0, 2, 4, 7 gates met; phase 1 gate failed and replaced by the scale claim below; scale measured on two truths at 0.5 / 5 / 7.5 M). Companion paper: FoldFusion (multiple structural alignment), written
 separately; this paper stands alone and shares only benchmark definitions, terms and `style.py`.
 

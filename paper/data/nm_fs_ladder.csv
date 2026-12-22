@@ -1,0 +1,16 @@
+setting,million entries,ms/query
+default,0.5,11.4
+default,1,23.7
+default,2,33.9
+default,5,61.3
+default,7.503768,82.3
+-e inf,0.5,12.4
+-e inf,1,25.1
+-e inf,2,34.5
+-e inf,5,58.6
+-e inf,7.503768,81.9
+--max-seqs 10000 -e inf,0.5,114.9
+--max-seqs 10000 -e inf,1,135.7
+--max-seqs 10000 -e inf,2,146.9
+--max-seqs 10000 -e inf,5,182.5
+--max-seqs 10000 -e inf,7.503768,209.8
