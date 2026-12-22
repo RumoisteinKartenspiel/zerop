@@ -1,0 +1,7 @@
+method,"SCOPe superfamily members in top 1,000"
+"this work, embedding, 3,000 candidates",0.447
+"this work, embedding, 10,000 candidates",0.441
+"this work, 3Di scan, 10,000 candidates",0.212
+"Foldseek-GPU, default",0.135
+"Foldseek-GPU, --max-seqs 10000",0.183
+"Foldseek (CPU), exhaustive",0.214

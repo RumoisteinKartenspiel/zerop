@@ -5,7 +5,7 @@ R = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ref
 J = {"Nucleic Acids Research": "Nucleic Acids Res.", "Nature Biotechnology": "Nat. Biotechnol.", "Nature Methods": "Nat. Methods", "Molecular Systems Biology": "Mol. Syst. Biol.", "Journal of Molecular Biology": "J. Mol. Biol.",
      "Protein Science": "Protein Sci.", "Proteins: Structure, Function, and Bioinformatics": "Proteins", "PLoS Computational Biology": "PLoS Comput. Biol.", "Computational and Structural Biotechnology Journal": "Comput. Struct. Biotechnol. J.",
      "Scientific Reports": "Sci. Rep.", "Nature Communications": "Nat. Commun.", "Proceedings of the National Academy of Sciences": "Proc. Natl Acad. Sci. USA", "Algorithms for Molecular Biology": "Algorithms Mol. Biol.",
-     "Genome Biology": "Genome Biol.", "Molecular Biology and Evolution": "Mol. Biol. Evol."}
+     "IEEE Transactions on Pattern Analysis and Machine Intelligence": "IEEE Trans. Pattern Anal. Mach. Intell.", "Genome Biology": "Genome Biol.", "Molecular Biology and Evolution": "Mol. Biol. Evol."}
 def ini(g): return " ".join("-".join(p[0].upper() + "." for p in w.split("-") if p) for w in g.replace(".", ". ").split())
 def fmt(r):
     a = [(f"{f}, {ini(g)}" if g else f) for f, g in r["authors"]]

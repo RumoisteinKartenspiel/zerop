@@ -1,0 +1,16 @@
+AlphaFold entries added (million),vector,family,superfamily,fold
+none,zerop v1 vector,0.924,0.773,0.583
+none,+ 3Di 3-mer vector,0.96,0.854,0.698
+none,+ hub correction (this paper),0.971,0.884,0.771
+0.5,zerop v1 vector,0.781,0.487,0.238
+0.5,+ 3Di 3-mer vector,0.823,0.565,0.284
+0.5,+ hub correction (this paper),0.873,0.641,0.355
+2,zerop v1 vector,0.711,0.375,0.131
+2,+ 3Di 3-mer vector,0.753,0.434,0.152
+2,+ hub correction (this paper),0.815,0.517,0.211
+5,zerop v1 vector,0.653,0.302,0.079
+5,+ 3Di 3-mer vector,0.689,0.341,0.093
+5,+ hub correction (this paper),0.758,0.415,0.125
+7.5,zerop v1 vector,0.624,0.27,0.062
+7.5,+ 3Di 3-mer vector,0.657,0.302,0.072
+7.5,+ hub correction (this paper),0.728,0.372,0.101

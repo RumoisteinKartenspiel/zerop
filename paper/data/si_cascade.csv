@@ -1,0 +1,8 @@
+first stage,bytes scanned per entry,"family, top 1,000","family, top 10,000","superfamily, top 1,000","superfamily, top 10,000","fold, top 1,000","fold, top 10,000"
+32-byte code,32,0.641,0.819,0.302,0.56,0.083,0.305
+"32-byte code, query averaged with its 5 best hits",32,0.644,0.818,0.307,0.565,0.085,0.307
+"8-byte code keeps 1 %, then 32-byte code",12,0.639,0.809,0.302,0.555,0.084,0.307
+"8-byte code keeps 3 %, then 32-byte code",12,0.641,0.818,0.302,0.559,0.083,0.305
+"16-byte code keeps 1 %, then 32-byte code",20,0.641,0.819,0.302,0.561,0.083,0.308
+"32-byte code keeps 30,000, then 256-byte vector (used in this paper)",36,0.73,0.858,0.389,0.626,0.127,0.373
+"the same, query averaged with its 5 best hits",36,0.729,0.855,0.388,0.626,0.127,0.374

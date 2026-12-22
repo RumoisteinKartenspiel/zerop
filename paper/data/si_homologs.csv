@@ -1,0 +1,5 @@
+AlphaFold entries added (million),vector,"similar structures among the first 1,000","family, recall","family, recall without them","superfamily, recall","superfamily, recall without them","fold, recall","fold, recall without them"
+0.5,zerop v1 vector,0.093,0.74,0.744,0.492,0.498,0.194,0.202
+0.5,vector of this paper,0.125,0.856,0.867,0.648,0.665,0.314,0.328
+7.5,zerop v1 vector,0.284,0.587,0.628,0.287,0.326,0.046,0.061
+7.5,vector of this paper,0.361,0.702,0.761,0.393,0.454,0.073,0.093

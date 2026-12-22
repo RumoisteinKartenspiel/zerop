@@ -1,0 +1,7 @@
+candidates per query,queries per batch,"ms/query, first version","ms/query, version used here"
+"3,000",1,1204,942
+"3,000",30,539,356
+"3,000",300,486,331
+"10,000",1,2365,1668
+"10,000",30,1737,1025
+"10,000",300,1496,856

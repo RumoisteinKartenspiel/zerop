@@ -649,9 +649,9 @@
     "Andreas"
    ]
   ],
-  "journal": "Interspeech 2006",
+  "journal": "Proc. Interspeech",
   "volume": null,
-  "pages": "paper 1874-Wed1A1O.5-0",
+  "pages": "paper 1874",
   "year": 2006,
   "type": "proceedings-article"
  },
@@ -734,5 +734,59 @@
   "pages": "10915-10919",
   "year": 1992,
   "type": "journal-article"
+ },
+ "foldcomp": {
+  "doi": "10.1093/bioinformatics/btad153",
+  "title": "Foldcomp: a library and format for compressing and indexing large protein structure sets",
+  "authors": [
+   [
+    "Kim",
+    "Hyunbin"
+   ],
+   [
+    "Mirdita",
+    "Milot"
+   ],
+   [
+    "Steinegger",
+    "Martin"
+   ]
+  ],
+  "journal": "Bioinformatics",
+  "volume": "39",
+  "pages": "btad153",
+  "year": 2023,
+  "type": "journal-article"
+ },
+ "csls": {
+  "doi": "10.48550/arXiv.1710.04087",
+  "title": "Word translation without parallel data",
+  "authors": [
+   [
+    "Conneau",
+    "Alexis"
+   ],
+   [
+    "Lample",
+    "Guillaume"
+   ],
+   [
+    "Ranzato",
+    "Marc'Aurelio"
+   ],
+   [
+    "Denoyer",
+    "Ludovic"
+   ],
+   [
+    "Jégou",
+    "Hervé"
+   ]
+  ],
+  "journal": "",
+  "volume": null,
+  "pages": null,
+  "year": 2017,
+  "type": "posted-content"
  }
 }

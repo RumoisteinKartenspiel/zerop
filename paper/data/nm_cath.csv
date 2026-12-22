@@ -1,0 +1,7 @@
+method,homologous superfamily,topology
+"this work, exact coordinates, 1,000 candidates","0.708 [0.657, 0.774]","0.147 [0.105, 0.205]"
+"this work, exact coordinates, 2,000 candidates","0.724 [0.678, 0.785]","0.150 [0.108, 0.209]"
+"zerop v1, 1,000 candidates","0.652 [0.601, 0.718]","0.121 [0.086, 0.169]"
+"zerop v1, exhaustive","0.731 [0.684, 0.792]","0.149 [0.107, 0.207]"
+"Foldseek-GPU, default","0.627 [0.578, 0.691]","0.092 [0.064, 0.131]"
+"Foldseek-GPU, all targets, -e inf","0.680 [0.632, 0.743]","0.111 [0.077, 0.157]"

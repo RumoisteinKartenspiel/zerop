@@ -1,0 +1,9 @@
+entries,queries per batch,where,ms/query
+"250,000,000",512,GPU memory,6.8
+"250,000,000",2048,GPU memory,6.6
+"500,000,000",512,GPU memory,13.7
+"500,000,000",2048,GPU memory,13.3
+"1,000,000,000",512,GPU memory,27.5
+"1,000,000,000",2048,GPU memory,26.6
+"2,000,000,000",2048,streamed from host,111.9
+"2,000,000,000",512,streamed from host,50.0
