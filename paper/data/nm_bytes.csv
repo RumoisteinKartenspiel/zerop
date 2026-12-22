@@ -1,8 +1,9 @@
-component,this work,Foldseek-GPU,zerop v2
-C-alpha coordinates,0.73,6.13,6.05
-amino acids,0.5,1.1,1.0
-3Di string,0.3,1.1,
-"names, offsets, headers",0.03,0.74,0.29
-first-stage index,0.13,1.01,10.54
-total,1.68,10.07,17.88
-total at 1 billion entries (TB),0.44,2.64,4.68
+component,"this work, 3Di scan","this work, embedding",Foldseek-GPU,zerop v2
+C-alpha coordinates,0.73,0.73,6.13,6.05
+amino acids,0.5,0.5,1.1,1.0
+3Di string,0.3,0.3,,
+"names, offsets, headers",0.03,0.03,0.74,0.29
+first-stage index,,0.13,1.09,10.54
+rerank vectors,,0.98,,
+total,1.56,2.66,9.05,17.88
+total at 1 billion entries (TB),0.41,0.7,2.37,4.68
