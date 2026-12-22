@@ -61,7 +61,8 @@ add("this work, embedding first stage, 3,000 candidates", TOT["o"], 33, T(3000),
 add("this work, embedding first stage, 10,000 candidates", TOT["o"], 33, T(10000), f"e2_75M:dump50k.{P}_K10000_swn_r3d3000")
 add("this work, supervised embedding, 10,000 candidates", TOT["o"], 33, T(10000), f"e2w_75M:dump50k.{W}_K10000_swn_r3d3000")   # engine time of the same pipeline without the metric
 e15 = eng("e15", 10000, "gp10k")
-add("this work, 3Di scan as first stage, 10,000 candidates", TOT["o"] - code, 264, None if e15 is None else gp + dec[10000] + feat[10000] + e15, "e15_75M:dump50k.gp10k@all_K10000_swn_r3d3000")
+# E15 ran next to another GPU program (streamed, slower kernel): its time is an upper bound until a clean run exists
+add("this work, 3Di scan as first stage, 10,000 candidates (time: upper bound, GPU was shared)", TOT["o"] - code, 264, None if e15 is None else gp + dec[10000] + feat[10000] + e15, "e15_75M:dump50k.gp10k@all_K10000_swn_r3d3000")
 add("Foldseek-GPU, default", TOT["f"], 264, fsms("default"), "fs_gpu_default_all"); add("Foldseek-GPU, -e inf", TOT["f"], 264, fsms("einf"), "fs_gpu_einf_all")
 add("Foldseek-GPU, --max-seqs 10000 -e inf", TOT["f"], 264, fsms("ms10keinf"), "fs_gpu_ms10keinf_all"); add("zerop v2, GPU + 3D", TOT["v"], 2762, v2ms, "v2_diag_r3d_all")
 write("nm_main.csv", ["method", "disk B/residue", "disk TB at 1 billion", "first-stage index, B/entry", "ms/query at 7.5 M", "P@100", "P@1000", "recall of 100 nearest neighbours"], rows)

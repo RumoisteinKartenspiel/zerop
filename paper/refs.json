@@ -1,0 +1,738 @@
+{
+ "afdb": {
+  "doi": "10.1093/nar/gkad1011",
+  "title": "AlphaFold Protein Structure Database in 2024: providing structure coverage for over 214 million protein sequences",
+  "authors": [
+   [
+    "Varadi",
+    "Mihaly"
+   ],
+   [
+    "Bertoni",
+    "Damian"
+   ],
+   [
+    "Magana",
+    "Paulyna"
+   ],
+   [
+    "Paramval",
+    "Urmila"
+   ],
+   [
+    "Pidruchna",
+    "Ivanna"
+   ],
+   [
+    "Radhakrishnan",
+    "Malarvizhi"
+   ],
+   [
+    "Tsenkov",
+    "Maxim"
+   ],
+   [
+    "Nair",
+    "Sreenath"
+   ],
+   [
+    "Mirdita",
+    "Milot"
+   ],
+   [
+    "Yeo",
+    "Jingi"
+   ],
+   [
+    "Kovalevskiy",
+    "Oleg"
+   ],
+   [
+    "Tunyasuvunakool",
+    "Kathryn"
+   ],
+   [
+    "Laydon",
+    "Agata"
+   ],
+   [
+    "Žídek",
+    "Augustin"
+   ],
+   [
+    "Tomlinson",
+    "Hamish"
+   ],
+   [
+    "Hariharan",
+    "Dhavanthi"
+   ],
+   [
+    "Abrahamson",
+    "Josh"
+   ],
+   [
+    "Green",
+    "Tim"
+   ],
+   [
+    "Jumper",
+    "John"
+   ],
+   [
+    "Birney",
+    "Ewan"
+   ],
+   [
+    "Steinegger",
+    "Martin"
+   ],
+   [
+    "Hassabis",
+    "Demis"
+   ],
+   [
+    "Velankar",
+    "Sameer"
+   ]
+  ],
+  "journal": "Nucleic Acids Research",
+  "volume": "52",
+  "pages": "D368-D375",
+  "year": 2024,
+  "type": "journal-article"
+ },
+ "clusters": {
+  "doi": "10.1038/s41586-023-06510-w",
+  "title": "Clustering predicted structures at the scale of the known protein universe",
+  "authors": [
+   [
+    "Barrio-Hernandez",
+    "Inigo"
+   ],
+   [
+    "Yeo",
+    "Jingi"
+   ],
+   [
+    "Jänes",
+    "Jürgen"
+   ],
+   [
+    "Mirdita",
+    "Milot"
+   ],
+   [
+    "Gilchrist",
+    "Cameron L. M."
+   ],
+   [
+    "Wein",
+    "Tanita"
+   ],
+   [
+    "Varadi",
+    "Mihaly"
+   ],
+   [
+    "Velankar",
+    "Sameer"
+   ],
+   [
+    "Beltrao",
+    "Pedro"
+   ],
+   [
+    "Steinegger",
+    "Martin"
+   ]
+  ],
+  "journal": "Nature",
+  "volume": "622",
+  "pages": "637-645",
+  "year": 2023,
+  "type": "journal-article"
+ },
+ "foldseek": {
+  "doi": "10.1038/s41587-023-01773-0",
+  "title": "Fast and accurate protein structure search with Foldseek",
+  "authors": [
+   [
+    "van Kempen",
+    "Michel"
+   ],
+   [
+    "Kim",
+    "Stephanie S."
+   ],
+   [
+    "Tumescheit",
+    "Charlotte"
+   ],
+   [
+    "Mirdita",
+    "Milot"
+   ],
+   [
+    "Lee",
+    "Jeongjae"
+   ],
+   [
+    "Gilchrist",
+    "Cameron L. M."
+   ],
+   [
+    "Söding",
+    "Johannes"
+   ],
+   [
+    "Steinegger",
+    "Martin"
+   ]
+  ],
+  "journal": "Nature Biotechnology",
+  "volume": "42",
+  "pages": "243-246",
+  "year": 2024,
+  "type": "journal-article"
+ },
+ "mmgpu": {
+  "doi": "10.1038/s41592-025-02819-8",
+  "title": "GPU-accelerated homology search with MMseqs2",
+  "authors": [
+   [
+    "Kallenborn",
+    "Felix"
+   ],
+   [
+    "Chacon",
+    "Alejandro"
+   ],
+   [
+    "Hundt",
+    "Christian"
+   ],
+   [
+    "Sirelkhatim",
+    "Hassan"
+   ],
+   [
+    "Didi",
+    "Kieran"
+   ],
+   [
+    "Cha",
+    "Sooyoung"
+   ],
+   [
+    "Dallago",
+    "Christian"
+   ],
+   [
+    "Mirdita",
+    "Milot"
+   ],
+   [
+    "Schmidt",
+    "Bertil"
+   ],
+   [
+    "Steinegger",
+    "Martin"
+   ]
+  ],
+  "journal": "Nature Methods",
+  "volume": "22",
+  "pages": "2024-2027",
+  "year": 2025,
+  "type": "journal-article"
+ },
+ "esmatlas": {
+  "doi": "10.1126/science.ade2574",
+  "title": "Evolutionary-scale prediction of atomic-level protein structure with a language model",
+  "authors": [
+   [
+    "Lin",
+    "Zeming"
+   ],
+   [
+    "Akin",
+    "Halil"
+   ],
+   [
+    "Rao",
+    "Roshan"
+   ],
+   [
+    "Hie",
+    "Brian"
+   ],
+   [
+    "Zhu",
+    "Zhongkai"
+   ],
+   [
+    "Lu",
+    "Wenting"
+   ],
+   [
+    "Smetanin",
+    "Nikita"
+   ],
+   [
+    "Verkuil",
+    "Robert"
+   ],
+   [
+    "Kabeli",
+    "Ori"
+   ],
+   [
+    "Shmueli",
+    "Yaniv"
+   ],
+   [
+    "dos Santos Costa",
+    "Allan"
+   ],
+   [
+    "Fazel-Zarandi",
+    "Maryam"
+   ],
+   [
+    "Sercu",
+    "Tom"
+   ],
+   [
+    "Candido",
+    "Salvatore"
+   ],
+   [
+    "Rives",
+    "Alexander"
+   ]
+  ],
+  "journal": "Science",
+  "volume": "379",
+  "pages": "1123-1130",
+  "year": 2023,
+  "type": "journal-article"
+ },
+ "zerop2": {
+  "doi": "10.64898/2026.12.03.771265",
+  "title": "A zero-parameter biophysical model outperforms learned protein structural alignments",
+  "authors": [
+   [
+    "Boger",
+    "Ron S."
+   ],
+   [
+    "Doudna",
+    "Jennifer A."
+   ]
+  ],
+  "journal": "",
+  "volume": null,
+  "pages": null,
+  "year": 2026,
+  "type": "posted-content"
+ },
+ "tmvec": {
+  "doi": "10.1038/s41587-023-01917-2",
+  "title": "Protein remote homology detection and structural alignment using deep learning",
+  "authors": [
+   [
+    "Hamamsy",
+    "Tymor"
+   ],
+   [
+    "Morton",
+    "James T."
+   ],
+   [
+    "Blackwell",
+    "Robert"
+   ],
+   [
+    "Berenberg",
+    "Daniel"
+   ],
+   [
+    "Carriero",
+    "Nicholas"
+   ],
+   [
+    "Gligorijevic",
+    "Vladimir"
+   ],
+   [
+    "Strauss",
+    "Charlie E. M."
+   ],
+   [
+    "Leman",
+    "Julia Koehler"
+   ],
+   [
+    "Cho",
+    "Kyunghyun"
+   ],
+   [
+    "Bonneau",
+    "Richard"
+   ]
+  ],
+  "journal": "Nature Biotechnology",
+  "volume": "42",
+  "pages": "975-985",
+  "year": 2024,
+  "type": "journal-article"
+ },
+ "tmalign": {
+  "doi": "10.1093/nar/gki524",
+  "title": "TM-align: a protein structure alignment algorithm based on the TM-score",
+  "authors": [
+   [
+    "Zhang",
+    "Y."
+   ],
+   [
+    "Skolnick",
+    "J."
+   ]
+  ],
+  "journal": "Nucleic Acids Research",
+  "volume": "33",
+  "pages": "2302-2309",
+  "year": 2005,
+  "type": "journal-article"
+ },
+ "tmscore": {
+  "doi": "10.1002/prot.20264",
+  "title": "Scoring function for automated assessment of protein structure template quality",
+  "authors": [
+   [
+    "Zhang",
+    "Yang"
+   ],
+   [
+    "Skolnick",
+    "Jeffrey"
+   ]
+  ],
+  "journal": "Proteins: Structure, Function, and Bioinformatics",
+  "volume": "57",
+  "pages": "702-710",
+  "year": 2004,
+  "type": "journal-article"
+ },
+ "scope": {
+  "doi": "10.1093/nar/gkt1240",
+  "title": "SCOPe: Structural Classification of Proteins—extended, integrating SCOP and ASTRAL data and classification of new structures",
+  "authors": [
+   [
+    "Fox",
+    "Naomi K."
+   ],
+   [
+    "Brenner",
+    "Steven E."
+   ],
+   [
+    "Chandonia",
+    "John-Marc"
+   ]
+  ],
+  "journal": "Nucleic Acids Research",
+  "volume": "42",
+  "pages": "D304-D309",
+  "year": 2014,
+  "type": "journal-article"
+ },
+ "cath": {
+  "doi": "10.1093/nar/gkaa1079",
+  "title": "CATH: increased structural coverage of functional space",
+  "authors": [
+   [
+    "Sillitoe",
+    "Ian"
+   ],
+   [
+    "Bordin",
+    "Nicola"
+   ],
+   [
+    "Dawson",
+    "Natalie"
+   ],
+   [
+    "Waman",
+    "Vaishali P"
+   ],
+   [
+    "Ashford",
+    "Paul"
+   ],
+   [
+    "Scholes",
+    "Harry M"
+   ],
+   [
+    "Pang",
+    "Camilla S M"
+   ],
+   [
+    "Woodridge",
+    "Laurel"
+   ],
+   [
+    "Rauer",
+    "Clemens"
+   ],
+   [
+    "Sen",
+    "Neeladri"
+   ],
+   [
+    "Abbasian",
+    "Mahnaz"
+   ],
+   [
+    "Le Cornu",
+    "Sean"
+   ],
+   [
+    "Lam",
+    "Su Datt"
+   ],
+   [
+    "Berka",
+    "Karel"
+   ],
+   [
+    "Varekova",
+    "Ivana Hutařová"
+   ],
+   [
+    "Svobodova",
+    "Radka"
+   ],
+   [
+    "Lees",
+    "Jon"
+   ],
+   [
+    "Orengo",
+    "Christine A"
+   ]
+  ],
+  "journal": "Nucleic Acids Research",
+  "volume": "49",
+  "pages": "D266-D273",
+  "year": 2021,
+  "type": "journal-article"
+ },
+ "homstrad": {
+  "doi": "10.1002/pro.5560071126",
+  "title": "HOMSTRAD: A database of protein structure alignments for homologous families",
+  "authors": [
+   [
+    "Mizuguchi",
+    "Kenji"
+   ],
+   [
+    "Deane",
+    "Charlotte M."
+   ],
+   [
+    "Blundell",
+    "Tom L."
+   ],
+   [
+    "Overington",
+    "John P."
+   ]
+  ],
+  "journal": "Protein Science",
+  "volume": "7",
+  "pages": "2469-2471",
+  "year": 1998,
+  "type": "journal-article"
+ },
+ "malidup": {
+  "doi": "10.1002/prot.21783",
+  "title": "MALIDUP: A database of manually constructed structure alignments for duplicated domain pairs",
+  "authors": [
+   [
+    "Cheng",
+    "Hua"
+   ],
+   [
+    "Kim",
+    "Bong‐Hyun"
+   ],
+   [
+    "Grishin",
+    "Nick V."
+   ]
+  ],
+  "journal": "Proteins: Structure, Function, and Bioinformatics",
+  "volume": "70",
+  "pages": "1162-1166",
+  "year": 2008,
+  "type": "journal-article"
+ },
+ "malisam": {
+  "doi": "10.1093/nar/gkm698",
+  "title": "MALISAM: a database of structurally analogous motifs in proteins",
+  "authors": [
+   [
+    "Cheng",
+    "H."
+   ],
+   [
+    "Kim",
+    "B.-H."
+   ],
+   [
+    "Grishin",
+    "N. V."
+   ]
+  ],
+  "journal": "Nucleic Acids Research",
+  "volume": "36",
+  "pages": "D211-D217",
+  "year": 2007,
+  "type": "journal-article"
+ },
+ "itq": {
+  "doi": "10.1109/tpami.2012.193",
+  "title": "Iterative Quantization: A Procrustean Approach to Learning Binary Codes for Large-Scale Image Retrieval",
+  "authors": [
+   [
+    "Gong",
+    "Yunchao"
+   ],
+   [
+    "Lazebnik",
+    "Svetlana"
+   ],
+   [
+    "Gordo",
+    "Albert"
+   ],
+   [
+    "Perronnin",
+    "Florent"
+   ]
+  ],
+  "journal": "IEEE Transactions on Pattern Analysis and Machine Intelligence",
+  "volume": "35",
+  "pages": "2916-2929",
+  "year": 2013,
+  "type": "journal-article"
+ },
+ "wccn": {
+  "doi": "10.21437/interspeech.2006-183",
+  "title": "Within-class covariance normalization for SVM-based speaker recognition",
+  "authors": [
+   [
+    "Hatch",
+    "Andrew O."
+   ],
+   [
+    "Kajarekar",
+    "Sachin"
+   ],
+   [
+    "Stolcke",
+    "Andreas"
+   ]
+  ],
+  "journal": "Interspeech 2006",
+  "volume": null,
+  "pages": "paper 1874-Wed1A1O.5-0",
+  "year": 2006,
+  "type": "proceedings-article"
+ },
+ "sw": {
+  "doi": "10.1016/0022-2836(81)90087-5",
+  "title": "Identification of common molecular subsequences",
+  "authors": [
+   [
+    "Smith",
+    "T.F."
+   ],
+   [
+    "Waterman",
+    "M.S."
+   ]
+  ],
+  "journal": "Journal of Molecular Biology",
+  "volume": "147",
+  "pages": "195-197",
+  "year": 1981,
+  "type": "journal-article"
+ },
+ "gotoh": {
+  "doi": "10.1016/0022-2836(82)90398-9",
+  "title": "An improved algorithm for matching biological sequences",
+  "authors": [
+   [
+    "Gotoh",
+    "Osamu"
+   ]
+  ],
+  "journal": "Journal of Molecular Biology",
+  "volume": "162",
+  "pages": "705-708",
+  "year": 1982,
+  "type": "journal-article"
+ },
+ "lddt": {
+  "doi": "10.1093/bioinformatics/btt473",
+  "title": "lDDT: a local superposition-free score for comparing protein structures and models using distance difference tests",
+  "authors": [
+   [
+    "Mariani",
+    "Valerio"
+   ],
+   [
+    "Biasini",
+    "Marco"
+   ],
+   [
+    "Barbato",
+    "Alessandro"
+   ],
+   [
+    "Schwede",
+    "Torsten"
+   ]
+  ],
+  "journal": "Bioinformatics",
+  "volume": "29",
+  "pages": "2722-2728",
+  "year": 2013,
+  "type": "journal-article"
+ },
+ "blosum": {
+  "doi": "10.1073/pnas.89.22.10915",
+  "title": "Amino acid substitution matrices from protein blocks.",
+  "authors": [
+   [
+    "Henikoff",
+    "S"
+   ],
+   [
+    "Henikoff",
+    "J G"
+   ]
+  ],
+  "journal": "Proceedings of the National Academy of Sciences",
+  "volume": "89",
+  "pages": "10915-10919",
+  "year": 1992,
+  "type": "journal-article"
+ }
+}
