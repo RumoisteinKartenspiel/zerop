@@ -18,7 +18,7 @@ def write(name, cols, rows):
 # ---- bytes per residue by component
 AF = "/home/noahh/frontier_testbed/data/afdb50_sample/fsdb/afdb50"; g = lambda *s: sum(os.path.getsize(AF + x) for x in s) / NR
 lz = J(R + "/lz/store_size.json"); enc = J(R + "/lz/enc0.json") or {}; v2 = J(R + "/v2/scale/build_all.json")
-aa = enc["ideal_bpr_aa"] / 8; code = 33 / L; tdi = J(R + "/e2e/e2e_timing.json")["tdi_bytes"]["B_per_res"]
+aa = enc["ideal_bpr_aa"] / 8; code = 33 / L; zl = J(R + "/nm/e24/loader.json"); tdi = zl["z3d_bytes_afdb"] / zl["residues_afdb"]
 ours = {"C-alpha coordinates": lz["zcd"] / NR - aa, "amino acids": aa, "3Di string": tdi, "names, offsets, headers": (lz["zci"] + lz["znm"]) / NR, "first-stage index": code}
 fs = {"C-alpha coordinates": g("_ca", "_ca.index"), "amino acids": g("", ".index"), "3Di string": None, "names, offsets, headers": g("_h", "_h.index", ".lookup"), "first-stage index": (1979002964 + 162961182) / NR}
 vf = v2["files"]; v2b = {"C-alpha coordinates": vf["afdb_all.ca_d16"] / NR, "amino acids": vf["afdb_all.aa"] / NR, "3Di string": None, "names, offsets, headers": vf["afdb_all.meta"] / NR, "first-stage index": vf["afdb_all.diag_d256_b1.diagidx"] / NR}

@@ -100,7 +100,7 @@ there, for our search as for Foldseek-GPU. The 0.1 s for ranking would then be a
 DISCUSSION = md("""## Discussion
 
 What must a database of a billion structures store? To find and align candidates, the sequence and the 3Di string are sufficient. Foldseek-GPU gives almost the same list without the coordinates that fill two thirds of its disk space. To rank the candidates by structural similarity, coordinates are needed, but a trace of 0.73 bytes per residue serves as well as one of 6 bytes.
-Together this puts a billion structures on 0.41 TB, less than the coordinate-free form of Foldseek-GPU needs, and the search on it is more precise than that of Foldseek-GPU with full coordinates, at a similar time.
+Together this puts a billion structures on 0.41 TB of disk, less than the coordinate-free form of Foldseek-GPU needs, and the search on it is more precise than that of Foldseek-GPU with full coordinates, at a similar time.
 
 The result is simple. Every part exists: the scan and the string alignment are those of Foldseek, the superposition and the dynamic programming follow TM-align, and the ranking has no fitted parameter. New are the coarse codec and the observation that the coordinates can be this coarse, and can be used this late, without loss.
 
@@ -110,7 +110,7 @@ reason is that a vector describes a whole chain, while many neighbours share onl
 
 Limits:
 
-- *The search still reads Foldseek's uncompressed string files.* The size of 1.56 bytes per residue is measured on the compressed parts, but the step that unpacks the strings into memory when the search starts is not written. As run, the search opens 2.9 bytes per residue of Foldseek files and 1.3 bytes of ours. In memory, the strings need one byte per residue each in any case.
+- *Memory is not reduced.* The strings are unpacked into memory when a search session starts, one byte per residue each for 3Di (on the GPU) and amino acids (in host memory). At a billion entries this is 264 GB of each. Unpacking took 27 s with 16 threads for 7.5 million entries, which extrapolates to one hour for a billion.
 - *Time is a sum of two measured parts.* One of them was measured while other programs used the CPUs.
 - *Score and reference are both TM-scores.* The gain is in finding similar shapes. Members of the same SCOPe superfamily are not found more often.
 - *No search at a billion entries was run.* Sizes are measured at 7.5 million entries and scale linearly. Times at a billion are extrapolated, except for the scan
@@ -125,8 +125,10 @@ Limits:
 
 METHODS = md("""## Methods
 
-**Database.** 7,503,768 entries (1.97 billion residues) sampled from the AFDB50 clusters[@clusters] of the AlphaFold database. The SCOPe40 domains are added to it as known relatives. Sizes are file sizes of all files a search opens, with two exceptions for this work: the compressed size of the 3Di strings was measured on 198 million residues, and codes and vectors are counted by their length. For Foldseek-GPU we count the padded 3Di copy that its server loads into GPU memory, and not the original 3Di string, which the GPU search does not open. Foldseek-GPU without C-alpha is the same database without its coordinate files. Its size after compression is an estimate: 0.52 bytes per residue for amino acids (4.17 bits, their entropy without context), and our values for 3Di strings, names and offsets. The index of zerop v2 is
+**Database.** 7,503,768 entries (1.97 billion residues) sampled from the AFDB50 clusters[@clusters] of the AlphaFold database. The SCOPe40 domains are added to it as known relatives. Sizes are file sizes of all files a search opens, except that the codes and vectors of the embedding are counted by their length. For Foldseek-GPU we count the padded 3Di copy that its server loads into GPU memory, and not the original 3Di string, which the GPU search does not open. Foldseek-GPU without C-alpha is the same database without its coordinate files. Its size after compression is an estimate: 0.52 bytes per residue for amino acids (4.17 bits, their entropy without context), and our values for 3Di strings, names and offsets. The index of zerop v2 is
 streamed to the GPU and need not be resident. Terabytes at a billion entries are bytes per residue times 262 billion residues.
+
+**Compressed strings and start of a search.** The 3Di strings are compressed with zstd in blocks of 16.8 million residues; amino acids are part of the coordinate code. At the start of a session a loader unpacks both into memory in the form that Foldseek's GPU search opens. It orders the entries by length, as Foldseek does, so no further index is stored. Its output was compared with Foldseek's own database entry by entry: all 3Di strings are identical, and 8,161 of 1.97 billion amino acid letters differ (unknown or masked residues). With the loaded database and the candidates of the scan, alignment and ranking gave the same result as with Foldseek's files in 299,990 of 300,000 lines; the others differ in the third decimal of the score or by one hit.
 
 **Coordinate codec.** Each C-alpha atom is predicted in the local frame of the three previously decoded atoms. Its direction is rounded to a cell of a near-equal-area grid on a sphere of radius 3.8 Å, and its
 distance to a separate step; both have a step size of 0.45 Å. Because prediction uses decoded atoms, errors do not accumulate. The encoder keeps eight partial solutions and minimises squared error plus bit cost.
