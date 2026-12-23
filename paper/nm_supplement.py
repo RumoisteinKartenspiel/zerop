@@ -10,7 +10,7 @@ def supplement(md, code, SETUP, LOAD, tab):
 All runs used one server with NVIDIA A40 GPUs (48 GB) and an AMD EPYC 7643 host that is shared with other users. A GPU timing was started only when no other program was on the GPU, except where a table says otherwise. Versions are in Supplementary Table 1."""),
     code(r'''show("### Supplementary Table 1. Programs\n\nCommits of the public repositories.")
 display(pd.DataFrame([["zerop v1", "71130bf", "Extended Data Tables 1 and 3, Supplementary Tables 2 and 8; exhaustive search for the reference pool"], ["zerop v2", "b369db8", "GPU diagonal prefilter and 3D rescoring; all other comparisons"], ["Foldseek (CPU)", "d609cff", "exhaustive searches and domain benchmarks"],
- ["Foldseek-GPU", "da3e122", "--gpu 1 --gpu-server 1 --threads 16 -a; default, -e inf, and --max-seqs 10000 -e inf"], ["TM-align", "as built into Foldseek (tmalign)", "TM-scores of all references at 7.5 million entries"]], columns=["program", "version", "use"]))'''),
+ ["Foldseek-GPU", "da3e122", "--gpu 1 --gpu-server 1 --threads 16 -a; default, -e inf, and --max-seqs 10000 -e inf; with and without the C-alpha files"], ["TM-align", "as built into Foldseek (tmalign)", "TM-scores of all references at 7.5 million entries"]], columns=["program", "version", "use"]))'''),
     md("""## Supplementary Note 2. What is fitted, and on which data
 
 - *Projection of the 3Di 3-mer vector, rotation of the binary codes, supervised metric:* 3,388 domains of the SCOPe development folds. No query of any table with test folds, and none of the 600 queries at 7.5 million entries, comes from these folds.

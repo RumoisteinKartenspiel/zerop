@@ -21,15 +21,12 @@ def tab(f, title, pending=""): return code(f"nm({f!r}, {title!r}, {pending!r})")
 
 ABSTRACT = md("""## Abstract
 
-*Draft, 2026-12-22. All numbers are computed from the run records.*
+*Draft, 2026-12-23. All numbers are computed from the run records.*
 
-Protein structure databases are growing towards a billion entries. The tools that search them store 9 to 18 bytes per residue, so a billion structures would need 2.4 to 4.7 terabytes. We show that most of this can be recomputed at query time. A database of lossy C-alpha traces, amino acids and 3Di
-strings takes 1.56 bytes per residue, or 0.41 terabytes for a billion structures: 5.8 times less than Foldseek-GPU and 11.5 times less than zerop v2.
-Lossy traces do not change the search results measurably. The size of the first stage of the search, which scans every entry, matters much more.
-With one vector per structure, compressed to 32 bytes for the scan, the search at 7.5 million structures finds only a third of the 100 nearest neighbours
-of a query by TM-score. If an ungapped scan of the 3Di strings, which the small database already holds, is used instead, it finds 79 %, against 67 to 81 % for Foldseek-GPU and
-70 % for zerop v2, and precision among the first 1,000 hits is equal or higher (Table 1). The price is time: features are recomputed for each candidate, and a query takes about
-2.4 s (estimated from measured stages) instead of 0.1 to 0.6 s.""")
+Protein structure databases are growing towards a billion entries, and the tools that search them store 9 to 18 bytes per residue, or 2.4 to 4.7 terabytes for a billion structures. We measured which of these bytes a search needs, on 7.5 million AlphaFold models with TM-align as reference.
+Coordinates contribute little: without them, Foldseek-GPU shrinks from 9.05 to 2.93 bytes per residue and loses 0.008 in precision among the first 1,000 hits when it aligns 10,000 candidates. The string of 3Di letters that is scanned first matters most. When it is replaced by one vector per structure,
+the search finds a third of the 100 nearest neighbours of a query instead of 79 %. We then built a database that keeps sequence, 3Di string and a coarse C-alpha trace in 1.56 bytes per residue, 0.41 terabytes for a billion structures. It is about half the size of Foldseek-GPU without coordinates although it still contains the structures. With the same 3Di scan
+and the same number of candidates its precision is 0.019 higher, and it finds a similar share of neighbours. It is also much slower at this database size, at an estimated 2.4 s per query against 0.12 s, because alignment features are recomputed for every candidate.""")
 
 INTRO = md("""## Introduction
 
@@ -37,78 +34,87 @@ The AlphaFold database holds 214 million models[@afdb], the ESM atlas over 600 m
 size of a database decides who can search it. Foldseek[@foldseek] and zerop v2[@zerop2] store coordinates, sequences, structural strings or vectors, and a search index for
 each entry. For a billion structures of average length 262 this amounts to 2.4 TB for the GPU version of Foldseek[@mmgpu] and 4.7 TB for zerop v2.
 
-Much of this content is redundant. Structural strings and alignment features are functions of the coordinates, and coordinates of predicted models
-carry more digits than the search uses. Foldcomp[@foldcomp] showed that whole structures can be compressed well for storage. We ask how small a database can be
-that is still searched directly.
+It is not obvious that a search needs all of this. Structural strings and alignment features are functions of the coordinates, so they could be recomputed. Coordinates of predicted models carry more digits than a search uses, and
+Foldcomp[@foldcomp] showed that whole structures can be compressed well for storage. In the other direction, a tool that aligns structural strings may not need the coordinates at all.
 
-A search has two parts with different needs. The first stage scans every entry and must be small and fast. The second stage aligns a few thousand
-candidates and needs coordinates, but only for those. We treat the two separately. We first measure how small the stored data can be before the second
-stage loses accuracy. We then measure how much of the true neighbourhood of a query survives first stages of different size, from one vector per
-structure, an embedding[@tmvec], to one letter per residue. We compare with zerop v2 and Foldseek-GPU at several settings on 7.5 million AlphaFold entries. The reference is computed with
-TM-align[@tmalign].""")
+We therefore ask what each stored byte contributes to the result. A search has two parts with different needs. The first stage scans every entry and passes on a few thousand candidates. The second stage aligns only those. We remove or compress one kind of data at a time and
+measure precision, the share of the true neighbours that is found, and time. For the first stage we compare one letter per residue with one vector per structure, an embedding[@tmvec]. For the second we compare full, coarse and no coordinates. The reference is computed with TM-align[@tmalign] on 7.5 million AlphaFold entries.
+
+The closest competitor of a small database is Foldseek-GPU without its coordinates, a form that the program accepts but that, to our knowledge, has not been evaluated at this scale. We use it as the main comparison, next to Foldseek-GPU as distributed and zerop v2.""")
 
 RESULTS = md("""## Results
 
-**A database at 1.56 bytes per residue.** We store C-alpha coordinates with a predictive codec that has a step size of 0.45 Å (0.23 Å root-mean-square
-error, 0.94 Å at most in the 7.5 million entries; Supplementary Table 4), at 0.73 bytes per residue. Amino acids are coded with the geometry as context (0.50), 3Di strings are compressed
-(0.30), and names and offsets add 0.03 (Table 2). A search that starts from one vector per structure needs 1.1 bytes more, for a 32-byte code and a 256-byte vector per entry. Foldseek-GPU needs 9.1 bytes per residue, 6.1 of them for coordinates.
-zerop v2 needs 17.9, of which 10.5 are its index.
+**Coordinates are two thirds of Foldseek-GPU and change its results little.** Foldseek-GPU stores 9.05 bytes per residue, 6.13 of them for C-alpha coordinates (Table 2). It uses these to rescore its alignments. We removed them and repeated the search. With default settings, precision does not change (0.868 at depth 100 and 0.561 at depth 1,000 in both cases).
+With 10,000 candidates, precision at depth 1,000 falls by 0.008 [0.005, 0.013], from 0.734 to 0.725, and the share of the 100 nearest neighbours that is found from 0.805 to 0.795 (Table 1). The database is then 2.93 bytes per residue, and a query takes 0.12 s instead of 0.21 s.
+For a list of hits, coordinates are thus the most expensive and least useful part of the database. Without them, however, a hit cannot be superposed, and its TM-score cannot be computed.
 
-The alignment stage does not notice the difference. With the same candidates at 7.5 million entries, precision and the share of neighbours found agree to within
-0.001 whether it reads the lossy or the exact coordinates (Extended Data Table 4). On SCOPe40 test folds the compact database reaches ROC5 values of 0.913, 0.670 and 0.211 for family, superfamily
-and fold. These values use one vector per structure as first stage. They are close to zerop v2 (0.910, 0.662, 0.200) and higher than Foldseek-GPU (0.879, 0.573, 0.125; Extended Data Table 2). Our reruns of zerop and
-Foldseek are compared with published values in Extended Data Table 1. On CATH, used for no choice, the search is level with zerop v2 and better than Foldseek-GPU (Extended Data Table 3).
+**A coarse trace costs 0.73 bytes per residue.** We store C-alpha coordinates with a predictive codec that has a step size of 0.45 Å (0.23 Å root-mean-square
+error, 0.94 Å at most in the 7.5 million entries; Supplementary Table 4). Amino acids are coded with the geometry as context (0.50 bytes), 3Di strings are compressed
+(0.30), and names and offsets add 0.03 (Table 2). The total of 1.56 bytes per residue is 1.9 times less than Foldseek-GPU without coordinates, 5.8 times less than Foldseek-GPU as distributed and 11.5 times less than zerop v2, of whose 17.9 bytes 10.5 are the index.
+The lead over the coordinate-free form comes from compression and not from leaving something out: that form stores letters as single bytes and spends 0.74 bytes on names and offsets. If it were compressed in the same way it would need about 0.85 bytes per residue (Methods). Such a version does not exist, but it shows that the coarse trace, and not the sequence data, is the largest part of a compact database.
 
-**One code per structure loses most neighbours.** On domain databases a vector per structure is enough: the SCOPe40 results above use one as first stage. At 7.5
-million entries this changes. Precision among the first 100 hits is still similar to that of the other tools, but the search returns only 28-34 % of the 100 nearest
+The alignment stage does not notice the loss of detail. With the same candidates at 7.5 million entries, precision and the share of neighbours found agree to within
+0.001 whether it reads the lossy or the exact coordinates (Extended Data Table 4).
+
+**One vector per structure loses most neighbours.** A vector is the smallest index for the first stage: 32 bytes per entry instead of 264. On domain databases it is enough. On SCOPe40 test folds the search with a vector as first stage reaches ROC5 values of 0.913, 0.670 and 0.211 for family, superfamily
+and fold, close to zerop v2 (0.910, 0.662, 0.200) and higher than Foldseek-GPU (0.879, 0.573, 0.125; Extended Data Table 2). On CATH, used for no choice, it is level with zerop v2 and better than Foldseek-GPU (Extended Data Table 3). Our reruns of zerop and
+Foldseek are compared with published values in Extended Data Table 1.
+
+At 7.5 million entries this changes. Precision among the first 100 hits is still similar to that of the other tools, but the search returns only 28-34 % of the 100 nearest
 neighbours of a query, against 67-81 % for Foldseek-GPU and 70 % for zerop v2 (Table 1). Fig. 1 shows the cause. The shortlist of 3,000 or 10,000 candidates contains 28 % or 34 % of the neighbours, and the
 final lists contain the same share. The neighbours are missing before the alignment starts. Compression of the vector is not the main reason: the
 uncompressed vector reaches 39 % at 10,000 candidates, and 48 % with a supervised metric. Cascades of shorter codes and query expansion do not help either (Supplementary Note 4,
-Supplementary Table 6).
+Supplementary Table 6). The vector is not even the smaller solution on disk, because its rerank needs a further 256 bytes per entry (2.66 bytes per residue in total).
 
 **One letter per residue recovers them.** The first stage of Foldseek-GPU slides the 3Di string of the query along the string of every entry without gaps. Its best
 1,000 entries contain 67 % of the neighbours, more than the best 50,000 of any vector we tested, and its best 10,000 contain 82 % (Fig. 1). Adding
 the shortlist of the vector raises this only to 83 %, although the longer list of 20,000 candidates does improve precision at depth 1,000 from 0.75 to 0.80 (Extended Data Table 5). The vector also works poorly as a filter in front of the scan: keeping 1 % of the database keeps 46-61 % of the
 neighbours (Extended Data Table 5).
 
-The 3Di string is already part of the compact database, so this first stage needs no further disk space, and the 32-byte code can be dropped. With 10,000 candidates from this scan, the search on the
-compact database finds 79 % of the neighbours. Its precision at depth 1,000 is 0.745, higher than that of default Foldseek-GPU (by 0.183 [0.153, 0.220]) and of zerop v2 with its default of 1,000 candidates (by 0.042 [0.024, 0.062]). A run of zerop v2 with 10,000 candidates is queued. Foldseek-GPU with a list of 10,000 uses the same first stage and differs only in the alignment. Against it, precision is higher by
-0.011 [0.007, 0.015], and 1.8 points fewer neighbours are found [0.9, 2.7] (Extended Data Table 8). The database is 5.8 times smaller. If the 10,000 hits of Foldseek-GPU are reranked with TM-align, precision rises to 0.81 and 79 % of the neighbours are among the first 100 hits (Extended Data Table 5). This uses the
-program that also defines the reference, and we have not timed it. On held-out queries the values of all tools are similar to those of Table 1, but the vector is no longer ahead of default Foldseek-GPU (Table 3). The 3Di scan has not been run on them yet.
+**Search on the compact database.** The 3Di string is already part of it, so this first stage needs no further disk space. With 10,000 candidates from the scan, the search finds 79 % of the neighbours, with a precision of 0.745 at depth 1,000.
+Foldseek-GPU without coordinates, given the same scan and the same number of candidates, differs only in the alignment. Against it, precision is higher by 0.019 [0.014, 0.026], and the share of neighbours found is lower by 0.008 [0.001, 0.015] (Extended Data Table 8). Against Foldseek-GPU with coordinates the differences are
++0.011 [0.007, 0.015] and -0.018 [-0.027, -0.009]. The accuracy of the three is thus similar, and the choice between them is one of size, speed and whether structures are needed (Fig. 2). The gain over the default setting of Foldseek-GPU, 0.183 [0.153, 0.220] in precision, comes mostly from the longer list of candidates without a limit on the E-value: Foldseek-GPU without coordinates gains 0.164 from the same change.
+Precision is also higher than that of zerop v2 with its default of 1,000 candidates (by 0.042 [0.024, 0.062]). A run of zerop v2 with 10,000 candidates is queued.
+
+Coordinates gain value when the hits are rescored in three dimensions with a slower method. If the 10,000 hits of Foldseek-GPU are reranked with TM-align on the original coordinates, precision rises to 0.81, and 79 % of the neighbours are among the first 100 hits (Extended Data Table 5). TM-align also
+defines the reference, which favours this ranking, and we have not timed it or repeated it with the coarse trace.
+
+On held-out queries the values of all tools measured so far are similar to those of Table 1, but the vector is no longer ahead of default Foldseek-GPU (Table 3). Runs of the 3Di scan on the compact database and of Foldseek-GPU without coordinates on these queries are queued.
 
 **The two first stages find different things.** The queries are SCOPe domains, and the database also contains the other SCOPe domains. The vector
 returns 44 % of the members of the same superfamily among its first 1,000 hits, the 3Di scan 21 % and Foldseek-GPU 14-18 % (Extended Data Table 6). The vector prefers entries of
 similar length (its hits have a median length of 1.1 times the query), while the scan also finds the domain inside longer chains (1.6 times). When the TM-score is normalised by the length of the hit, which penalises longer chains, the
 vector is the more precise first stage (0.55 against 0.35 at depth 1,000). Which first stage is better thus depends on the question.
 
-**Time.** In a batch of 300 queries on one A40 GPU, a query takes 0.38 s with 3,000 candidates from the vector and 0.97 s with 10,000. Of this, 88-89 % is spent on recomputing alignment
-features for the candidates (Table 4, Extended Data Table 7). The candidates of the 3Di scan are longer
-(381 residues on average instead of 233), so their features cost more: we estimate 2.4 s per query with 10,000 candidates, by scaling the measured time per residue. A direct measurement is queued. Foldseek-GPU takes 0.08 s by default and 0.21 s with a list of 10,000, and zerop v2 0.56 s. The small database is thus slower at this size. The cost of
-recomputation depends on the number of candidates and not on the size of the database, whereas a scan of residues grows linearly: Foldseek-GPU needs 8-11 ms more per
-additional million entries (Extended Data Table 7). This extrapolates to 8-11 s per query at a billion entries on one GPU, if its 264 GB index fitted
-there. The same holds for our search with the 3Di scan, which would take about 10 s; recomputation would then be a fifth of the total. The scan of 32-byte codes was measured up to a billion synthetic entries at 27 ms.""")
+**The price of recomputation is time.** On one A40 GPU, in a batch of 300 queries, a query on the compact database takes about 2.4 s, 19 times longer than with Foldseek-GPU without coordinates (0.12 s) and 11 times longer than with coordinates (0.21 s; Table 4). The scan takes 66 ms of this and decoding 25 ms. Both were measured. The rest is the computation of alignment features, for which we
+estimate 1.9 s, and the alignment itself. A direct measurement of these two is queued. zerop v2 takes 0.56 s. With the vector as first stage, a query takes 0.38 s with 3,000 candidates and 0.97 s with 10,000, of which 88-89 % is feature computation (Extended Data Table 7).
+
+The cost of recomputation depends on the number of candidates and not on the size of the database, whereas the scan grows linearly: Foldseek-GPU needs 8-11 ms more per
+additional million entries (Extended Data Table 7). At a billion entries the scan alone would take 8-11 s per query on one GPU, if its 264 GB index fitted
+there. It is the same for all three searches. Recomputation would then add about a quarter to the time instead of multiplying it. This is an extrapolation from 7.5 million entries. The scan of 32-byte codes was measured up to a billion synthetic entries at 27 ms.""")
 
 DISCUSSION = md("""## Discussion
 
-A structure database can be made six to eleven times smaller than those of current tools and still give a similar quality of search. What must be kept is a coarse C-alpha
-trace, the sequence and the 3Di string. Everything else can be computed when it is needed. This makes a billion structures fit on half a terabyte.
+What must a database of a billion structures store? For a ranked list of hits, the sequence and the 3Di string are nearly sufficient. Foldseek-GPU gives almost the same list without the coordinates that fill two thirds of its disk space. Users who need only hits can delete them today, without new software, and gain speed as well.
 
-The second result is a warning. A single vector per structure is attractive because its scan is almost free, and on small domain databases it matches methods that
+A database that also returns structures needs a trace, but a coarse one. At 0.73 bytes per residue it is eight times smaller than the coordinates of Foldseek-GPU and has no measurable effect on our alignments. With compressed strings this puts sequence, 3Di string and structure of a billion entries on half a terabyte,
+less than the coordinate-free form of Foldseek-GPU needs without the structures.
+
+The first stage cannot be reduced as far. A single vector per structure is attractive because its scan is almost free, and on small domain databases it matches methods that
 compare residues. Among millions of full-length models it misses most of the nearest neighbours by TM-score. Benchmarks on SCOPe or CATH do not show this. A likely
 reason is that a vector describes a whole chain, while many neighbours share only a part with the query. We have not tested this directly.
 
-For a billion entries two regimes follow. With the 3Di scan the first stage needs 264 GB of GPU memory, about six 48-GB GPUs, and seconds per query on one of them if the string is streamed or split.
-With 32-byte codes one GPU suffices, for users who need the closest hits or members of a domain family. If a rerank of 30,000 entries is still enough at that size, which we have not tested, a query takes about 0.4 s.
+These results suggest a simpler search than the one we built. Our alignment recomputes features that take most of the time and yield a gain of 0.019 in precision over the string alignment of Foldseek. One could align the strings as Foldseek does and decode the coarse trace only to rescore the
+best hits in three dimensions. The parts that we measured, scan, string alignment and decoding, add up to about 0.15 s per query. The time and accuracy of the rescoring are open.
 
 Limits:
 
+- *The compact search is slow at 7.5 million entries*, by an estimated factor of 19 against Foldseek-GPU without coordinates at the same number of candidates. Most of this is feature computation, which runs partly on the GPU and partly on 50 CPU threads; Foldseek-GPU used 16. At present its advantage is size, not speed.
 - *No search at a billion entries was run.* Sizes are measured at 7.5 million entries and scale linearly. Times at a billion are extrapolated, except for the scan
-  of synthetic codes. Accuracy at a billion entries is unknown.
-- *The method is slower than Foldseek-GPU at 7.5 million entries*, by an estimated factor of 11 at the same number of candidates. Most of this is feature computation, which runs partly on the GPU and partly on 50 CPU threads; Foldseek-GPU used 16.
-- *The 3Di scan was chosen on the 300 queries of Table 1.* The choice follows from Fig. 1, which uses the same queries. A run on held-out queries is in progress.
+  of synthetic codes. Accuracy at a billion entries is unknown. The scan needs 264 GB of GPU memory there, about six 48-GB GPUs, unless the string is streamed or split.
+- *The size of Foldseek-GPU is not optimised.* Compressed strings and names would shrink it further, with or without coordinates. The difference of 1.9 times is therefore one of file formats and could be closed.
+- *The 3Di scan was chosen on the 300 queries of Table 1.* The choice follows from Fig. 1, which uses the same queries. Held-out runs are queued.
 - *The candidates of the 3Di scan come from Foldseek-GPU's program*, not from an implementation of our own, and times are sums of separately measured stages.
-- *Foldseek-GPU might do with less.* Coordinates are two thirds of its database. In a test at 0.5 million entries it returned the same hits without them, but with other scores. Without coordinates
-  it would need about 2.9 bytes per residue. We are measuring its accuracy in this form.
 - *Host memory.* The rerank of the vector shortlist keeps 256 bytes per entry in host memory (256 GB at a billion entries). The 3Di scan does not need it.
 - *Fitted parts.* Vectors and codes are fitted on SCOPe development folds, the projection to 256-byte vectors also on 100,000 random entries of the database, the codec on AlphaFold entries outside the benchmark. The 3Di alphabet comes from Foldseek (Supplementary Note 2).
 - *The reference pool* for the 100 nearest neighbours consists of the best entries of two exhaustive searches (zerop and Foldseek), so a neighbour that both miss is not counted.
@@ -116,7 +122,7 @@ Limits:
 
 METHODS = md("""## Methods
 
-**Database.** 7,503,768 entries (1.97 billion residues) sampled from the AFDB50 clusters[@clusters] of the AlphaFold database. The SCOPe40 domains are added to it as known relatives. Sizes are file sizes of all files a search opens, with two exceptions for this work: the compressed size of the 3Di strings was measured on 198 million residues, and codes and vectors are counted by their length. For Foldseek-GPU we count the padded 3Di copy that its server loads into GPU memory, and not the original 3Di string, which the GPU search does not open. The index of zerop v2 is
+**Database.** 7,503,768 entries (1.97 billion residues) sampled from the AFDB50 clusters[@clusters] of the AlphaFold database. The SCOPe40 domains are added to it as known relatives. Sizes are file sizes of all files a search opens, with two exceptions for this work: the compressed size of the 3Di strings was measured on 198 million residues, and codes and vectors are counted by their length. For Foldseek-GPU we count the padded 3Di copy that its server loads into GPU memory, and not the original 3Di string, which the GPU search does not open. Foldseek-GPU without C-alpha is the same database without its coordinate files. Its size after compression is an estimate: 0.52 bytes per residue for amino acids (4.17 bits, their entropy without context), and our values for 3Di strings, names and offsets. The index of zerop v2 is
 streamed to the GPU and need not be resident. Terabytes at a billion entries are bytes per residue times 262 billion residues.
 
 **Coordinate codec.** Each C-alpha atom is predicted in the local frame of the three previously decoded atoms. Its direction is rounded to a cell of a near-equal-area grid on a sphere of radius 3.8 Å, and its
@@ -134,7 +140,7 @@ fitted on the superfamilies of the development folds.
 **Alignment.** Candidates are decoded and their features computed. They are aligned to the query by local alignment[@sw] with affine gaps[@gotoh] on the scores of zerop (feature cosine and 1.4 times BLOSUM62[@blosum]; gap open 21, extend 2.1). The score, divided by the square root of
 the shorter length, selects the candidates that are superposed and rescored by TM-score[@tmscore]: 1,000 of 3,000, or 3,000 of 10,000.
 
-**Settings of the other tools.** Foldseek-GPU: default (1,000 candidates); `-e inf`, which reports hits without a limit on the E-value; and `--max-seqs 10000 -e inf`, which also aligns 10,000 candidates. zerop v2: diagonal GPU prefilter, 1,000 candidates (default), rescoring in 3D.
+**Settings of the other tools.** Foldseek-GPU: default (1,000 candidates); `-e inf`, which reports hits without a limit on the E-value; and `--max-seqs 10000 -e inf`, which also aligns 10,000 candidates. Without C-alpha files the same program and settings are used; it reports that coordinates are missing and ranks by its string alignment score. zerop v2: diagonal GPU prefilter, 1,000 candidates (default), rescoring in 3D.
 
 **Benchmarks.** SCOPe40 2.01[@scope]: 11,202 domains with complete backbones. Folds were split at random into development (392 folds, 3,388 domains) and test (802 folds, 7,814 domains). Everything that is fitted on SCOPe uses development
 folds only. CATH 4.2 S40[@cath]: 1,000 random queries against 30,744 domains. Pairwise alignment: HOMSTRAD[@homstrad], MALIDUP[@malidup] and MALISAM[@malisam] (Supplementary Table 2).
@@ -150,7 +156,7 @@ the best 1,000 of an exhaustive Foldseek search. A second, disjoint set of 300 q
 comparisons was made.
 
 **Time.** Wall time for a batch of 300 queries on one NVIDIA A40 with an AMD EPYC 7643 host, divided by 300. Our times are sums of separately measured stages, with up to 50 CPU threads. Decoding is the best of three runs; features and alignment were run once. Times of Foldseek-GPU are wall times of the whole
-command with a running GPU server and 16 threads, median of three repeats. The time of zerop v2 is the internal time of its search program. For the 3Di scan the time of Foldseek's prefilter alone is used, and until its own measurement is available, decoding and feature time are scaled from the embedding run by the number of residues of the candidates (700 against 323 million). Programs and hardware are described in Supplementary Note 1 and Supplementary Table 1.""")
+command with a running GPU server and 16 threads, median of three repeats without another process on the GPU. With coordinates they come from an earlier day; repeats on the day of the coordinate-free runs, when the CPUs were busier, gave 100 ms (default) and 230 ms (10,000 candidates). We report the lower values. The time of zerop v2 is the internal time of its search program. For the 3Di scan the prefilter of Foldseek and decoding were measured on its own candidates. Until the other stages are, feature time is scaled from the embedding run by the number of residues of the candidates (700 against 323 million), and alignment time is from a run that shared the GPU. Programs and hardware are described in Supplementary Note 1 and Supplementary Table 1.""")
 AVAIL = md("""## Data and code availability
 
 *To be completed before submission: repository and archive DOI, accession list of the 7.5 million entries, query sets and result lists.* The structures are from the AlphaFold database, SCOPe and CATH, which are public.""")
@@ -170,24 +176,29 @@ for s in ('top', 'right'): ax.spines[s].set_visible(False)
 plt.tight_layout(); os.makedirs('figures', exist_ok=True); fig.savefig('figures/nm_fig1_first_stage.pdf'); display(fig); plt.close(fig)
 show('**Fig. 1.** Share of the 100 nearest TM-align neighbours among the entries that the first stage passes on, mean over 300 queries at 7.5 million '
      'entries. This share is an upper limit for the whole search. The 32-byte curve includes the rerank with 256-byte vectors. Beyond 50,000 entries the embeddings act as a filter for a later scan. All values: Extended Data Table 5.')''')
-FIG2 = code(r'''show('### Fig. 2. Database size against accuracy')
-d = pd.read_csv('data/nm_main.csv'); d.columns = ['m', 'b', 'tb', 'gpu', 'ms', 'p100', 'p1000', 'r']
-fig, axs = plt.subplots(1, 2, figsize=(7.4, 3.0), sharex=True)
-COL = lambda m: '#1f5fa8' if m.startswith('this') else ('#2f8f6b' if m.startswith('Fold') else '#8a5aa8')
-SH = lambda m: m.replace('this work, ', '').replace(' first stage', '').replace(' as first stage', '').replace(' as', '').replace(' candidates', '').replace('Foldseek-GPU, ', '').replace(', GPU + 3D', '').replace('--max-seqs 10000 -e inf', 'max-seqs 10,000')
-for ax, c, t in ((axs[0], 'p1000', 'precision at depth 1,000'), (axs[1], 'r', 'share of 100 nearest neighbours found')):
-    for x in d[~d.m.str.endswith('GPU, -e inf')].itertuples():
-        y = getattr(x, c); ax.plot(x.b, y, 'o', color=COL(x.m), ms=5); ax.annotate(SH(x.m), (x.b, y), xytext=(6, 0), textcoords='offset points', fontsize=6.5, va='center', color=COL(x.m))
-    ax.set_ylabel(t); ax.set_xlabel('disk, bytes per residue'); ax.set_xlim(0, 27); ax.set_ylim(0, 1)
+FIG2 = code(r'''show('### Fig. 2. Size, accuracy and time')
+d = pd.read_csv('data/nm_main.csv'); d.columns = ['m', 'b', 'tb', 'gpu', 'ms', 'p100', 'p1000', 'r']; d['est'] = d.ms.astype(str).str.startswith('~'); d['ms'] = d.ms.astype(str).str.lstrip('~').astype(float)
+d = d[~d.m.str.endswith('GPU, -e inf')].reset_index(drop=True); fig, axs = plt.subplots(1, 3, figsize=(7.4, 3.6))
+COL = lambda m: '#1f5fa8' if m.startswith('this') else ('#2f8f6b' if 'without' in m else ('#c07a1e' if m.startswith('Fold') else '#8a5aa8'))
+LAB = lambda m: m.replace(' as first stage', '').replace(' first stage', '').replace('--max-seqs 10000 -e inf', '10,000 candidates').replace(', GPU + 3D', '')
+for ax, c, t in ((axs[0], 'p1000', 'precision at depth 1,000'), (axs[1], 'r', 'share of 100 nearest neighbours found'), (axs[2], 'ms', 'ms per query (7.5 million entries)')):
+    for i, x in enumerate(d.itertuples()):
+        y = getattr(x, c); ax.plot(x.b, y, 'o', color=COL(x.m), ms=5, mfc='white' if c == 'ms' and x.est else COL(x.m)); near = [k for k, z in enumerate(d.itertuples()) if k != i and abs(np.log(z.b / x.b)) < .15 and abs((np.log(getattr(z, c) / y) / 4) if c == 'ms' else getattr(z, c) - y) < .06]
+        left = any(d.b[k] > x.b for k in near); ax.annotate(str(i + 1), (x.b, y), xytext=(-5 if left else 5, 0), textcoords='offset points', fontsize=7, va='center', ha='right' if left else 'left', color=COL(x.m))
+    ax.set_xscale('log'); ax.set_xlim(1.1, 27); ax.set_xticks([1.5, 3, 9, 18]); ax.set_xticklabels(['1.5', '3', '9', '18']); ax.minorticks_off(); ax.set_xlabel('disk, bytes per residue'); ax.set_ylabel(t)
+    if c == 'ms': ax.set_yscale('log'); ax.set_ylim(40, 5000)
+    else: ax.set_ylim(0, 1)
     for s in ('top', 'right'): ax.spines[s].set_visible(False)
-plt.tight_layout(); fig.savefig('figures/nm_fig2_size_accuracy.pdf'); display(fig); plt.close(fig)
-show('**Fig. 2.** Each point is one configuration of Table 1 (Foldseek-GPU -e inf is left out; it lies next to the default). Blue: this work. Green: Foldseek-GPU. Purple: zerop v2.')''')
+plt.tight_layout(rect=(0, .2, 1, 1))
+for i, m in enumerate(d.m): fig.text(.06 + .5 * (i // 4 if len(d) <= 8 else i // 6), .17 - .042 * (i % (4 if len(d) <= 8 else 6)), f'{i + 1}  {LAB(m)}', fontsize=6.5, color=COL(m), va='center')
+fig.savefig('figures/nm_fig2_size_accuracy.pdf'); fig.savefig('figures/nm_fig2_size_accuracy.png', dpi=150); display(fig); plt.close(fig)
+show('**Fig. 2.** Each point is one configuration of Table 1 (Foldseek-GPU -e inf is left out; it lies next to the default). Blue: this work. Green: Foldseek-GPU without C-alpha. Orange: Foldseek-GPU as distributed. Purple: zerop v2. Open symbol: estimated time.')''')
 T_MAIN = [tab("nm_main.csv", "### Table 1. Size, time and accuracy at 7.5 million AlphaFold entries\n\nEach row is one configuration for which size, time and accuracy were measured. Index: bytes per entry that the first stage scans; "
               "zerop v2 streams its index, the others keep it on the GPU. Time: batch of 300 queries on one A40; ~: estimated, see Methods. Precision (P): TM-score of at least 0.5, normalised by the query. Recall: share of the 100 nearest neighbours in the first 1,000 hits. "
               "Size at a billion entries is linear in the number of entries. Differences with intervals: Extended Data Table 8.")]
-T_BYTES = tab("nm_bytes.csv", "### Table 2. Bytes per residue by component\n\nFile sizes at 7.5 million entries. The two versions of this work differ in the first stage. zerop v2 stores no 3Di string. The 3Di string of Foldseek-GPU is its first-stage index.")
-T_HOLD = tab("nm_holdB.csv", "### Table 3. Held-out queries at 7.5 million entries\n\n300 further queries from test folds. No setting was chosen on them. The row with the vector as first stage was run with exact coordinates.")
-T_TIME = tab("nm_time_stages.csv", "### Table 4. Where the time goes: ms per query by stage\n\nBatch of 300 queries, 7.5 million entries, one A40. Stages were timed separately. ~: decoding and feature time are scaled from the embedding run by the number of residues; the alignment time was measured while another program used the same GPU.")
+T_BYTES = tab("nm_bytes.csv", "### Table 2. Bytes per residue by component\n\nFile sizes at 7.5 million entries. The two versions of this work differ in the first stage. zerop v2 stores no 3Di string. The 3Di string of Foldseek-GPU is its first-stage index. Foldseek-GPU without C-alpha cannot return or superpose structures.")
+T_HOLD = tab("nm_holdB.csv", "### Table 3. Held-out queries at 7.5 million entries\n\n300 further queries from test folds. No setting was chosen on them. The row with the vector as first stage was run with exact coordinates. Rows for the 3Di scan on the compact database and for Foldseek-GPU without C-alpha follow when their runs are done.")
+T_TIME = tab("nm_time_stages.csv", "### Table 4. Where the time goes: ms per query by stage\n\nBatch of 300 queries, 7.5 million entries, one A40. Stages were timed separately. ~: feature time is scaled from the embedding run by the number of residues; the alignment time was measured while another program used the same GPU. The scan and decoding were measured on a free GPU. For comparison, a whole query takes 123 ms with Foldseek-GPU without C-alpha (10,000 candidates).")
 
 PUBL = code(r"""cath = pd.read_csv('data/tab0_cath_baselines.csv'); aln = pd.read_csv('data/tab0_aln_baselines.csv'); rows = []
 show('### Extended Data Table 1. Published values and our reruns\n\nPublished: zerop preprint, sections 2.2 and 2.3. Rerun: this machine, zerop v1 (71130bf) and Foldseek (d609cff), all with exhaustive search. CATH: ROC5, our own random sample of 1,000 queries, because '
@@ -204,7 +215,7 @@ TRUTHS = code(r"""show('### Extended Data Table 6. Other definitions of a true n
      'query\'s SCOPe superfamily (without its family) in the first 1,000 hits among 7.5 million AlphaFold entries.')
 e8 = json.load(open('/home/noahh/frontier_testbed/zerop_master/e_review/nm/e8_truths.json'))['75M'] if __import__('os').path.exists('/home/noahh/frontier_testbed/zerop_master/e_review/nm/e8_truths.json') else {}
 N = [('e2_75M:dump50k.2lvl:sum0.5-itq256a+csls>sum0.5-pca256i8+csls@0.004@all_K3000_swn', 'this work, embedding, 3,000 candidates'), ('e2_75M:dump50k.2lvl:sum0.5-itq256a+csls>sum0.5-pca256i8+csls@0.004@all_K10000_swn_r3d3000', 'this work, embedding, 10,000 candidates'), ('e15_75M:dump50k.gp10k@all_K10000_swn_r3d3000', 'this work, 3Di scan, 10,000 candidates'),
-     ('fs_gpu_default_all', 'Foldseek-GPU, default'), ('fs_gpu_ms10keinf_all', 'Foldseek-GPU, --max-seqs 10000 -e inf'), ('v2_diag_r3d_all', 'zerop v2, GPU + 3D')]
+     ('fs_gpu_noca_ms10keinf_all', 'Foldseek-GPU without C-alpha, --max-seqs 10000 -e inf'), ('fs_gpu_default_all', 'Foldseek-GPU, default'), ('fs_gpu_ms10keinf_all', 'Foldseek-GPU, --max-seqs 10000 -e inf'), ('v2_diag_r3d_all', 'zerop v2, GPU + 3D')]
 r = [[n] + [round(e8[k][c], 3) for c in ('P@1000_query', 'P@1000_shorter', 'P@1000_target', 'P@1000_cov')] + [round(e8[k]['ratio_median'], 2)] for k, n in N if k in e8]
 if r: pd.DataFrame(r, columns=['method', 'query', 'shorter chain', 'target', 'shorter chain, similar length', 'hit length / query length, median']).to_csv('data/nm_truths.csv', index=False)
 nm('nm_truths.csv', '(a)'); nm('nm_scope_scale.csv', '(b) Foldseek rows are from the first run of the benchmark, without -e inf.')""")
@@ -221,7 +232,7 @@ def number(cells, title="## References"):
 
 
 def structure():
-    main = [md("# A structure database at 1.6 bytes per residue for billion-scale search\n\n*Main text with 6 display items; Extended Data: `extended_data.html`; Supplementary Information: `supplement.html`.*"),
+    main = [md("# What a database of a billion protein structures needs to store\n\n*Main text with 6 display items; Extended Data: `extended_data.html`; Supplementary Information: `supplement.html`.*"),
             SETUP, NM_LOAD, ABSTRACT, INTRO, RESULTS] + T_MAIN + [FIG1, T_BYTES, FIG2, T_HOLD, T_TIME, DISCUSSION, METHODS, AVAIL]
     ed = [md("# Extended Data\n\n*Cited from the main text.*"), SETUP, NM_LOAD, PUBL,
           tab("nm_scope.csv", "### Extended Data Table 2. Accuracy on SCOPe40 test folds\n\nROC5 with 95 % intervals, 7,814 queries. This work uses the vector as first stage with 1,000 candidates; a run with the 3Di scan is queued. The interval of the first row was not computed."),
