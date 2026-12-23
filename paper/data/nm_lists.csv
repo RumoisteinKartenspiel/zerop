@@ -1,7 +1,10 @@
 method,P@100,P@1000,"P@100, shorter chain","P@1000, shorter chain",neighbours in top 100,"neighbours in top 1,000","neighbours in top 1,000, shorter chain"
-"this work, embedding, 3,000 candidates",0.891,0.588,0.934,0.679,0.246,0.281,0.283
-"this work, embedding, 10,000 candidates",0.908,0.675,0.948,0.76,0.285,0.341,0.336
-"this work, 3Di scan, 10,000 candidates",0.925,0.745,0.944,0.787,0.514,0.787,0.711
+this work,0.945,0.78,0.95,0.798,0.734,0.813,0.698
+"this work, superposition only",0.933,0.755,0.941,0.78,0.607,0.804,0.708
+"this work, all 10,000 hits realigned",0.945,0.785,0.95,0.802,0.734,0.815,0.698
+"embedding, 3,000 candidates",0.891,0.588,0.934,0.679,0.246,0.281,0.283
+"embedding, 10,000 candidates",0.908,0.675,0.948,0.76,0.285,0.341,0.336
+"3Di scan with feature alignment, 10,000 candidates",0.925,0.745,0.944,0.787,0.514,0.787,0.711
 "union of supervised embedding and 3Di scan, 20,000 candidates, exact coordinates",0.942,0.8,0.966,0.864,0.526,0.808,0.742
 "Foldseek-GPU, default",0.868,0.561,0.883,0.588,0.497,0.669,0.612
 "Foldseek-GPU, -e inf",0.892,0.622,0.908,0.652,0.499,0.672,0.614

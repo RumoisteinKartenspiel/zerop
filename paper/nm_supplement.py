@@ -20,7 +20,7 @@ display(pd.DataFrame([["zerop v1", "71130bf", "Extended Data Tables 1 and 3, Sup
 - *3Di alphabet and its substitution matrix:* taken from Foldseek[@foldseek], which trained them on its own data.
 - *Hub correction[@csls]:* uses only the similarities within the database. At 7.5 million entries they are estimated from a sample of 20,000 entries.
 
-A search with the 3Di scan uses only the last part of this list that comes from Foldseek, and the codec. Supplementary Table 3 shows what each part of the vector contributes."""),
+The search of this paper uses only the 3Di alphabet and matrix from Foldseek, and the codec. The other parts belong to the vector, which it does not use. Supplementary Table 3 shows what each part of the vector contributes."""),
     md("""## Supplementary Note 3. The CATH query sample
 
 The 1,000 CATH queries of the zerop preprint[@zerop2] (263 topologies) are not public. Our uniform random sample (273 topologies) gives lower absolute values for every tool. We drew 10,000 random samples of 1,000 queries from

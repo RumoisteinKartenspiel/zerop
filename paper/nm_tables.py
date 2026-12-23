@@ -29,7 +29,7 @@ for d in (ours, fs, v2b): d["rerank vectors"] = PCA if d is ours else None
 scan3 = {**ours, "first-stage index": None, "rerank vectors": None}
 fsn = {**fs, "C-alpha coordinates": None}
 CO = (scan3, ours, fsn, fs, v2b)
-write("nm_bytes.csv", ["component", "this work, 3Di scan", "this work, embedding", "Foldseek-GPU without C-alpha", "Foldseek-GPU", "zerop v2"], [[k] + [f2(d[k]) for d in CO] for k in ours] + [["total"] + [f2(sm(d)) for d in CO], ["total at 1 billion entries (TB)"] + [f2(sm(d) * L * 1e9 / 1e12) for d in CO]])
+write("nm_bytes.csv", ["component", "this work", "embedding first stage", "Foldseek-GPU without C-alpha", "Foldseek-GPU", "zerop v2"], [[k] + [f2(d[k]) for d in CO] for k in ours] + [["total"] + [f2(sm(d)) for d in CO], ["total at 1 billion entries (TB)"] + [f2(sm(d) * L * 1e9 / 1e12) for d in CO]])
 TOT = {"o": sm(ours), "3": sm(scan3), "f": sm(fs), "v": sm(v2b)}
 
 # ---- time per query at 7.5 M, batch of 300 queries, one A40
@@ -60,9 +60,13 @@ s3 = st17(10000); s3k = st17(3000); s3k = s3k if all(v is not None for v in s3k)
 if all(MEAS): UB = ""
 else: s3 = [a if a is not None else b for a, b in zip(s3, [gp, dec[10000] * RS, feat[10000] * RS, e15])]   # measured where E17 has a value, else the estimate
 R1 = lambda v: UB + (f"{v:.0f}" if v >= 100 else f"{v:.1f}")
+# this work: string search of Foldseek-GPU without C-alpha (E22) + zresc (E24). One measured command once zr_e24_time has run, until then the sum of the two parts, marked "~"
+qr = lambda f: (lambda v: 1000 * st.median(v) / 300 if v else None)([r["wall_s"] for r in (J(f) or []) if r["clean"]])
+z = J(R + "/nm/e24/stages_cpu.json"); fsn_ms = qr(R + "/nm/e22/time_noca_ms10keinf.json"); NEW = {k: qr(R + f"/nm/e24/time_{k}.json") for k in ("dp3k", "fast")}; NEWT = {k: (round(NEW[k]) if NEW[k] else f"~{fsn_ms + z[k + '_ms']:.0f}") for k in NEW}
 write("nm_time_stages.csv", ["shortlist", "first stage", "rerank of 30,000 (host RAM)", "decode", "feature computation", "alignment and 3D rescoring", "total ms/query"],
-      [[f"embedding, {K:,}", round(scan, 1), round(warm, 1), round(dec[K], 1), round(feat[K]), round(eng("e2", K, "pca256i8"), 1), round(scan + warm + dec[K] + feat[K] + eng("e2", K, "pca256i8"))] for K in (3000, 10000)] +
-      [["3Di scan, 10,000", round(s3[0], 1), ""] + [f"{v:.1f}" if m else R1(v) for v, m in zip(s3[1:], MEAS[1:])] + [R1(sum(s3))]] + ([["3Di scan, 3,000", round(s3k[0], 1), ""] + [round(v, 1) for v in s3k[1:]] + [round(sum(s3k))]] if s3k else []))
+      [[f"embedding, {K:,}, feature alignment", round(scan, 1), round(warm, 1), round(dec[K], 1), round(feat[K]), round(eng("e2", K, "pca256i8"), 1), round(scan + warm + dec[K] + feat[K] + eng("e2", K, "pca256i8"))] for K in (3000, 10000)] +
+      [["this work: 3Di scan, 10,000, string alignment", round(s3[0], 1), "", f"~{z['decode_ms']:.0f}", "", f"~{fsn_ms - s3[0] + z['dp3k_ms'] - z['decode_ms']:.0f}", NEWT["dp3k"]]] +
+      [["3Di scan, 10,000, feature alignment", round(s3[0], 1), ""] + [f"{v:.1f}" if m else R1(v) for v, m in zip(s3[1:], MEAS[1:])] + [R1(sum(s3))]] + ([["3Di scan, 3,000, feature alignment", round(s3k[0], 1), ""] + [round(v, 1) for v in s3k[1:]] + [round(sum(s3k))]] if s3k else []))
 
 # ---- one table: bytes, memory, time, accuracy
 tm = J(R + "/e3/pooled_tm.json")["scales"]["75M"]["methods"]; e4 = J(R + "/nm/e4_recall.json")["scales"]["75M"]["methods"]
@@ -73,12 +77,13 @@ def add(name, B, gpu, ms, key):
     a, r = tm[key], e4.get(key, {})
     rows.append([name, round(B, 2), round(B * L * 1e9 / 1e12, 2), gpu, ms if isinstance(ms, str) else round(ms), round(a["P@100_query"], 3), round(a["P@1000_query"], 3), round(r["R@1000_top100_query"], 3) if r else ""])
 T = lambda K, d="e2", tag="pca256i8": (lambda e: None if e is None else scan + warm + dec[K] + feat[K] + e)(eng(d, K, tag))
-add("this work, embedding first stage, 3,000 candidates", TOT["o"], 33, T(3000), f"e2_75M:dump50k.{P}_K3000_swn")
-add("this work, embedding first stage, 10,000 candidates", TOT["o"], 33, T(10000), f"e2_75M:dump50k.{P}_K10000_swn_r3d3000")
-add("this work, supervised embedding, 10,000 candidates", TOT["o"], 33, T(10000), f"e2w_75M:dump50k.{W}_K10000_swn_r3d3000")   # engine time of the same pipeline without the metric
-add("this work, 3Di scan as first stage, 10,000 candidates", TOT["3"], 264, R1(sum(s3)), "e15_75M:dump50k.gp10k@all_K10000_swn_r3d3000")
-if s3k: add("this work, 3Di scan as first stage, 3,000 candidates", TOT["3"], 264, sum(s3k), "e17_75M:dump50k.gp10k@all_K3000_swn")
-qr = lambda f: (lambda v: 1000 * st.median(v) / 300 if v else None)([r["wall_s"] for r in (J(f) or []) if r["clean"]])
+add("this work", TOT["3"], 264, NEWT["dp3k"], "fs_gpu_tmr_dp3k_all")
+add("this work, superposition only", TOT["3"], 264, NEWT["fast"], "fs_gpu_tmr_fast_all")
+add("embedding first stage, 3,000 candidates", TOT["o"], 33, T(3000), f"e2_75M:dump50k.{P}_K3000_swn")
+add("embedding first stage, 10,000 candidates", TOT["o"], 33, T(10000), f"e2_75M:dump50k.{P}_K10000_swn_r3d3000")
+add("supervised embedding, 10,000 candidates", TOT["o"], 33, T(10000), f"e2w_75M:dump50k.{W}_K10000_swn_r3d3000")   # engine time of the same pipeline without the metric
+add("3Di scan with feature alignment, 10,000 candidates", TOT["3"], 264, R1(sum(s3)), "e15_75M:dump50k.gp10k@all_K10000_swn_r3d3000")
+if s3k: add("3Di scan with feature alignment, 3,000 candidates", TOT["3"], 264, sum(s3k), "e17_75M:dump50k.gp10k@all_K3000_swn")
 for c_, n_ in (("default", "default"), ("ms10keinf", "--max-seqs 10000 -e inf")): add(f"Foldseek-GPU without C-alpha, {n_}", TOT["f"] - fs["C-alpha coordinates"], 264, qr(R + f"/nm/e22/time_noca_{c_}.json"), f"fs_gpu_noca_{c_}_all")
 add("Foldseek-GPU, default", TOT["f"], 264, fsms("default"), "fs_gpu_default_all"); add("Foldseek-GPU, -e inf", TOT["f"], 264, fsms("einf"), "fs_gpu_einf_all")
 add("Foldseek-GPU, --max-seqs 10000 -e inf", TOT["f"], 264, fsms("ms10keinf"), "fs_gpu_ms10keinf_all"); add("zerop v2, GPU + 3D, 1,000 candidates", TOT["v"], 2762, v2ms, "v2_diag_r3d_all")
@@ -103,8 +108,8 @@ write("nm_ceiling.csv", ["first stage", "entries kept", "share of the 100 neares
 
 # ---- held-out query set B
 hb = J(R + "/nm/e3/holdB75.json"); N = {"fsgpu_default_B75": "Foldseek-GPU, default", "fsgpu_einf_B75": "Foldseek-GPU, -e inf", "fsgpu_ms10keinf_B75": "Foldseek-GPU, --max-seqs 10000 -e inf", "fsgpu_noca_default_B75": "Foldseek-GPU without C-alpha, default", "fsgpu_noca_ms10keinf_B75": "Foldseek-GPU without C-alpha, --max-seqs 10000 -e inf", "v2_diag_r3d_B75": "zerop v2, GPU + 3D, 1,000 candidates", "v2_diag_r3d_k10k_B75": "zerop v2, GPU + 3D, 10,000 candidates",
-     "ours:dump50kB.2lvl:sum0.5-itq256a+csls>sum0.5-pca256i8+csls@0.004@all_K3000_swn": "this work, embedding first stage, 3,000 candidates", "ours:dump50kB.gp10k@all_K10000_swn_r3d3000": "this work, 3Di scan as first stage, 10,000 candidates"}
-write("nm_holdB.csv", ["method", "P@100", "P@1000", "P@100, shorter chain", "P@1000, shorter chain"], [[n] + [round(hb["methods"][k][c], 3) for c in ("P@100_query", "P@1000_query", "P@100_shorter", "P@1000_shorter")] for k, n in sorted(N.items(), key=lambda x: x[1]) if k in hb["methods"]])
+     "ours:dump50kB.2lvl:sum0.5-itq256a+csls>sum0.5-pca256i8+csls@0.004@all_K3000_swn": "embedding first stage, 3,000 candidates", "ours:dump50kB.gp10k@all_K10000_swn_r3d3000": "3Di scan with feature alignment, 10,000 candidates", "fsgpu_tmr_dp3k_B75": "this work", "fsgpu_tmr_fast_B75": "this work, superposition only"}
+write("nm_holdB.csv", ["method", "P@100", "P@1000", "P@100, shorter chain", "P@1000, shorter chain"], [[n] + [round(hb["methods"][k][c], 3) for c in ("P@100_query", "P@1000_query", "P@100_shorter", "P@1000_shorter")] for k, n in sorted(N.items(), key=lambda x: (not x[1].startswith("this"), x[1])) if k in hb["methods"]])
 
 # ---- time against database size (Foldseek-GPU) and the linear cost per million entries
 s = {"500000": .5, "1000000": 1, "2000000": 2, "5000000": 5, "all": NE / 1e6}
@@ -140,29 +145,27 @@ Q = "dump50k.2lvl:sum0.5-itq256a+csls>sum0.5+csls@0.004@all_K3000_swn_r3d3000"; 
 for n, k in (("exact coordinates", "s1_75M:" + Q), ("lossy coordinates", "lz_75M:" + Q)):
     if k in tm: rows.append([n] + [round(tm[k][c], 3) for c in ("P@100_query", "P@1000_query", "P@100_shorter", "P@1000_shorter")] + [round(e4[k][c], 3) for c in ("R@100_top100_query", "R@1000_top100_query")])
 write("nm_lossy.csv", ["alignment stage reads", "P@100", "P@1000", "P@100, shorter chain", "P@1000, shorter chain", "neighbours in top 100", "neighbours in top 1,000"], rows)
-# paired differences of the 3Di-scan configuration
-e4p = J(R + "/nm/e4_recall.json")["scales"]["75M"]["paired"]; tmp = J(R + "/e3/pooled_tm.json")["scales"]["75M"]["paired"]; X = "e15_75M:dump50k.gp10k@all_K10000_swn_r3d3000"; rows = []
-BL = (("Foldseek-GPU without C-alpha, default", "fs_gpu_noca_default_all"), ("Foldseek-GPU without C-alpha, --max-seqs 10000 -e inf", "fs_gpu_noca_ms10keinf_all"), ("Foldseek-GPU, default", "fs_gpu_default_all"), ("Foldseek-GPU, -e inf", "fs_gpu_einf_all"), ("Foldseek-GPU, --max-seqs 10000 -e inf", "fs_gpu_ms10keinf_all"), ("zerop v2, GPU + 3D, 1,000 candidates", "v2_diag_r3d_all"))
-for n, b in BL:
-    g_ = lambda d, k: (lambda v: "" if v is None else f"{v['mean']:+.3f} [{v['fold_ci'][0]:+.3f}, {v['fold_ci'][1]:+.3f}]")(d.get(k))
-    r = [n, g_(tmp, f"{X} - {b} @100 query"), g_(tmp, f"{X} - {b} @1000 query"), g_(e4p, f"{X} - {b} R@100 query"), g_(e4p, f"{X} - {b} R@1000 query")]
-    if any(r[1:]): rows.append(r)
-write("nm_diff.csv", ["3Di-scan configuration minus", "P@100", "P@1000", "neighbours in top 100", "neighbours in top 1,000"], rows)
-p15 = J(R + "/nm/e15/diff_p.json") or {}
-assert len(rows) == len(BL)
-for r, (_, b) in zip(rows, BL): r[1], r[2] = g_(p15, f"{X} - {b} @100 query"), g_(p15, f"{X} - {b} @1000 query")
-write("nm_diff.csv", ["3Di-scan configuration minus", "P@100", "P@1000", "neighbours in top 100", "neighbours in top 1,000"], rows)
+# paired differences of the search of this paper (E24)
+e4p = J(R + "/nm/e4_recall.json")["scales"]["75M"]["paired"]; ev = J(R + "/nm/e24/eval.json"); X = "e15_75M:dump50k.gp10k@all_K10000_swn_r3d3000"; rows = []; c3 = lambda v: "" if v is None else f"{v[0]:+.3f} [{v[1]:+.3f}, {v[2]:+.3f}]"
+for S, BL in (("A", (("noca", "Foldseek-GPU without C-alpha, --max-seqs 10000 -e inf", "fs_gpu_noca_ms10keinf_all"), ("ca", "Foldseek-GPU, --max-seqs 10000 -e inf", "fs_gpu_ms10keinf_all"), ("default", "Foldseek-GPU, default", "fs_gpu_default_all"), ("v2", "zerop v2, GPU + 3D, 1,000 candidates", "v2_diag_r3d_all"),
+                     ("features", "3Di scan with feature alignment", None), ("exact", "the same search on exact coordinates", None), ("TM-align", "Foldseek-GPU hits reranked by TM-align", None))),
+              ("B", (("noca", "Foldseek-GPU without C-alpha, --max-seqs 10000 -e inf", None), ("ca", "Foldseek-GPU, --max-seqs 10000 -e inf", None), ("default", "Foldseek-GPU, default", None), ("v2", "zerop v2, GPU + 3D, 1,000 candidates", None)))):
+    for k, n, b in BL:
+        q4 = [(lambda v: None if v is None else [v["mean"]] + v["fold_ci"])(e4p.get(f"fs_gpu_tmr_dp3k_all - {b} R@{K} query")) if b else None for K in (100, 1000)]
+        rows.append([{"A": "Table 1", "B": "held-out"}[S], n] + [c3(ev[S][f"rescored - {k} {m}"]) for m in ("P@100", "P@1000")] + [c3(v) for v in q4] + ["" if k == "v2" else c3(ev[S][f"rescored - {k} sf@1000"])])
+write("nm_diff.csv", ["queries", "this work minus", "P@100", "P@1000", "neighbours in top 100", "neighbours in top 1,000", "SCOPe superfamily members in top 1,000"], rows)
 # all lists at 7.5 M: precision and neighbour recall
 rows = []
-for n, k in (("this work, embedding, 3,000 candidates", f"e2_75M:dump50k.{P}_K3000_swn"), ("this work, embedding, 10,000 candidates", f"e2_75M:dump50k.{P}_K10000_swn_r3d3000"), ("this work, supervised embedding, 10,000 candidates", f"e2w_75M:dump50k.{W}_K10000_swn_r3d3000"), ("this work, 3Di scan, 10,000 candidates", X),
+for n, k in (("this work", "fs_gpu_tmr_dp3k_all"), ("this work, superposition only", "fs_gpu_tmr_fast_all"), ("this work, all 10,000 hits realigned", "fs_gpu_tmr_dp10k_all"), ("embedding, 3,000 candidates", f"e2_75M:dump50k.{P}_K3000_swn"), ("embedding, 10,000 candidates", f"e2_75M:dump50k.{P}_K10000_swn_r3d3000"), ("supervised embedding, 10,000 candidates", f"e2w_75M:dump50k.{W}_K10000_swn_r3d3000"), ("3Di scan with feature alignment, 10,000 candidates", X),
              ("union of supervised embedding and 3Di scan, 20,000 candidates, exact coordinates", "p1u5:dump50k.u20_wccn10k_gp10k@all_K20000_swn_r3d3000"), ("Foldseek-GPU, default", "fs_gpu_default_all"), ("Foldseek-GPU, -e inf", "fs_gpu_einf_all"), ("Foldseek-GPU, --max-seqs 10000 -e inf", "fs_gpu_ms10keinf_all"), ("Foldseek-GPU, --max-seqs 10000 -e inf, reranked by TM-align", "fs_gpu_rr10kQ_all"), ("Foldseek-GPU without C-alpha, default", "fs_gpu_noca_default_all"), ("Foldseek-GPU without C-alpha, --max-seqs 10000 -e inf", "fs_gpu_noca_ms10keinf_all"), ("Foldseek (CPU), exhaustive", "fs_exhinf_all"), ("zerop v2, GPU + 3D, 1,000 candidates", "v2_diag_r3d_all"), ("zerop v2, GPU + 3D, 10,000 candidates", "v2_diag_r3d_k10k_all")):
     if k in tm: rows.append([n] + [round(tm[k][c], 3) for c in ("P@100_query", "P@1000_query", "P@100_shorter", "P@1000_shorter")] + [round(e4[k][c], 3) for c in ("R@100_top100_query", "R@1000_top100_query", "R@1000_top100_shorter")])
 write("nm_lists.csv", ["method", "P@100", "P@1000", "P@100, shorter chain", "P@1000, shorter chain", "neighbours in top 100", "neighbours in top 1,000", "neighbours in top 1,000, shorter chain"], rows)
 # recall of SCOPe family and superfamily members among 7.5 M entries
 rows = []
-for n, f in (("this work, embedding, 3,000 candidates", "e2/middle2_75M_e2_K3000_r3d1000.json"), ("this work, embedding, 10,000 candidates", "e2/middle2_75M_e2_K10000_r3d3000.json"), ("this work, 3Di scan, 10,000 candidates", "e15/middle2_75M_e15_K10000.json")):
+for n, f in (("embedding, 3,000 candidates", "e2/middle2_75M_e2_K3000_r3d1000.json"), ("embedding, 10,000 candidates", "e2/middle2_75M_e2_K10000_r3d3000.json"), ("3Di scan with feature alignment, 10,000 candidates", "e15/middle2_75M_e15_K10000.json")):
     x = (J(R + "/nm/" + f) or {}).get("variants", {}); v = x.get("swn_r3d3000") or x.get("swn_r3d1000") or x.get("swn")
     if v: rows.append([n, round(v["final_recall"]["superfamily"][2], 3)])
+rows = [["this work", round(ev["A"]["rescored"]["sf@1000"], 3)]] + rows + [["Foldseek-GPU without C-alpha, --max-seqs 10000 -e inf", round(ev["A"]["noca"]["sf@1000"], 3)]]
 T12 = [r for r in rd("tab12_two_truths_curve.csv") if "7.5 M" in r["benchmark"] and r["metric"] == "scope_sf_R@1000"]
 for n, k in (("Foldseek-GPU, default", "Foldseek-GPU default"), ("Foldseek-GPU, --max-seqs 10000", "Foldseek-GPU max-seqs 10k"), ("Foldseek (CPU), exhaustive", "Foldseek exhaustive")): rows.append([n, round(float(pick(T12, setting=k)["value"]), 3)])
 write("nm_scope_scale.csv", ["method", "SCOPe superfamily members in top 1,000"], rows)

@@ -1,0 +1,59 @@
+// zresc: second half of the search on the compact database. Reads the result of Foldseek's string alignment (3Di + amino acids, no coordinates), decodes the coarse C-alpha trace of every hit from the
+// compact store, superposes the aligned pairs, improves the best TOPN by dynamic programming (tmcore.h), sorts by TM-score normalised by the query and writes the first MAXOUT hits.
+// usage: zresc MODEL.zcm KEY2ID.u32 ALN_DB QUERY.lookup QUERIES.coords.bin OUT.tsv THREADS NDP TOPN MAXOUT STORE...    KEY2ID: target key -> store << 28 | entry
+#define main zcodec_main
+#include "../../h_codec/src/zcodec.cpp"
+#undef main
+#include <cmath>
+#include <fstream>
+#include <functional>
+#include <memory>
+#include <string_view>
+#include <unordered_map>
+namespace tmx {
+using namespace std;
+#include "tmcore.h"
+}
+struct Hit { uint32_t id; float s; tmx::Rot R; const char* row; };
+static Store open_store(const string& pre) {   // read_store without the names
+    Store st; st.prefix = pre; Map m(pre + ".zci"); Cur c{m.p, m.p + m.n, "zci"}; c.p += 4; uint32_t n = c.get<uint32_t>(); st.aa = c.get<uint8_t>() != 0; uint32_t nck = c.get<uint32_t>(); c.p += (size_t)nck * 10;
+    st.L.resize(n); st.off.resize(n + 1); st.off[0] = 0; for (uint32_t i = 0; i < n; ++i) { st.L[i] = (uint32_t)get_varint(c); st.off[i + 1] = st.off[i] + get_varint(c); } st.zcd_bytes = st.off[n]; return st;
+}
+int main(int c, char** v) {
+    if (c < 12) die("usage: see source"); const double T0 = now(); const int th = atoi(v[7]), ndp = atoi(v[8]), topn = atoi(v[9]), maxout = atoi(v[10]), ns = c - 11; omp_set_num_threads(th);
+    CModel md = load_model(v[1]); Map k2i(v[2]); const uint32_t* key = (const uint32_t*)k2i.p; vector<Store> S(ns); vector<std::unique_ptr<Map>> D(ns), N(ns);
+#pragma omp parallel for schedule(dynamic, 1)
+    for (int i = 0; i < ns; ++i) { S[i] = open_store(v[11 + i]); D[i].reset(new Map(string(v[11 + i]) + ".zcd")); N[i].reset(new Map(string(v[11 + i]) + ".znm")); }
+    // alignment result: one file or parts .0 .1 ..., offsets run through the parts
+    vector<std::unique_ptr<Map>> A; vector<size_t> a0; size_t tot = 0; string ap = v[3];
+    if (access(ap.c_str(), R_OK) == 0) { A.emplace_back(new Map(ap)); a0.push_back(0); tot = A[0]->n; } else for (int i = 0; access((ap + "." + std::to_string(i)).c_str(), R_OK) == 0; ++i) { struct stat sb; string f = ap + "." + std::to_string(i); if (stat(f.c_str(), &sb) || !sb.st_size) continue; A.emplace_back(new Map(f)); a0.push_back(tot); tot += A.back()->n; }
+    struct QR { uint32_t k; size_t o, n; int q = -1; }; vector<QR> QS; { FILE* f = fopen((ap + ".index").c_str(), "r"); if (!f) die("index"); unsigned long long a, b, d; while (fscanf(f, "%llu %llu %llu", &a, &b, &d) == 3) QS.push_back({(uint32_t)a, (size_t)b, (size_t)d}); fclose(f); }
+    std::unordered_map<string, int> want; vector<string> qn(QS.size()); { std::unordered_map<uint32_t, int> kk; for (size_t i = 0; i < QS.size(); ++i) kk[QS[i].k] = i; std::ifstream f(v[4]); string l; while (std::getline(f, l)) { size_t p = l.find('\t'), r = l.find('\t', p + 1); auto it = kk.find((uint32_t)atoll(l.c_str())); if (it != kk.end()) { qn[it->second] = l.substr(p + 1, r - p - 1); want[qn[it->second]] = it->second; } } }
+    vector<tmx::Chain> Q(QS.size()); { Map m(v[5]); const char* p = (const char*)m.p; int n; memcpy(&n, p, 4); p += 4; for (int i = 0; i < n; ++i) { int k, L; memcpy(&k, p, 4); string nm(p + 4, k); p += 4 + k; memcpy(&L, p, 4); p += 4; auto it = want.find(nm); if (it != want.end()) Q[it->second].set(p, L); p += 14 * (size_t)L; } }
+    const double T1 = now(); vector<vector<Hit>> H(QS.size()); double cd = 0, cs = 0, cp = 0; size_t pairs = 0, bad = 0;
+#pragma omp parallel reduction(+ : cd, cs, cp, pairs, bad)
+    { tmx::Buf b; vector<int32_t> xyz; string seq; vector<float> co; vector<size_t> off;
+#pragma omp for schedule(dynamic, 1)
+      for (size_t z = 0; z < QS.size(); ++z) { const tmx::Chain& x = Q[z]; if (!x.L) { ++bad; continue; } size_t w = 0; while (w + 1 < a0.size() && a0[w + 1] <= QS[z].o) ++w; const char *p = (const char*)A[w]->p + (QS[z].o - a0[w]), *e = p + QS[z].n - 1; vector<Hit>& h = H[z]; co.clear(); off.clear();
+        const float d0 = tmx::d0of(x.L), id2 = 1 / (d0 * d0); double t = now();
+        while (p < e && *p) { Hit u; u.row = p; u.id = key[strtoul(p, nullptr, 10)]; h.push_back(u); p = (const char*)memchr(p, '\n', e - p); if (!p) break; ++p; }
+        for (Hit& u : h) { const Store& s = S[u.id >> 28]; const uint32_t i = u.id & 0xfffffff; const int L = s.L[i]; if (xyz.size() < 3 * (size_t)L) { xyz.resize(3 * (size_t)L); seq.resize(L); } if (!decode_entry(md, D[u.id >> 28]->p + s.off[i], s.off[i + 1] - s.off[i], L, xyz.data(), &seq[0], nullptr, s.aa)) die("decode");
+          size_t o = co.size(); off.push_back(o); co.resize(o + 3 * (size_t)L); float *X = &co[o], *Y = X + L, *Z = Y + L; const int32_t* I = xyz.data(); for (int j = 0; j < L; ++j) { X[j] = I[3 * j] * (1.f / (1 << QC)); Y[j] = I[3 * j + 1] * (1.f / (1 << QC)); Z[j] = I[3 * j + 2] * (1.f / (1 << QC)); } }
+        auto chain = [&](size_t i) { tmx::Chain y; y.L = S[h[i].id >> 28].L[h[i].id & 0xfffffff]; y.x = &co[off[i]]; y.y = y.x + y.L; y.z = y.y + y.L; return y; };
+        double t1 = now(); cd += t1 - t; pairs += h.size();
+        for (size_t i = 0; i < h.size(); ++i) { const tmx::Chain y = chain(i); const char* f = h[i].row; int qs = 0, ts = 0; for (int k = 0; k < 10; ++k) { while (*f != '\t') ++f; ++f; if (k == 3) qs = atoi(f); if (k == 6) ts = atoi(f); }
+          b.qi.clear(); b.ti.clear(); int a = qs, d = ts, k = 0; for (; *f != '\n' && *f != '\t'; ++f) { if (*f >= '0' && *f <= '9') { k = 10 * k + *f - '0'; continue; } if (*f == 'M') while (k--) { b.qi.push_back(a++); b.ti.push_back(d++); } else if (*f == 'I') a += k; else d += k; k = 0; }
+          if (a > x.L || d > y.L) { ++bad; h[i].s = 0; continue; } tmx::load(b, x, y); h[i].s = tmx::superpose(b, id2, h[i].R, 0) / x.L; }
+        double t2 = now(); cs += t2 - t1; vector<int> o(h.size()); for (size_t i = 0; i < o.size(); ++i) o[i] = i; auto gt = [&](int a, int d) { return h[a].s > h[d].s; }; const int m = ndp ? std::min<int>(topn, o.size()) : 0; if (m) { std::partial_sort(o.begin(), o.begin() + m, o.end(), gt); }
+        for (int i = 0; i < m; ++i) { Hit& u = h[o[i]]; if (u.s <= 0) continue; const tmx::Chain y = chain(o[i]); tmx::Rot R = u.R; for (int r = 0; r < ndp; ++r) { tmx::realign(b, x, y, R, id2); int n = b.qi.size(); if (n < 3) break; tmx::load(b, x, y); float s = tmx::tmw(b, n, R, id2, b.w.data()); s = tmx::climb(b, n, id2, R, 12, s) / x.L; bool more = s > u.s * 1.002f; if (s > u.s) { u.s = s; u.R = R; } if (!more) break; } }
+        const int k = std::min<int>(maxout, h.size()); std::partial_sort(h.begin(), h.begin() + k, h.end(), [](const Hit& a, const Hit& d) { return a.s > d.s; }); h.resize(k); cp += now() - t2; } }
+    const double T2 = now(); // names: only the blocks (256 names) that hold a reported hit
+    vector<std::unordered_map<uint32_t, vector<string>>> nb(ns); vector<std::pair<int, uint32_t>> bl; for (auto& h : H) for (auto& u : h) { auto r = nb[u.id >> 28].try_emplace((u.id & 0xfffffff) / 256); if (r.second) bl.push_back({(int)(u.id >> 28), (u.id & 0xfffffff) / 256}); }
+#pragma omp parallel for schedule(dynamic, 16)
+    for (size_t i = 0; i < bl.size(); ++i) { const Map& z = *N[bl[i].first]; uint32_t n; memcpy(&n, z.p + 4, 4); const uint32_t* bo = (const uint32_t*)(z.p + 8); const uint8_t* base = z.p + 8 + 4 * ((size_t)(n + 255) / 256 + 1); const uint32_t k = bl[i].second; size_t cap = ZSTD_getFrameContentSize(base + bo[k], bo[k + 1] - bo[k]); string s(cap, 0); size_t g = ZSTD_decompress(&s[0], cap, base + bo[k], bo[k + 1] - bo[k]); if (ZSTD_isError(g)) die("names"); vector<string>& o = nb[bl[i].first].find(k)->second; size_t p0 = 0; for (size_t p = 0; p < g; ++p) if (s[p] == '\n') { o.push_back(s.substr(p0, p - p0)); p0 = p + 1; } }
+    vector<string> out(H.size());
+#pragma omp parallel for schedule(dynamic, 4)
+    for (size_t z = 0; z < H.size(); ++z) { char t[32]; for (auto& u : H[z]) { snprintf(t, sizeof t, "\t%.4f\n", u.s); out[z] += qn[z] + "\t" + nb[u.id >> 28].find((u.id & 0xfffffff) / 256)->second[u.id & 255] + t; } }
+    FILE* f = fopen(v[6], "w"); if (!f) die("out"); for (auto& s : out) fwrite(s.data(), 1, s.size(), f); fclose(f); const double T3 = now();
+    printf("{\"queries\": %zu, \"pairs\": %zu, \"bad\": %zu, \"threads\": %d, \"ndp\": %d, \"topn\": %d, \"open_s\": %.3f, \"work_s\": %.3f, \"output_s\": %.3f, \"decode_cpu_s\": %.2f, \"superpose_cpu_s\": %.2f, \"dp_cpu_s\": %.2f, \"total_s\": %.3f, \"ms_per_query\": %.2f}\n", H.size(), pairs, bad, th, ndp, topn, T1 - T0, T2 - T1, T3 - T2, cd, cs, cp, T3 - T0, 1000 * (T3 - T0) / H.size());
+}
