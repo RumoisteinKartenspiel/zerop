@@ -1,5 +1,6 @@
 method,disk B/residue,disk TB at 1 billion,"first-stage index, B/entry",ms/query at 7.5 M,P@100,P@1000,recall of 100 nearest neighbours
 this work,1.56,0.41,264,~219,0.945,0.78,0.813
+"this work, family ranking",1.56,0.41,264,~219,0.918,0.732,0.768
 "this work, superposition only",1.56,0.41,264,~183,0.933,0.755,0.804
 "embedding first stage, 3,000 candidates",2.66,0.7,33,378,0.891,0.588,0.281
 "embedding first stage, 10,000 candidates",2.66,0.7,33,965,0.908,0.675,0.341

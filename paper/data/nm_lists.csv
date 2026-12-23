@@ -1,5 +1,6 @@
 method,P@100,P@1000,"P@100, shorter chain","P@1000, shorter chain",neighbours in top 100,"neighbours in top 1,000","neighbours in top 1,000, shorter chain"
 this work,0.945,0.78,0.95,0.798,0.734,0.813,0.698
+"this work, family ranking",0.918,0.732,0.941,0.781,0.437,0.768,0.706
 "this work, superposition only",0.933,0.755,0.941,0.78,0.607,0.804,0.708
 "this work, all 10,000 hits realigned",0.945,0.785,0.95,0.802,0.734,0.815,0.698
 "embedding, 3,000 candidates",0.891,0.588,0.934,0.679,0.246,0.281,0.283

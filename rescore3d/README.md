@@ -10,3 +10,5 @@ Build (`zresc.cpp` includes the decoder `h_codec/src/zcodec.cpp`; adapt the path
 
     g++-12 -O3 -march=native -ffast-math -std=c++17 -fopenmp zresc.cpp -o zresc -lzstd
     g++-12 -O3 -march=native -std=c++17 -fopenmp zload.cpp -o zload -lzstd
+
+Ranking: `ZRESC_RANK=tm` (default, similar shape), `bgeo` (family ranking of the paper: bits x TM-score x sqrt(Lq / Lt)); a comma list writes one file per ranking. Domain benchmarks: `bench.sh`, `modes.sh`, `e25_eval.py`.

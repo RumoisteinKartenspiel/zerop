@@ -19,8 +19,8 @@ def go(S, qn, L, new, base):
 qA = [names[q] for q in np.load(W + "/phase1/contam/dump.t0@500000.npz")["qsel"]]; qB = open(SH + "/p1hb/queries.names").read().split()
 f = lambda p, q: E.read_list(p if isinstance(p, list) else [p], True, set(q)); F = SH + "/fs_scale/fs_gpu_%s_all.tsv"; B = SH + "/hb75/fs/fsgpu_%s_B75.tsv"; import glob
 e15 = glob.glob(SH + "/*/*gp10k@all_K10000_swn_r3d3000_scope.r3d.tsv"); e15 = [x for x in e15 if "dump50k.gp10k" in x]; print(e15)
-LA = {n: f(F % k, qA) for n, k in (("rescored", "tmr_dp3k"), ("rescored fast", "tmr_fast"), ("rescored all", "tmr_dp10k"), ("noca", "noca_ms10keinf"), ("ca", "ms10keinf"), ("default", "default"), ("TM-align", "rr10kQ"))}; LA["exact"] = f(X + "A_exact.tsv", qA); LA["v2"] = f(SH + "/v2/scale/v2_diag_r3d_all.tsv", qA)
+LA = {n: f(F % k, qA) for n, k in (("rescored", "tmr_dp3k"), ("rescored fast", "tmr_fast"), ("rescored all", "tmr_dp10k"), ("noca", "noca_ms10keinf"), ("ca", "ms10keinf"), ("default", "default"), ("TM-align", "rr10kQ"))}; LA["family"] = f(F % "tmr_family", qA); LA["exact"] = f(X + "A_exact.tsv", qA); LA["v2"] = f(SH + "/v2/scale/v2_diag_r3d_all.tsv", qA)
 LA["features"] = E.read_list([e15[0], e15[0].replace("_scope.", "_afdb.")], False, set(qA)) if e15 else {}
-go("A", qA, LA, "rescored", ["noca", "ca", "default", "v2", "features", "exact", "TM-align"])
-LB = {n: f(B % k, qB) for n, k in (("rescored", "tmr_dp3k"), ("rescored fast", "tmr_fast"), ("rescored all", "tmr_dp10k"), ("noca", "noca_ms10keinf"), ("ca", "ms10keinf"), ("default", "default"))}; LB["v2"] = f(SH + "/hb75/v2/v2_diag_r3d_B75.tsv", qB)
-go("B", qB, LB, "rescored", ["noca", "ca", "default", "v2"]); json.dump(res, open(W + "/e_review/nm/e24/eval.json", "w"), indent=1)
+go("A", qA, LA, "rescored", ["noca", "ca", "default", "v2", "features", "exact", "TM-align"]); go("A", qA, LA, "family", ["noca", "ca", "default", "v2"])
+LB = {n: f(B % k, qB) for n, k in (("rescored", "tmr_dp3k"), ("rescored fast", "tmr_fast"), ("rescored all", "tmr_dp10k"), ("noca", "noca_ms10keinf"), ("ca", "ms10keinf"), ("default", "default"))}; LB["family"] = f(B % "tmr_family", qB); LB["v2"] = f(SH + "/hb75/v2/v2_diag_r3d_B75.tsv", qB)
+go("B", qB, LB, "rescored", ["noca", "ca", "default", "v2"]); go("B", qB, LB, "family", ["noca", "ca", "default", "v2"]); json.dump(res, open(W + "/e_review/nm/e24/eval.json", "w"), indent=1)

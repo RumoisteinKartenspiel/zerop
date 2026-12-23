@@ -7510,7 +7510,7 @@ a.anchor-link {
 <!-- End of mermaid configuration --></head>
 <body class="jp-Notebook" data-jp-theme-light="true" data-jp-theme-name="JupyterLab Light">
 <main>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=e0145966">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=71411078">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7520,7 +7520,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=c48d68b6">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=b116e07e">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7537,7 +7537,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=7319bc42">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=dac6b911">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7557,7 +7557,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=59f169c2">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=29ed5fca">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7567,12 +7567,12 @@ a.anchor-link {
 <p>Protein structure databases are growing towards a billion entries, and the tools that search them store 9 to 18 bytes per residue, or 2.4 to 4.7 terabytes for a billion structures. We measured which of these bytes a search needs, on 7.5 million AlphaFold models with TM-align as reference.
 Finding and aligning candidates needs only the sequence and the string of 3Di letters: without coordinates, Foldseek-GPU loses 0.008 in precision among the first 1,000 hits. Ranking them well needs coordinates, but coarse ones are enough. We keep sequence, 3Di string and a C-alpha trace with an error of 0.23 Å in 1.56 bytes per residue, 5.8 times less than Foldseek-GPU.
 Candidates are found and aligned as strings, and their traces are decoded, superposed and ranked by TM-score. On held-out queries, precision among the first 1,000 hits is 0.80, against 0.76 for Foldseek-GPU with the same number of candidates and 0.72 for zerop v2 with its default settings. The first 100 hits contain 73 % of the 100 nearest neighbours of a query, against 54 % for Foldseek-GPU.
-A query takes about 0.22 s, similar to Foldseek-GPU (0.21 s) with 10,000 candidates. A single vector per structure as first stage would be smaller still, but it misses two thirds of the nearest neighbours.</p>
+A second ranking that includes the string score finds more members of the same family than Foldseek-GPU at equal precision, on SCOPe, CATH and AlphaFold models. A query takes about 0.22 s, similar to Foldseek-GPU (0.21 s) with 10,000 candidates. A single vector per structure as first stage would be smaller still, but it misses two thirds of the nearest neighbours.</p>
 </div>
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=bfd02fdb">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=f21d5f89">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7590,7 +7590,7 @@ measure precision, the share of the true neighbours that is found, and time. For
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=994a0684">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=8bc13d60">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7623,9 +7623,13 @@ The hits are ranked by TM-score, normalised by the query. No parameter is fitted
 The first 1,000 contain 81 %, close to the 82 % that the first stage passes on. zerop v2 ran with its default of 1,000 candidates and reaches a precision of 0.703. A run with 10,000 is queued.</p>
 <p>The coarse trace costs nothing in accuracy: the same search on the original coordinates gives the same precision to within 0.001 (Extended Data Table 8). Superposition of the given string alignment alone, without realignment, already reaches 0.755. Realigning all 10,000 hits instead of 3,000 adds 0.005 (Extended Data Table 5). TM-align on the original coordinates, a slower and more thorough search for the best superposition, reaches 0.814.</p>
 <p>The settings were chosen on the queries of Table 1. We then ran the search once on 300 held-out queries (Table 3). Precision at depth 1,000 is 0.796, higher than that of Foldseek-GPU without coordinates by 0.046 [0.038, 0.056], with coordinates by 0.039 [0.031, 0.047], and of zerop v2 by 0.078 [0.054, 0.103]. The vector as first stage is no longer ahead of default Foldseek-GPU on these queries.</p>
-<p><strong>What the ranking optimises.</strong> Our score and the reference are both TM-scores normalised by the query, so part of this gain is agreement in definition. Two other measures show the other side. Among the first 1,000 hits, the share of members of the query's SCOPe superfamily, which is defined without TM-scores, is slightly lower than for Foldseek-GPU without coordinates (0.165 against 0.182; difference -0.017 [-0.032, -0.006]).
-On held-out queries the difference is not significant (-0.010 [-0.022, 0.001]). And the hits are longer chains, 2.2 times the length of the query in the median, so precision is lower when the TM-score is normalised by the hit (0.25 against 0.28; Extended Data Table 6). The search thus finds structures that contain the shape of the query. It is not better at finding its relatives.</p>
-<p><strong>The two first stages find different things.</strong> The queries are SCOPe domains, and the database also contains the other SCOPe domains. With the vector as first stage, 44 % of the members of the same superfamily are among the first 1,000 hits, against 14-21 % for all searches that start from the 3Di scan (Extended Data Table 6). The vector prefers entries of
+<p><strong>Two rankings for two questions.</strong> Our score and the reference are both TM-scores normalised by the query, so part of this gain is agreement in definition. Two other measures show the other side. Among the first 1,000 hits, the share of members of the query's SCOPe superfamily, which is defined without TM-scores, is slightly lower than for Foldseek-GPU without coordinates (0.165 against 0.182; difference -0.017 [-0.032, -0.006]).
+On held-out queries the difference is not significant (-0.010 [-0.022, 0.001]). And the hits are longer chains, 2.2 times the length of the query in the median, so precision is lower when the TM-score is normalised by the hit (0.25 against 0.28; Extended Data Table 6). This ranking thus finds structures that contain the shape of the query, and is not better at finding its relatives.</p>
+<p>Domain benchmarks show the same. With the settings used at 7.5 million entries, ROC5 on SCOPe40 test folds is 0.869, 0.597 and 0.126 for family, superfamily and fold, no better than Foldseek-GPU at its default (0.879, 0.573, 0.125) and below zerop v2 (0.910, 0.662, 0.200; Extended Data Table 2). On CATH it is better than default Foldseek-GPU and below zerop v2 for homologous superfamilies (0.661 against 0.627 and 0.707; Extended Data Table 3).</p>
+<p>Relatives share sequence and local structure as well as shape, and usually length. For this question we use a second ranking of the same candidates, without extra cost: the score of the string alignment, multiplied by the TM-score and by the square root of the length ratio of query and hit. It has no fitted weight. We chose it among six such products on the SCOPe development folds, after seeing the results above.
+On the test folds it reaches 0.911, 0.640 and 0.186, higher than Foldseek-GPU at all levels even when that aligns all targets (0.897, 0.602, 0.136), equal to zerop v2 for families, below it for superfamilies (-0.023 [-0.037, -0.010]), and not significantly different for folds. On CATH, used for no choice, it is slightly better than zerop v2 for homologous superfamilies (0.718 against 0.707; +0.011 [0.003, 0.020]) and level for topologies (Extended Data Tables 2 and 3, Extended Data Table 9).
+At 7.5 million entries it finds 22 % of the superfamily members, against 18 % for Foldseek-GPU, and 21 % against 16 % on held-out queries, at the same precision as Foldseek-GPU (0.732 against 0.734; Table 1). It finds fewer of the nearest neighbours by TM-score (0.77 against 0.81). A user has to choose between similar shape and common family, but both rankings come from the same database and the same run.</p>
+<p><strong>The two first stages find different things.</strong> The queries are SCOPe domains, and the database also contains the other SCOPe domains. With the vector as first stage, 44 % of the members of the same superfamily are among the first 1,000 hits, against 14-23 % for all searches that start from the 3Di scan (Extended Data Table 6). The vector prefers entries of
 similar length (its hits have a median length of 1.1 times the query), while the scan also finds the domain inside longer chains. When the TM-score is normalised by the length of the hit, which penalises longer chains, the
 vector is the more precise first stage (0.55 at depth 1,000). Which first stage is better thus depends on the question.</p>
 <p><strong>Time.</strong> On one A40 GPU and 16 CPU threads, in a batch of 300 queries, a query takes about 0.22 s (Table 4): 0.12 s for the scan and the string alignment, and about 0.10 s for decoding, superposition, realignment and output on the CPU. The two parts were measured separately, the second on a shared machine, where a repeat under higher load took 0.14 s. A run of the whole search as one command is queued.
@@ -7637,7 +7641,7 @@ there, for our search as for Foldseek-GPU. The 0.1 s for ranking would then be a
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=5e8e8f21">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=fae9c925">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7706,6 +7710,17 @@ there, for our search as for Foldseek-GPU. The 0.1 s for ranking would then be a
 </tr>
 <tr>
 <th>1</th>
+<td>this work, family ranking</td>
+<td>1.56</td>
+<td>0.41</td>
+<td>264</td>
+<td>~219</td>
+<td>0.918</td>
+<td>0.732</td>
+<td>0.768</td>
+</tr>
+<tr>
+<th>2</th>
 <td>this work, superposition only</td>
 <td>1.56</td>
 <td>0.41</td>
@@ -7716,7 +7731,7 @@ there, for our search as for Foldseek-GPU. The 0.1 s for ranking would then be a
 <td>0.804</td>
 </tr>
 <tr>
-<th>2</th>
+<th>3</th>
 <td>embedding first stage, 3,000 candidates</td>
 <td>2.66</td>
 <td>0.70</td>
@@ -7727,7 +7742,7 @@ there, for our search as for Foldseek-GPU. The 0.1 s for ranking would then be a
 <td>0.281</td>
 </tr>
 <tr>
-<th>3</th>
+<th>4</th>
 <td>embedding first stage, 10,000 candidates</td>
 <td>2.66</td>
 <td>0.70</td>
@@ -7738,7 +7753,7 @@ there, for our search as for Foldseek-GPU. The 0.1 s for ranking would then be a
 <td>0.341</td>
 </tr>
 <tr>
-<th>4</th>
+<th>5</th>
 <td>3Di scan with feature alignment, 10,000 candidates</td>
 <td>1.56</td>
 <td>0.41</td>
@@ -7749,7 +7764,7 @@ there, for our search as for Foldseek-GPU. The 0.1 s for ranking would then be a
 <td>0.787</td>
 </tr>
 <tr>
-<th>5</th>
+<th>6</th>
 <td>Foldseek-GPU without C-alpha, default</td>
 <td>2.93</td>
 <td>0.77</td>
@@ -7760,7 +7775,7 @@ there, for our search as for Foldseek-GPU. The 0.1 s for ranking would then be a
 <td>0.669</td>
 </tr>
 <tr>
-<th>6</th>
+<th>7</th>
 <td>Foldseek-GPU without C-alpha, --max-seqs 10000 -e inf</td>
 <td>2.93</td>
 <td>0.77</td>
@@ -7771,7 +7786,7 @@ there, for our search as for Foldseek-GPU. The 0.1 s for ranking would then be a
 <td>0.795</td>
 </tr>
 <tr>
-<th>7</th>
+<th>8</th>
 <td>Foldseek-GPU, default</td>
 <td>9.05</td>
 <td>2.37</td>
@@ -7782,7 +7797,7 @@ there, for our search as for Foldseek-GPU. The 0.1 s for ranking would then be a
 <td>0.669</td>
 </tr>
 <tr>
-<th>8</th>
+<th>9</th>
 <td>Foldseek-GPU, -e inf</td>
 <td>9.05</td>
 <td>2.37</td>
@@ -7793,7 +7808,7 @@ there, for our search as for Foldseek-GPU. The 0.1 s for ranking would then be a
 <td>0.672</td>
 </tr>
 <tr>
-<th>9</th>
+<th>10</th>
 <td>Foldseek-GPU, --max-seqs 10000 -e inf</td>
 <td>9.05</td>
 <td>2.37</td>
@@ -7804,7 +7819,7 @@ there, for our search as for Foldseek-GPU. The 0.1 s for ranking would then be a
 <td>0.805</td>
 </tr>
 <tr>
-<th>10</th>
+<th>11</th>
 <td>zerop v2, GPU + 3D, 1,000 candidates</td>
 <td>17.88</td>
 <td>4.68</td>
@@ -7821,7 +7836,7 @@ there, for our search as for Foldseek-GPU. The 0.1 s for ranking would then be a
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=a16ad0a8">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=daea80d7">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7873,7 +7888,7 @@ there, for our search as for Foldseek-GPU. The 0.1 s for ranking would then be a
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=044717dc">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=4c817c14">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8006,7 +8021,7 @@ there, for our search as for Foldseek-GPU. The 0.1 s for ranking would then be a
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=bf24076d">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=33ea4e63">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8016,7 +8031,7 @@ there, for our search as for Foldseek-GPU. The 0.1 s for ranking would then be a
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">show</span><span class="p">(</span><span class="s1">'### Fig. 2. Size, accuracy and time'</span><span class="p">)</span>
 <span class="n">d</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s1">'data/nm_main.csv'</span><span class="p">);</span> <span class="n">d</span><span class="o">.</span><span class="n">columns</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'m'</span><span class="p">,</span> <span class="s1">'b'</span><span class="p">,</span> <span class="s1">'tb'</span><span class="p">,</span> <span class="s1">'gpu'</span><span class="p">,</span> <span class="s1">'ms'</span><span class="p">,</span> <span class="s1">'p100'</span><span class="p">,</span> <span class="s1">'p1000'</span><span class="p">,</span> <span class="s1">'r'</span><span class="p">];</span> <span class="n">d</span><span class="p">[</span><span class="s1">'est'</span><span class="p">]</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">ms</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'~'</span><span class="p">);</span> <span class="n">d</span><span class="p">[</span><span class="s1">'ms'</span><span class="p">]</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">ms</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">str</span><span class="p">)</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">lstrip</span><span class="p">(</span><span class="s1">'~'</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
-<span class="n">d</span> <span class="o">=</span> <span class="n">d</span><span class="p">[</span><span class="o">~</span><span class="n">d</span><span class="o">.</span><span class="n">m</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s1">'GPU, -e inf'</span><span class="p">)</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">d</span><span class="o">.</span><span class="n">m</span><span class="o">.</span><span class="n">isin</span><span class="p">([</span><span class="s1">'embedding first stage, 3,000 candidates'</span><span class="p">,</span> <span class="s1">'this work, superposition only'</span><span class="p">,</span> <span class="s1">'3Di scan with feature alignment, 10,000 candidates'</span><span class="p">,</span> <span class="s1">'3Di scan with feature alignment, 3,000 candidates'</span><span class="p">])]</span><span class="o">.</span><span class="n">reset_index</span><span class="p">(</span><span class="n">drop</span><span class="o">=</span><span class="kc">True</span><span class="p">);</span> <span class="n">fig</span><span class="p">,</span> <span class="n">axs</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mf">7.4</span><span class="p">,</span> <span class="mf">3.6</span><span class="p">))</span>
+<span class="n">d</span> <span class="o">=</span> <span class="n">d</span><span class="p">[</span><span class="o">~</span><span class="n">d</span><span class="o">.</span><span class="n">m</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s1">'GPU, -e inf'</span><span class="p">)</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">d</span><span class="o">.</span><span class="n">m</span><span class="o">.</span><span class="n">isin</span><span class="p">([</span><span class="s1">'embedding first stage, 3,000 candidates'</span><span class="p">,</span> <span class="s1">'this work, superposition only'</span><span class="p">,</span> <span class="s1">'this work, family ranking'</span><span class="p">,</span> <span class="s1">'3Di scan with feature alignment, 10,000 candidates'</span><span class="p">,</span> <span class="s1">'3Di scan with feature alignment, 3,000 candidates'</span><span class="p">])]</span><span class="o">.</span><span class="n">reset_index</span><span class="p">(</span><span class="n">drop</span><span class="o">=</span><span class="kc">True</span><span class="p">);</span> <span class="n">fig</span><span class="p">,</span> <span class="n">axs</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mf">7.4</span><span class="p">,</span> <span class="mf">3.6</span><span class="p">))</span>
 <span class="n">COL</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">m</span><span class="p">:</span> <span class="s1">'#1f5fa8'</span> <span class="k">if</span> <span class="n">m</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'this'</span><span class="p">)</span> <span class="k">else</span> <span class="p">(</span><span class="s1">'#2f8f6b'</span> <span class="k">if</span> <span class="s1">'without'</span> <span class="ow">in</span> <span class="n">m</span> <span class="k">else</span> <span class="p">(</span><span class="s1">'#c07a1e'</span> <span class="k">if</span> <span class="n">m</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'Fold'</span><span class="p">)</span> <span class="k">else</span> <span class="p">(</span><span class="s1">'#8a5aa8'</span> <span class="k">if</span> <span class="n">m</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'zerop'</span><span class="p">)</span> <span class="k">else</span> <span class="s1">'#7a7a7a'</span><span class="p">)))</span>
 <span class="n">LAB</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">m</span><span class="p">:</span> <span class="n">m</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">' as first stage'</span><span class="p">,</span> <span class="s1">''</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">' first stage'</span><span class="p">,</span> <span class="s1">''</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'--max-seqs 10000 -e inf'</span><span class="p">,</span> <span class="s1">'10,000 candidates'</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">', GPU + 3D'</span><span class="p">,</span> <span class="s1">''</span><span class="p">)</span>
 <span class="k">for</span> <span class="n">ax</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">t</span> <span class="ow">in</span> <span class="p">((</span><span class="n">axs</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="s1">'p1000'</span><span class="p">,</span> <span class="s1">'precision at depth 1,000'</span><span class="p">),</span> <span class="p">(</span><span class="n">axs</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="s1">'r'</span><span class="p">,</span> <span class="s1">'share of 100 nearest neighbours found'</span><span class="p">),</span> <span class="p">(</span><span class="n">axs</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="s1">'ms'</span><span class="p">,</span> <span class="s1">'ms per query (7.5 million entries)'</span><span class="p">)):</span>
@@ -8030,7 +8045,7 @@ there, for our search as for Foldseek-GPU. The 0.1 s for ranking would then be a
 <span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">(</span><span class="n">rect</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">.2</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>
 <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">m</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">m</span><span class="p">):</span> <span class="n">fig</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="mf">.06</span> <span class="o">+</span> <span class="mf">.5</span> <span class="o">*</span> <span class="p">(</span><span class="n">i</span> <span class="o">//</span> <span class="mi">4</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">d</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mi">8</span> <span class="k">else</span> <span class="n">i</span> <span class="o">//</span> <span class="mi">5</span><span class="p">),</span> <span class="mf">.17</span> <span class="o">-</span> <span class="mf">.042</span> <span class="o">*</span> <span class="p">(</span><span class="n">i</span> <span class="o">%</span> <span class="p">(</span><span class="mi">4</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">d</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mi">8</span> <span class="k">else</span> <span class="mi">5</span><span class="p">)),</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s1">  </span><span class="si">{</span><span class="n">LAB</span><span class="p">(</span><span class="n">m</span><span class="p">)</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mf">6.5</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">COL</span><span class="p">(</span><span class="n">m</span><span class="p">),</span> <span class="n">va</span><span class="o">=</span><span class="s1">'center'</span><span class="p">)</span>
 <span class="n">fig</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="s1">'figures/nm_fig2_size_accuracy.pdf'</span><span class="p">);</span> <span class="n">fig</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="s1">'figures/nm_fig2_size_accuracy.png'</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">150</span><span class="p">);</span> <span class="n">display</span><span class="p">(</span><span class="n">fig</span><span class="p">);</span> <span class="n">plt</span><span class="o">.</span><span class="n">close</span><span class="p">(</span><span class="n">fig</span><span class="p">)</span>
-<span class="n">show</span><span class="p">(</span><span class="s1">'**Fig. 2.** Each point is one configuration of Table 1 (four variants are left out). Blue: this work. Grey: embedding as first stage. Green: Foldseek-GPU without C-alpha. Orange: Foldseek-GPU as distributed. Purple: zerop v2. Open symbol: estimated time.'</span><span class="p">)</span>
+<span class="n">show</span><span class="p">(</span><span class="s1">'**Fig. 2.** Each point is one configuration of Table 1 (some variants are left out). Blue: this work. Grey: embedding as first stage. Green: Foldseek-GPU without C-alpha. Orange: Foldseek-GPU as distributed. Purple: zerop v2. Open symbol: estimated time.'</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
@@ -8055,12 +8070,12 @@ there, for our search as for Foldseek-GPU. The 0.1 s for ranking would then be a
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-OutputArea-output" data-mime-type="text/markdown" tabindex="0">
-<p><strong>Fig. 2.</strong> Each point is one configuration of Table 1 (four variants are left out). Blue: this work. Grey: embedding as first stage. Green: Foldseek-GPU without C-alpha. Orange: Foldseek-GPU as distributed. Purple: zerop v2. Open symbol: estimated time.</p>
+<p><strong>Fig. 2.</strong> Each point is one configuration of Table 1 (some variants are left out). Blue: this work. Grey: embedding as first stage. Green: Foldseek-GPU without C-alpha. Orange: Foldseek-GPU as distributed. Purple: zerop v2. Open symbol: estimated time.</p>
 </div>
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=54b2e8a8">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=228b2a27">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8123,6 +8138,14 @@ there, for our search as for Foldseek-GPU. The 0.1 s for ranking would then be a
 </tr>
 <tr>
 <th>1</th>
+<td>this work, family ranking</td>
+<td>0.926</td>
+<td>0.755</td>
+<td>0.953</td>
+<td>0.798</td>
+</tr>
+<tr>
+<th>2</th>
 <td>this work, superposition only</td>
 <td>0.937</td>
 <td>0.775</td>
@@ -8130,7 +8153,7 @@ there, for our search as for Foldseek-GPU. The 0.1 s for ranking would then be a
 <td>0.799</td>
 </tr>
 <tr>
-<th>2</th>
+<th>3</th>
 <td>Foldseek-GPU without C-alpha, --max-seqs 10000 -e inf</td>
 <td>0.921</td>
 <td>0.750</td>
@@ -8138,7 +8161,7 @@ there, for our search as for Foldseek-GPU. The 0.1 s for ranking would then be a
 <td>0.776</td>
 </tr>
 <tr>
-<th>3</th>
+<th>4</th>
 <td>Foldseek-GPU, --max-seqs 10000 -e inf</td>
 <td>0.926</td>
 <td>0.758</td>
@@ -8146,7 +8169,7 @@ there, for our search as for Foldseek-GPU. The 0.1 s for ranking would then be a
 <td>0.792</td>
 </tr>
 <tr>
-<th>4</th>
+<th>5</th>
 <td>Foldseek-GPU, -e inf</td>
 <td>0.912</td>
 <td>0.638</td>
@@ -8154,7 +8177,7 @@ there, for our search as for Foldseek-GPU. The 0.1 s for ranking would then be a
 <td>0.668</td>
 </tr>
 <tr>
-<th>5</th>
+<th>6</th>
 <td>Foldseek-GPU, default</td>
 <td>0.893</td>
 <td>0.593</td>
@@ -8162,7 +8185,7 @@ there, for our search as for Foldseek-GPU. The 0.1 s for ranking would then be a
 <td>0.619</td>
 </tr>
 <tr>
-<th>6</th>
+<th>7</th>
 <td>embedding first stage, 3,000 candidates</td>
 <td>0.883</td>
 <td>0.582</td>
@@ -8170,7 +8193,7 @@ there, for our search as for Foldseek-GPU. The 0.1 s for ranking would then be a
 <td>0.681</td>
 </tr>
 <tr>
-<th>7</th>
+<th>8</th>
 <td>zerop v2, GPU + 3D, 1,000 candidates</td>
 <td>0.935</td>
 <td>0.718</td>
@@ -8184,7 +8207,7 @@ there, for our search as for Foldseek-GPU. The 0.1 s for ranking would then be a
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c5759d9c">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=27eb06e3">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8287,7 +8310,7 @@ there, for our search as for Foldseek-GPU. The 0.1 s for ranking would then be a
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=27ea6dde">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=9ae3289a">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8303,12 +8326,12 @@ reason is that a vector describes a whole chain, while many neighbours share onl
 <ul>
 <li><em>Memory is not reduced.</em> The strings are unpacked into memory when a search session starts, one byte per residue each for 3Di (on the GPU) and amino acids (in host memory). At a billion entries this is 264 GB of each. Unpacking took 27 s with 16 threads for 7.5 million entries, which extrapolates to one hour for a billion.</li>
 <li><em>Time is a sum of two measured parts.</em> One of them was measured while other programs used the CPUs.</li>
-<li><em>Score and reference are both TM-scores.</em> The gain is in finding similar shapes. Members of the same SCOPe superfamily are not found more often.</li>
+<li><em>Score and reference are both TM-scores.</em> The gain of the main ranking is in finding similar shapes. For relatives the second ranking is needed, and on SCOPe40 superfamilies zerop v2 remains better.</li>
 <li><em>No search at a billion entries was run.</em> Sizes are measured at 7.5 million entries and scale linearly. Times at a billion are extrapolated, except for the scan
 of synthetic codes. Accuracy at a billion entries is unknown. The scan needs 264 GB of GPU memory there, about six 48-GB GPUs, unless the string is streamed or split.</li>
 <li><em>The size of Foldseek-GPU is not optimised.</em> Compressed strings and names would shrink it further, with or without coordinates.</li>
 <li><em>zerop v2 ran with 1,000 candidates</em>, its default, and the other tools with up to 10,000.</li>
-<li><em>Domain benchmarks.</em> The new ranking has not been run on SCOPe40 or CATH. Extended Data Tables 2 and 3 show the vector as first stage.</li>
+<li><em>The second ranking was designed after the first had been tested on SCOPe40 and CATH.</em> Its form was chosen on development folds only, but the wish for it came from the test results.</li>
 <li><em>Host memory.</em> The rerank of the vector shortlist keeps 256 bytes per entry in host memory (256 GB at a billion entries). The search with the 3Di scan does not need it.</li>
 <li><em>Fitted parts.</em> The codec is fitted on AlphaFold entries outside the benchmark, and the 3Di alphabet comes from Foldseek (Supplementary Note 2). Vectors and codes, which the final search does not use, are fitted on SCOPe development folds and 100,000 random entries of the database.</li>
 <li><em>The reference pool</em> for the 100 nearest neighbours consists of the best entries of two exhaustive searches (zerop and Foldseek), so a neighbour that both miss is not counted.
@@ -8318,7 +8341,7 @@ Exhaustive Foldseek contributes to the pool, which favours the 3Di string. Other
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=8079930d">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=d0e85d63">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8336,13 +8359,13 @@ matrix, square root, projection fitted on development folds; weight 0.5). Half o
 Vectors are compressed to 256 bits by iterative quantization<sup>11</sup> and scanned; the best 30,000 entries are reranked with 256-byte vectors. "Supervised" adds within-class covariance normalisation<sup>12</sup>
 fitted on the superfamilies of the development folds.</p>
 <p><strong>Search.</strong> Candidates are the best 10,000 entries of the ungapped GPU prefilter of Foldseek<sup>3,5</sup> with default scoring. They are aligned by Foldseek's local alignment of 3Di and amino acid letters. For each hit the C-alpha trace is decoded, and the aligned residue pairs are superposed so that the TM-score<sup>13</sup> with the length of the query is maximal. We use that the maximum of the sum of 1/(1+d²/d0²) is a fixed point of a least-squares superposition with weights 1/(1+d²/d0²)², and iterate
-from the superposition of all pairs, for up to 12 rounds. The 3,000 hits with the highest score are realigned: a global alignment on 1/(1+d²/d0²) between all residues, with a gap opening penalty of 0.6 and no extension penalty as in TM-align<sup>8</sup>, followed by the same superposition, for up to two rounds. Hits are sorted by the resulting TM-score. The numbers 3,000 and two and the single start were chosen on the queries of Table 1.
+from the superposition of all pairs, for up to 12 rounds. The 3,000 hits with the highest score are realigned: a global alignment on 1/(1+d²/d0²) between all residues, with a gap opening penalty of 0.6 and no extension penalty as in TM-align<sup>8</sup>, followed by the same superposition, for up to two rounds. Hits are sorted by the resulting TM-score. The numbers 3,000 and two and the single start were chosen on the queries of Table 1. The family ranking sorts the same hits by b · t · (Lq/Lt)^½, with b the bit score of the string alignment, t the TM-score and Lq and Lt the lengths of query and hit. On the SCOPe development folds it had the highest mean ROC5 of the three levels among t, bt, t(Lq/Lt)^½, b·t·(Lq/Lt)^½, and the two products with Lq/max(Lq, Lt).
 The program is written in C++ for CPUs. The query uses its original coordinates.</p>
 <p><strong>Alignment with features</strong> (rows with an embedding or with feature alignment). Candidates are decoded and their features computed. They are aligned to the query by local alignment<sup>14</sup> with affine gaps<sup>15</sup> on the scores of zerop (feature cosine and 1.4 times BLOSUM62<sup>16</sup>; gap open 21, extend 2.1). The score, divided by the square root of
 the shorter length, selects the candidates that are superposed and rescored by TM-score<sup>13</sup>: 1,000 of 3,000, or 3,000 of 10,000.</p>
 <p><strong>Settings of the other tools.</strong> Foldseek-GPU: default (1,000 candidates); <code>-e inf</code>, which reports hits without a limit on the E-value; and <code>--max-seqs 10000 -e inf</code>, which also aligns 10,000 candidates. Without C-alpha files the same program and settings are used; it reports that coordinates are missing and ranks by its string alignment score. zerop v2: diagonal GPU prefilter, 1,000 candidates (default), rescoring in 3D.</p>
 <p><strong>Benchmarks.</strong> SCOPe40 2.01<sup>17</sup>: 11,202 domains with complete backbones. Folds were split at random into development (392 folds, 3,388 domains) and test (802 folds, 7,814 domains). Everything that is fitted on SCOPe uses development
-folds only. CATH 4.2 S40<sup>18</sup>: 1,000 random queries against 30,744 domains. Pairwise alignment: HOMSTRAD<sup>19</sup>, MALIDUP<sup>20</sup> and MALISAM<sup>21</sup> (Supplementary Table 2).</p>
+folds only. CATH 4.2 S40<sup>18</sup>: 1,000 random queries against 30,744 domains. On both sets our search used 10,000 candidates, the codec fitted on AlphaFold entries, and the CPU version of the ungapped scan. On SCOPe40 this is nearly every target, so Foldseek-GPU with all targets is the matching comparison; zerop v2 used 1,000 candidates. Pairwise alignment: HOMSTRAD<sup>19</sup>, MALIDUP<sup>20</sup> and MALISAM<sup>21</sup> (Supplementary Table 2).</p>
 <p><strong>Accuracy on domains.</strong> ROC5 is the share of true positives ranked before the fifth false positive, averaged over queries. Positives are members of the same family; of the same
 superfamily but another family; and of the same fold but another superfamily. False positives have another fold (SCOPe) or topology (CATH).</p>
 <p><strong>Accuracy at 7.5 million entries.</strong> The queries are 300 SCOPe40 domains from test folds. Precision at depth k is the share of the first k results with a TM-score of at least 0.5, normalised by the
@@ -8356,7 +8379,7 @@ command with a running GPU server and 16 threads, median of three repeats withou
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=9ad44f83">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=40db6919">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8367,7 +8390,7 @@ command with a running GPU server and 16 threads, median of three repeats withou
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=60f835ed">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=f898a4ef">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>

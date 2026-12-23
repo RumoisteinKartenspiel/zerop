@@ -1,5 +1,6 @@
 method,query,shorter chain,target,"shorter chain, similar length","hit length / query length, median"
 this work,0.78,0.798,0.252,0.346,2.25
+"this work, family ranking",0.732,0.781,0.377,0.488,1.48
 "embedding, 3,000 candidates",0.588,0.679,0.522,0.624,1.08
 "embedding, 10,000 candidates",0.675,0.76,0.549,0.678,1.12
 "3Di scan with feature alignment, 10,000 candidates",0.745,0.787,0.345,0.454,1.62
