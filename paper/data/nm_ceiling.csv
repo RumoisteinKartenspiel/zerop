@@ -46,6 +46,9 @@ first stage,entries kept,share of the 100 nearest neighbours
 "embedding, full vectors, supervised metric",750376,0.807
 "embedding, full vectors, supervised metric",1500753,0.873
 "embedding, full vectors, supervised metric",3751884,0.952
+"supervised embedding, as timed",1000,0.289
+"supervised embedding, as timed",3000,0.351
+"supervised embedding, as timed",10000,0.424
 union of supervised embedding and 3Di scan,1000,0.667
 union of supervised embedding and 3Di scan,3000,0.758
 union of supervised embedding and 3Di scan,10000,0.828

@@ -1,5 +1,6 @@
 shortlist,first stage,"rerank of 30,000 (host RAM)",decode,feature computation,alignment and 3D rescoring,total ms/query
 "embedding, 3,000, feature alignment",0.7,8.4,6.2,331,31.9,378
 "embedding, 10,000, feature alignment",0.7,8.4,15.5,856,84.7,965
-"this work: 3Di scan, 10,000, string alignment",65.6,,~55,,~99,~219
-"3Di scan, 10,000, feature alignment",65.6,,25.0,~1856,~410,~2356
+"this work: 3Di scan, 10,000, string alignment",65.6,,~55,,~99,230
+"3Di scan, 10,000, feature alignment",65.6,,25.0,1514.0,236.1,1841
+"3Di scan, 3,000, feature alignment",65.7,,10.8,648.3,40.9,766
