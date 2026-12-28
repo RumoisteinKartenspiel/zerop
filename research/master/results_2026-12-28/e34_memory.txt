@@ -1,0 +1,6 @@
+src0 1 2289 MiB load 124.73
+src 1 1581 MiB load 114.27
+src0 2 2289 MiB load 120.21
+src 2 1581 MiB load 161.97
+src0 3 2289 MiB load 131.43
+src 3 1581 MiB load 128.95

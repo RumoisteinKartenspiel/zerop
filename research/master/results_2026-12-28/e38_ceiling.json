@@ -1,0 +1,113 @@
+{
+ "definition": "E4c (2026-12-20): where is recall lost at 7.5 M - in the Stage-1 shortlist or in the rescoring?\nSame truth as e4_recall.py (per query the 100 closest entries by TM-align qTM, and shorter-chain, among the fully assessed\npool), full 7.5 M only. For each shortlist dump (contam/dump50k*.<method>@all.npz, 300 set-A TEST queries) the share of the\ntruth inside the shortlist top K = 1k, 3k, 10k, 20k, 50k. This is the ceiling any rescoring of that shortlist can reach.\nusage: e4c_ceiling.py OUT.json DUMP.npz [...]",
+ "dumps": {
+  "dump_chain.npz": {
+   "ceiling@1000_query": 0.27376666666666666,
+   "ceiling@3000_query": 0.32706666666666667,
+   "ceiling@10000_query": 0.38676666666666665,
+   "ceiling@20000_query": 0.42333333333333334,
+   "ceiling@50000_query": 0.47603333333333336,
+   "ceiling@1000_shorter": 0.27243333333333336,
+   "ceiling@3000_shorter": 0.32303333333333334,
+   "ceiling@10000_shorter": 0.38330000000000003,
+   "ceiling@20000_shorter": 0.4208666666666666,
+   "ceiling@50000_shorter": 0.47673333333333334
+  },
+  "dump_domains.npz": {
+   "ceiling@1000_query": 0.5063666666666667,
+   "ceiling@3000_query": 0.5881666666666666,
+   "ceiling@10000_query": 0.6599,
+   "ceiling@20000_query": 0.6958000000000001,
+   "ceiling@50000_query": 0.7416333333333334,
+   "ceiling@1000_shorter": 0.44383333333333325,
+   "ceiling@3000_shorter": 0.5145333333333334,
+   "ceiling@10000_shorter": 0.5814333333333334,
+   "ceiling@20000_shorter": 0.6192000000000001,
+   "ceiling@50000_shorter": 0.6689666666666667
+  },
+  "dump_equal.npz": {
+   "ceiling@1000_query": 0.3818333333333333,
+   "ceiling@3000_query": 0.4594,
+   "ceiling@10000_query": 0.5406333333333333,
+   "ceiling@20000_query": 0.5861,
+   "ceiling@50000_query": 0.6424333333333333,
+   "ceiling@1000_shorter": 0.35590000000000005,
+   "ceiling@3000_shorter": 0.4226,
+   "ceiling@10000_shorter": 0.49803333333333333,
+   "ceiling@20000_shorter": 0.5425333333333334,
+   "ceiling@50000_shorter": 0.5992333333333333
+  },
+  "dump50k.gp20k@all.npz": {
+   "ceiling@1000_query": 0.6725,
+   "ceiling@3000_query": 0.7529333333333333,
+   "ceiling@10000_query": 0.8208666666666666,
+   "ceiling@20000_query": 0.8502666666666666,
+   "ceiling@1000_shorter": 0.6144666666666666,
+   "ceiling@3000_shorter": 0.6898333333333334,
+   "ceiling@10000_shorter": 0.7587666666666667,
+   "ceiling@20000_shorter": 0.7908
+  }
+ },
+ "paired": {
+  "dump_domains.npz - dump_chain.npz @1000_query": [
+   0.2326,
+   0.20009441514299098,
+   0.2691647409396605
+  ],
+  "dump_domains.npz - dump_chain.npz @1000_shorter": [
+   0.1714,
+   0.14031016034629923,
+   0.20835883926063975
+  ],
+  "dump_domains.npz - dump_chain.npz @10000_query": [
+   0.27313333333333334,
+   0.23380222584029017,
+   0.3178274201127819
+  ],
+  "dump_domains.npz - dump_chain.npz @10000_shorter": [
+   0.19813333333333333,
+   0.1589547174941541,
+   0.24466249964973236
+  ],
+  "dump_domains.npz - dump_equal.npz @1000_query": [
+   0.12453333333333333,
+   0.1007450579488301,
+   0.1499616134751773
+  ],
+  "dump_domains.npz - dump_equal.npz @1000_shorter": [
+   0.08793333333333334,
+   0.06459259786972658,
+   0.11374170918367346
+  ],
+  "dump_domains.npz - dump_equal.npz @10000_query": [
+   0.11926666666666667,
+   0.09450175564039377,
+   0.14495566955112435
+  ],
+  "dump_domains.npz - dump_equal.npz @10000_shorter": [
+   0.08340000000000002,
+   0.05999911660777383,
+   0.10836046275132682
+  ],
+  "dump_domains.npz - dump50k.gp20k@all.npz @1000_query": [
+   -0.16613333333333336,
+   -0.20385230208876154,
+   -0.1280733914309734
+  ],
+  "dump_domains.npz - dump50k.gp20k@all.npz @1000_shorter": [
+   -0.17063333333333333,
+   -0.20488608629526728,
+   -0.1380417123037605
+  ],
+  "dump_domains.npz - dump50k.gp20k@all.npz @10000_query": [
+   -0.16096666666666667,
+   -0.20033079456566485,
+   -0.1198859730064729
+  ],
+  "dump_domains.npz - dump50k.gp20k@all.npz @10000_shorter": [
+   -0.17733333333333332,
+   -0.21327680575392766,
+   -0.13985280764635608
+  ]
+ }
+}

@@ -1,4 +1,4 @@
-"""E35: search of the paper on 80 % of the full AFDB50 (every entry whose C-alpha record is in the first 102 GB of the archive) + SCOPe40.
+"""E35: search of the paper on 66 % of the full AFDB50 (every entry whose C-alpha record is in the first 88 GB of the archive) + SCOPe40.
  e35_af50.py lists  G ALN_A ALN_B    string.<set>.tsv (Foldseek's own order, first 1,000), pairs.npz (all hits: query key, FSDB key or SCOPe key), hits.keys (AFDB keys)
  e35_af50.py pref   G                prefilter tables of the same hits, for Foldseek's alignment with C-alpha (subset database and SCOPe database)
  e35_af50.py merge  G                ca.<set>.tsv from the two alignment tables, first 1,000 by bits

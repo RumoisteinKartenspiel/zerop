@@ -8,7 +8,7 @@ FG=/home/noahh/frontier_testbed/foldfusion_master/tools/bin/foldseek-gpu; TH=40;
 for i in $(seq 1 1500); do [ -e $E/E35_LISTS ] && break; sleep 60; done; [ -e $E/E35_LISTS ] || fail "no lists"
 [ -s $G/hits.keys ] || nice -n 19 $P e35_af50.py lists $G $G/A/aln $G/B/aln > $O/lists.log 2>&1 || fail "lists"
 if [ ! -s $G/sub.ok ]; then C=$(ls -d /dev/shm/foldfusion_master/afdb50_chunks) || fail "chunks gone"
-  cat $C/c* | gzip -dc 2>/dev/null | nice -n 19 $W/phase3/big/zstream extract $G/hits.keys $F $G/sub_ca > $O/extract.json || fail "extract"; sort -n -k1,1 $G/sub_ca.index -o $G/sub_ca.index; cp ${sample}_ca.dbtype $G/sub_ca.dbtype
+  source $W/jobs/af50_chunks.sh; af50_stream | gzip -dc 2>/dev/null | nice -n 19 $W/phase3/big/zstream extract $G/hits.keys $F $G/sub_ca > $O/extract.json || fail "extract"; sort -n -k1,1 $G/sub_ca.index -o $G/sub_ca.index; cp ${sample}_ca.dbtype $G/sub_ca.dbtype
   [ $(wc -l < $G/sub_ca.index) = $(wc -l < $G/hits.keys) ] || fail "records missing"
   for x in "" _ss _h; do [ -s $F$x.dbtype ] || cp $sample$x.dbtype $G/sub$x.dbtype; $FG createsubdb $G/hits.keys $F$x $G/sub$x --subdb-mode 0 -v 1 || fail "subdb $x"; done
   # createsubdb links sub.lookup, sub_mapping and sub_taxonomy to the source database: remove the links BEFORE writing (2026-12-28: a write through this link emptied a shared lookup in the rehearsal)

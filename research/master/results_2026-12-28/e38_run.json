@@ -1,0 +1,17 @@
+{
+ "definition": "E38: whole-chain vectors against domain-level vectors in the vector shortlist, 7.5 M AFDB entries + SCOPe40, 300 set-A queries.\nScore of a chain = max over its vectors x of q.x - 0.5 r(x); x = [t0, sqrt(0.5) z3], r(x) = mean of the 5 largest similarities to one fixed sample of 20,000 whole-chain vectors (\"sum0.5+csls\").\nModes: chain (whole-chain vector only), domains (whole chain + structural domains, phase3/dom/domcut), equal (control: whole chain + the same number of pieces of equal length).\nRuns in chunks of rows; pieces, features and vectors of a chunk are deleted. usage: e38_domvec.py WORKDIR OUTDIR [MAXCHUNKS]",
+ "rows": 7503768,
+ "pieces": {
+  "domains": {
+   "cut": 1940376,
+   "trimmed": 1873975,
+   "pieces": 7035869
+  },
+  "equal": {
+   "cut": 1940376,
+   "trimmed": 1873975,
+   "pieces": 8909844
+  }
+ },
+ "wall_s": 4638.453977823257
+}

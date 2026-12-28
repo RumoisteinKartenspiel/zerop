@@ -1,7 +1,7 @@
 #!/bin/bash
 # TIMEOUT: 100000
 # NOSTEAL
-# E35 (2026-12-28, STATUS "Planned" 3): the whole search end to end on the full AFDB50 as far as its C-alpha records were received (about 80 % of 66.7 M entries, the first ones of the archive) + SCOPe40.
+# E35 (2026-12-28, STATUS "Planned" 3): the whole search end to end on the full AFDB50 as far as its C-alpha records were received (about 66 % of 66.7 M entries, the first ones of the archive) + SCOPe40.
 # Compact database scratch/af50/store* (E33) + SCOPe store. (1) start of a session: zload; (2) Foldseek-GPU string scan through its GPU server, 10,000 hits, + second stage (trace decoded on the GPU; CPU version for
 # comparison), 300 queries of set A in one batch, 3 repeats without a foreign GPU process, load recorded; (3) lists for sets A and B, all rankings. The lists are scored in zr_e36 (CPU).
 source /home/noahh/frontier_testbed/zerop_master/jobs/s_common.sh; source $W/jobs/gpu_guard.sh; O=$W/e_review/nm/e35; G=$W/scratch/af50; M=$G/mem; R=/dev/shm/zerop_master/af50; mkdir -p $O $M; export CUDA_VISIBLE_DEVICES=6 TMPDIR=$G; unset OMP_NUM_THREADS; rm -f $O/notes.txt

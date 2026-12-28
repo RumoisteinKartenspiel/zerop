@@ -689,3 +689,12 @@ From here on times come from `date`.
 - E36 rehearsed on 94,134 entries (all steps; scoring stopped after the pair list was complete, to stay within 50 threads).
 - E34 by hand: peak GPU memory of the scan at 7.5 M 1,604 MiB (5 bits) against 2,312 MiB (unmodified); the difference is 0.375 bytes per residue, as expected. The patch is in the binary (checked), lists identical.
 - E35 rehearsed on 94,134 entries (GPU server, both second stages, lists); its 5-bit part was tested by hand only.
+- 20:10 UTC: the shared AFDB50 pass ends at 88 GB instead of 102 GB: C-alpha for about 66 % of the 66,725,340 entries (~44 M), not 80 % as written above; sequences, 3Di and headers are complete. Jobs now read only complete, consecutive chunks
+  (`jobs/af50_chunks.sh`), never `.part` files. No further large download.
+- E38 result (e), 7.5 M, set A, share of the 100 closest entries (exact TM-align, query-normalised) in the first 1,000 / 10,000 / 50,000 candidates: whole-chain vector 0.274 / 0.387 / 0.476; whole chain + structural domains 0.506 / 0.660 / 0.742;
+  whole chain + equal-length pieces 0.382 / 0.541 / 0.642; string scan 0.672 / 0.821 (0.850 at 20,000). At 10,000: domains minus whole chain +0.273 [+0.234, +0.318], minus equal pieces +0.119 [+0.095, +0.145], minus string scan
+  -0.161 [-0.200, -0.120]. So most of what one vector per chain loses is lost by averaging over domains, but vectors still find fewer neighbours than the string scan. Cost: 7.0 M extra vectors for 7.5 M chains (1.9 per entry
+  in total). Caveats: the queries are single domains; the truth pool comes from string and vector searches (0p, Foldseek), not from domain vectors, which can only lower their recall; SCOPe hits do not count as truth.
+- E30b had compressed `p8s_500000/dense_truth50k.tsv`, which the truth scripts read: restored. If `phase1/e_summary.py` is run again, first restore `fs_scope/fsgpu_maxall_einf_scope.tsv`, `v2/v2_scope_cpu_r1.tsv`, `lz/u3000/*`.
+- E34 result (c), 7.5 M, 300 queries, GPU server: lists of 10,000 identical for all 300 queries; GPU memory 1,581 against 2,289 MiB; median 74.8 (72.7-82.3) against 72.6 (71.7-74.2) ms per query, 9 runs each, alternating, no foreign GPU process,
+  load 102-219. The patch only supports a database that fits into GPU memory as a whole. Not integrated into Foldseek's search command (built on FoldMason's copy of the library).

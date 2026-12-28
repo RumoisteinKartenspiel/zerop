@@ -1,0 +1,14 @@
+{
+ "queries": 300,
+ "rows": 3000000,
+ "unmodified twice": {
+  "queries_identical": 300,
+  "queries_same_set_and_scores": 300,
+  "queries_same_score_list": 300
+ },
+ "5 bits": {
+  "queries_identical": 300,
+  "queries_same_set_and_scores": 300,
+  "queries_same_score_list": 300
+ }
+}

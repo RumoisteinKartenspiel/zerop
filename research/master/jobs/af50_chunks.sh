@@ -1,0 +1,2 @@
+# source me: af50_stream writes the shared compressed prefix of afdb50.tar.gz to stdout: complete chunks c000, c001, ... (1e9 bytes each) up to the first gap. No .part files: they may hold wrong bytes.
+af50_stream() { local C=/dev/shm/foldfusion_master/afdb50_chunks i f n=0; for i in $(seq -f %03g 0 199); do f=$C/c$i; [ "$(stat -c %s $f 2>/dev/null)" = 1000000000 ] || break; cat $f; n=$((n + 1)); done; echo "af50_stream: $n chunks" >&2; }
