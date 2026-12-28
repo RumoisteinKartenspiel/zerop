@@ -1,8 +1,10 @@
 # Now (2026-12-28): what to do next
-1. Queues: `cat queue/zerop*/status`; markers `e_review/nm/e3?/E3?_DONE`, failures `e_review/nm/e3?/notes.txt`. Order on GPU 6: E31, E32, E34, E38, E35, E39. CPU: E33, then E36 (waits for E35).
-2. After each job: numbers into PROGRESS.md, STATUS.md and the paper tables (`/home/noahh/zerop/paper`). E31 closes "missing 1" of STATUS.md.
-3. After E36: `scratch/af50/mem` and the hit subset can go; the stores stay if the disk rule (500 GB for both projects) allows it.
-4. E33 needs `data/afdb50_large/READY`; a reboot before that loses the chunks (RAM) and no second download is allowed.
+1. Done 2026-12-28: E31 (v2, 10,000 candidates), E32 (GPU decode, identical), E33 (stores of 43.5 M entries), E34 (5-bit scan), E38 (domain vectors). Running or queued: E35 (GPU 6, lane zerop), then E39 (quiet times, load < 80;
+   writes "machine stayed busy" and no times otherwise); E36 (lane zerop_cpu2) starts by itself after E35. Markers `e_review/nm/e3?/E3?_DONE`, failures `e_review/nm/e3?/notes.txt`.
+2. When E35 and E36 are done: times, 5-bit scan at 43.5 M (`e35/scan5`) and accuracy (`e36/eval.json`) into PROGRESS.md, STATUS.md and the paper; always state the 65 % coverage (first part of the archive, not a random sample).
+   zerop v2 was not run at that size. Check that `data/afdb50_large/CA_DONE_zerop` exists (E36 creates it after reading the hits; the chunks in RAM must stay until then).
+3. Then delete `scratch/af50/{mem,sub*,A,B}` (about 20 GB). The test bed is close to the 500 GB disk rule (478 GB at 21:22 UTC).
+4. Paper: E32/E39, E34 and E38 are in STATUS.md but not yet in the paper; only E31 is.
 
 ## 05:20 state (borrowed lanes end 06:00; GPU 6 lane still STOPped)
 Done since 03:40: tool modes measured at 5 / 7.5 M (sensitive 0.505 P@1000 at 38 ms engine at 7.5 M vs Foldseek-GPU default

@@ -698,3 +698,5 @@ From here on times come from `date`.
 - E30b had compressed `p8s_500000/dense_truth50k.tsv`, which the truth scripts read: restored. If `phase1/e_summary.py` is run again, first restore `fs_scope/fsgpu_maxall_einf_scope.tsv`, `v2/v2_scope_cpu_r1.tsv`, `lz/u3000/*`.
 - E34 result (c), 7.5 M, 300 queries, GPU server: lists of 10,000 identical for all 300 queries; GPU memory 1,581 against 2,289 MiB; median 74.8 (72.7-82.3) against 72.6 (71.7-74.2) ms per query, 9 runs each, alternating, no foreign GPU process,
   load 102-219. The patch only supports a database that fits into GPU memory as a whole. Not integrated into Foldseek's search command (built on FoldMason's copy of the library).
+- E33 done: 43,465,746 AFDB50 entries (65.1 % of 66,725,340; first 88 GB of the archive), 11.74 G residues, stores 18.4 GB, 1.569 B/residue with the SCOPe store, trace rmsd 0.225 A; unpacking at the start of a session 87 s (40 threads).
+- E35 running at 21:36 UTC, 43,476,957 entries: Foldseek scan + string alignment 490 (479-515) ms per query (3 runs, load 89-104), whole search with GPU decode 572 ms (first run, load 160).
