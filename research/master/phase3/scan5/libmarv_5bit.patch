@@ -1,0 +1,248 @@
+diff -ruN src0/lib/foldseek/lib/mmseqs/lib/libmarv/src/cudasw4.cuh src/lib/foldseek/lib/mmseqs/lib/libmarv/src/cudasw4.cuh
+--- src0/lib/foldseek/lib/mmseqs/lib/libmarv/src/cudasw4.cuh	2026-12-28 18:57:16.350978436 +0000
++++ src/lib/foldseek/lib/mmseqs/lib/libmarv/src/cudasw4.cuh	2026-12-28 18:57:16.526976755 +0000
+@@ -357,7 +357,7 @@
+                 //d_overflow_positions_vec.resize(numCopyBuffers);
+ 
+                 size_t memoryRequiredForFullDB = 0;
+-                memoryRequiredForFullDB += numSubjectBytes; // d_fulldb_chardata
++                memoryRequiredForFullDB += packed5::bytes(numSubjectBytes); // d_fulldb_chardata
+                 memoryRequiredForFullDB += sizeof(SequenceLengthT) * numSubjects; //d_fulldb_lengthdata
+                 memoryRequiredForFullDB += sizeof(size_t) * (numSubjects+1); //d_fulldb_offsetdata
+                 //memoryRequiredForFullDB += sizeof(ReferenceIdT) * numSubjects * 2; //d_overflow_positions_vec
+@@ -381,6 +381,7 @@
+                         //d_overflow_positions_vec[i].resize(numSubjects);
+                     }
+                 }else{
++                    throw std::runtime_error("5-bit database: does not fit into GPU memory");
+                     //allocate a double buffer for batch transfering
+                     size_t memoryRequiredForBatchedProcessing = 0;
+                     memoryRequiredForBatchedProcessing += maxBatchBytes * numCopyBuffers; // d_chardata_vec
+@@ -517,6 +518,7 @@
+                         //d_overflow_positions_vec[i].resize(numSubjects);
+                     }
+                 }else{
++                    throw std::runtime_error("5-bit database: does not fit into GPU memory");
+                     //allocate a double buffer for batch transfering
+                     size_t memoryRequiredForBatchedProcessing = 0;
+                     memoryRequiredForBatchedProcessing += maxBatchBytes * numCopyBuffers; // d_chardata_vec
+diff -ruN src0/lib/foldseek/lib/mmseqs/lib/libmarv/src/dbbatching.cuh src/lib/foldseek/lib/mmseqs/lib/libmarv/src/dbbatching.cuh
+--- src0/lib/foldseek/lib/mmseqs/lib/libmarv/src/dbbatching.cuh	2026-12-28 18:57:16.350978436 +0000
++++ src/lib/foldseek/lib/mmseqs/lib/libmarv/src/dbbatching.cuh	2026-12-28 18:57:16.527976746 +0000
+@@ -1,6 +1,7 @@
+ #ifndef DBBATCHING_CUH
+ #define DBBATCHING_CUH
+ 
++#include "packed5.cuh"
+ #include "config.hpp"
+ 
+ #include <vector>
+@@ -54,19 +55,14 @@
+     ){
+         size_t usedBytes = 0;
+         size_t usedSeq = 0;
++        std::vector<packed5::Piece> pieces;
+         for(const auto& copyRange : plan.copyRanges){
+             const auto& dbPartition = dbPartitions[copyRange.currentCopyPartition];
+             const auto& firstSeq = copyRange.currentCopySeqInPartition;
+             const auto& numToCopy = copyRange.numToCopy;
+             size_t numBytesToCopy = dbPartition.offsets()[firstSeq + numToCopy] - dbPartition.offsets()[firstSeq];
+     
+-            cudaMemcpyAsync(
+-                d_chardata + usedBytes,
+-                dbPartition.chars() + dbPartition.offsets()[firstSeq],
+-                numBytesToCopy,
+-                H2D,
+-                stream
+-            ); CUERR;
++            pieces.push_back({dbPartition.chars() + dbPartition.offsets()[firstSeq], numBytesToCopy});
+             cudaMemcpyAsync(
+                 d_lengthdata + usedSeq,
+                 dbPartition.lengths() + firstSeq,
+@@ -96,6 +92,7 @@
+             usedBytes += numBytesToCopy;
+             usedSeq += numToCopy;
+         }
++        packed5::upload(pieces, d_chardata, stream); CUERR;
+     };
+     
+     void executePinnedCopyPlanSerial(
+diff -ruN src0/lib/foldseek/lib/mmseqs/lib/libmarv/src/gpudatabaseallocation.cuh src/lib/foldseek/lib/mmseqs/lib/libmarv/src/gpudatabaseallocation.cuh
+--- src0/lib/foldseek/lib/mmseqs/lib/libmarv/src/gpudatabaseallocation.cuh	2026-12-28 18:57:16.350978436 +0000
++++ src/lib/foldseek/lib/mmseqs/lib/libmarv/src/gpudatabaseallocation.cuh	2026-12-28 18:57:16.524976774 +0000
+@@ -2,6 +2,7 @@
+ #define GPU_DATABASE_ALLOCATION_CUH
+ 
+ #include "config.hpp"
++#include "packed5.cuh"
+ 
+ #include "hpc_helpers/simple_allocation.cuh"
+ 
+@@ -23,7 +24,7 @@
+ 
+     GpuDatabaseAllocation() : GpuDatabaseAllocation(0,0) {}
+     GpuDatabaseAllocation(size_t numChars, size_t numSubjects){
+-        d_fulldb_chardata.resize(numChars);
++        numCharsUnpacked = numChars; d_fulldb_chardata.resize(packed5::bytes(numChars));
+         d_fulldb_lengthdata.resize(numSubjects);
+         d_fulldb_offsetdata.resize(numSubjects+1);
+     }
+@@ -48,14 +49,15 @@
+     }
+ 
+     size_t getNumChars() const override{
+-        return d_fulldb_chardata.size();
++        return numCharsUnpacked;
+     }
+ 
+     size_t getNumSubjects() const override{
+         return d_fulldb_lengthdata.size();
+     }
+ 
+-    helpers::SimpleAllocationDevice<char, 0> d_fulldb_chardata;
++    size_t numCharsUnpacked = 0;
++    helpers::SimpleAllocationDevice<char, 0> d_fulldb_chardata;   // 5 bits per residue
+     helpers::SimpleAllocationDevice<SequenceLengthT, 0> d_fulldb_lengthdata;
+     helpers::SimpleAllocationDevice<size_t, 0> d_fulldb_offsetdata;
+ };
+diff -ruN src0/lib/foldseek/lib/mmseqs/lib/libmarv/src/marv.cu src/lib/foldseek/lib/mmseqs/lib/libmarv/src/marv.cu
+--- src0/lib/foldseek/lib/mmseqs/lib/libmarv/src/marv.cu	2026-12-28 18:57:16.352978417 +0000
++++ src/lib/foldseek/lib/mmseqs/lib/libmarv/src/marv.cu	2026-12-28 18:57:16.527976746 +0000
+@@ -162,6 +162,7 @@
+     std::shared_ptr<cudasw4::MMseqsDB> dbPtr(static_cast<cudasw4::MMseqsDB*>(db), doNothingDeleter);
+     cudasw4::CudaSW4* sw = static_cast<cudasw4::CudaSW4*>(cudasw);
+     sw->setDatabase(dbPtr);
++    sw->prefetchDBToGpus();   // the 5-bit form is always uploaded as a whole
+ }
+ 
+ std::string Marv::getDbMemoryHandle() {
+diff -ruN src0/lib/foldseek/lib/mmseqs/lib/libmarv/src/packed5.cuh src/lib/foldseek/lib/mmseqs/lib/libmarv/src/packed5.cuh
+--- src0/lib/foldseek/lib/mmseqs/lib/libmarv/src/packed5.cuh	1970-01-01 00:00:00.000000000 +0000
++++ src/lib/foldseek/lib/mmseqs/lib/libmarv/src/packed5.cuh	2026-12-28 18:57:16.522976794 +0000
+@@ -0,0 +1,43 @@
++#ifndef MARV_PACKED5_CUH
++#define MARV_PACKED5_CUH
++// Database residues with 5 bits each in GPU memory (zerop fork, 2026-12-28). Residue i of the database occupies bits 5 i .. 5 i + 4 (little endian). Every sequence starts at a multiple of 4 residues, so four
++// residues (20 bits) always lie in two neighbouring 32-bit words. Codes above 20 (soft-masked letters) are stored as 20, which is what the kernels turn them into.
++#include <algorithm>
++#include <cstddef>
++#include <cstdint>
++#include <cstring>
++#include <thread>
++#include <vector>
++namespace packed5 {
++    inline size_t bytes(size_t numChars) { return (numChars * 5 + 31) / 32 * 4 + 8; }
++    struct View {
++        const uint32_t* words; size_t first;   // first residue of the sequence, a multiple of 4
++        __device__ __forceinline__ char4 operator[](int i) const {
++            const size_t bit = (first + 4 * size_t(i)) * 5; const uint32_t* w = words + (bit >> 5); const uint32_t s = uint32_t(bit) & 31u;
++            const uint32_t v = __funnelshift_r(w[0], s > 12 ? w[1] : 0u, s);
++            return make_char4(v & 31u, (v >> 5) & 31u, (v >> 10) & 31u, (v >> 15) & 31u);
++        }
++    };
++    // packs n residues (n a multiple of 32 except at the end of the database) into out, n * 5 / 8 bytes
++    inline void pack(const char* in, size_t n, uint8_t* out) {
++        size_t i = 0; auto code = [&](size_t k) -> uint64_t { const uint8_t c = k < n ? uint8_t(in[k]) : 20; return c > 20 ? 20 : c; };
++        for (; i < n; i += 8, out += 5) { uint64_t v = 0; for (int k = 0; k < 8; ++k) v |= code(i + k) << (5 * k); memcpy(out, &v, 5); }
++    }
++    // uploads the concatenation of the given pieces to dst
++    struct Piece { const char* p; size_t n; };
++    inline void upload(const std::vector<Piece>& pieces, char* dst, cudaStream_t stream) {
++        constexpr size_t B = size_t(1) << 28; constexpr int T = 8; std::vector<char> raw; std::vector<uint8_t> z(B / 8 * 5 + 16); size_t done = 0, k = 0, o = 0;
++        size_t total = 0; for (const auto& x : pieces) total += x.n;
++        while (done < total) {
++            const size_t n = std::min(B, total - done); while (k < pieces.size() && o == pieces[k].n) { ++k; o = 0; }
++            const char* src = pieces[k].p + o;
++            if (pieces[k].n - o >= n) o += n;
++            else { raw.resize(n); size_t m = 0; while (m < n) { if (o == pieces[k].n) { ++k; o = 0; continue; } const size_t c = std::min(n - m, pieces[k].n - o); memcpy(raw.data() + m, pieces[k].p + o, c); m += c; o += c; } src = raw.data(); }
++            std::vector<std::thread> th; const size_t step = (n / T + 32) / 32 * 32;
++            for (size_t a = 0; a < n; a += step) th.emplace_back([&, a] { pack(src + a, std::min(step, n - a), z.data() + a / 8 * 5); });
++            for (auto& t : th) t.join();
++            cudaMemcpyAsync(dst + done / 8 * 5, z.data(), (n + 7) / 8 * 5, cudaMemcpyHostToDevice, stream); cudaStreamSynchronize(stream); done += n;
++        }
++    }
++}
++#endif
+diff -ruN src0/lib/foldseek/lib/mmseqs/lib/libmarv/src/pssmkernels_gapless.cuh src/lib/foldseek/lib/mmseqs/lib/libmarv/src/pssmkernels_gapless.cuh
+--- src0/lib/foldseek/lib/mmseqs/lib/libmarv/src/pssmkernels_gapless.cuh	2026-12-28 18:57:16.353978408 +0000
++++ src/lib/foldseek/lib/mmseqs/lib/libmarv/src/pssmkernels_gapless.cuh	2026-12-28 18:57:16.523976784 +0000
+@@ -1,6 +1,7 @@
+ #ifndef PSSM_KERNELS_CUH
+ #define PSSM_KERNELS_CUH
+ 
++#include "packed5.cuh"
+ #include <cuda_fp16.h>
+ 
+ #include <map>
+@@ -300,7 +301,7 @@
+             }
+         };
+ 
+-        const char4* subjectAsChar4;
++        packed5::View subjectAsChar4;
+         char4 new_subject_letter4;
+ 
+         auto makeCaseInsensitive4 = [](char4 encoded4){
+@@ -328,7 +329,7 @@
+             state.resetScores();
+             state.resetMaximum();
+ 
+-            subjectAsChar4 = reinterpret_cast<const char4*>(&devChars[base_S]);
++            subjectAsChar4 = packed5::View{reinterpret_cast<const uint32_t*>(devChars), base_S};
+ 
+             int k;
+             for (k=0; k<subjectLength-3; k+=4) {
+@@ -727,7 +728,7 @@
+             size_t subjectId;
+             SequenceLengthT subjectLength;
+             size_t base_S;
+-            const char4* subjectAsChar4;
++            packed5::View subjectAsChar4;
+ 
+             //first tile
+             {
+@@ -747,7 +748,7 @@
+ 
+                     state.resetScores();
+                     state.resetMaximum();
+-                    subjectAsChar4 = reinterpret_cast<const char4*>(&devChars[base_S]);
++                    subjectAsChar4 = packed5::View{reinterpret_cast<const uint32_t*>(devChars), base_S};
+ 
+                     int k;
+ 
+@@ -1381,7 +1382,7 @@
+             }
+         };
+ 
+-        const char4* subjectAsChar4;
++        packed5::View subjectAsChar4;
+         char4 new_subject_letter4;
+ 
+         auto makeCaseInsensitive4 = [](char4 encoded4){
+@@ -1409,7 +1410,7 @@
+             state.resetScores();
+             state.resetMaximum();
+ 
+-            subjectAsChar4 = reinterpret_cast<const char4*>(&devChars[base_S]);
++            subjectAsChar4 = packed5::View{reinterpret_cast<const uint32_t*>(devChars), base_S};
+ 
+             int k;
+             for (k=0; k<subjectLength-3; k+=4) {
+@@ -1810,7 +1811,7 @@
+             size_t subjectId;
+             SequenceLengthT subjectLength;
+             size_t base_S;
+-            const char4* subjectAsChar4;
++            packed5::View subjectAsChar4;
+ 
+             //first tile
+             {
+@@ -1830,7 +1831,7 @@
+ 
+                     state.resetScores();
+                     state.resetMaximum();
+-                    subjectAsChar4 = reinterpret_cast<const char4*>(&devChars[base_S]);
++                    subjectAsChar4 = packed5::View{reinterpret_cast<const uint32_t*>(devChars), base_S};
+ 
+                     int k;
+ 

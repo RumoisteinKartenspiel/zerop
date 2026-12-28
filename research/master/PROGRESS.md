@@ -682,3 +682,10 @@ From here on times come from `date`.
 - 19:14-19:20 UTC INCIDENT (own fault): the rehearsal of E36 emptied the shared `data/afdb50_sample/fsdb/afdb50.lookup`: `foldseek createsubdb` links `.lookup`, `_mapping`, `_taxonomy` of the new database to the source, and the script
   wrote to that name. Rebuilt from `fs_scale/m_all.lookup` (third column minus 11,209) and the keys of `afdb50_mapping`: original size to the byte (831,714,178), all 7,503,768 names equal to the headers.
   No old checksum existed. Rule: after `createsubdb` remove the links before writing.
+- E32 result: `zresc_gpu` writes the same bytes as the CPU version (300 queries, 3 M pairs, both modes) and as the list of 24 December. First version was slower with realignment (batches of ~18 queries with a barrier: 57 s against 44 s);
+  with a pool of single queries over four buffers 20.2 s against 41.3 s for the second stage (one run each, load 117-127, E38 on the same GPU). Decoding: 4.8 s on the GPU instead of ~380 CPU seconds. Clean times: E39.
+- E34: first build had no CUDA (FOLDMASON_CUDA is another option; ENABLE_CUDA=1 is needed) and FoldMason's scan has no `--mask-n-repeat`; both fixed. By hand: the lists of the 5-bit build are byte-identical to the
+  unmodified build (300 queries, 7.5 M, lists of 10,000, md5 8f1a05e2). Memory and times: queued.
+- E36 rehearsed on 94,134 entries (all steps; scoring stopped after the pair list was complete, to stay within 50 threads).
+- E34 by hand: peak GPU memory of the scan at 7.5 M 1,604 MiB (5 bits) against 2,312 MiB (unmodified); the difference is 0.375 bytes per residue, as expected. The patch is in the binary (checked), lists identical.
+- E35 rehearsed on 94,134 entries (GPU server, both second stages, lists); its 5-bit part was tested by hand only.
