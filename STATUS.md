@@ -1,4 +1,4 @@
-# Status of this fork (2026-12-27)
+# Status of this fork (2026-12-28)
 
 Work branch `frontier-engine` (same commit as `main`). Paper draft: `paper/html/paper.html`; search code: `rescore3d/`.
 
@@ -12,18 +12,22 @@ With 10,000 candidates zerop v2 is as precise as this search at depth 1,000 (0.7
 significant difference) and finds more SCOPe superfamily members. This search is smaller (1.56 against 17.9 B/residue),
 faster (0.23 against 0.84 s per query) and finds more of the 100 nearest neighbours among its first 100 hits.
 
-## What is missing
-1. **zerop v2 with 10,000 candidates on SCOPe40 and CATH** was not run (1,000 there).
-2. **Memory** is not reduced: strings are unpacked to one byte per residue.
-3. **No search at 1 billion entries**; scan time is measured up to 150 million, accuracy there is unknown.
-4. Data and code availability, authors and title.
+On domain benchmarks zerop v2 with 10,000 candidates is more accurate than both of our rankings at superfamily level: SCOPe40
+test folds 0.686 against 0.640 (family ranking) and 0.597 (TM-score), CATH S40 0.733 against 0.718 and 0.661 (ROC5).
 
-## Planned (not started)
-1. Decode on the GPU (about half of the CPU time of the second stage).
-2. 3Di scan with 5 bits per residue in GPU memory (165 GB instead of 264 GB at 1 billion entries).
-3. End-to-end run on the full AFDB50 (about 55 M entries); needs about 100 GB more structures.
-4. Domain-level vectors, to test why a single vector misses neighbours.
+## What is missing
+1. **Memory** is not reduced: strings are unpacked to one byte per residue.
+2. **No search at 1 billion entries**; scan time is measured up to 150 million, accuracy there is unknown.
+3. Data and code availability, authors and title.
+
+## In progress (2026-12-28)
+1. Decode on the GPU: works, result lists identical to the CPU version (`rescore3d/zdec.cu`). Times so far only from a loaded machine.
+2. 3Di scan with 5 bits per residue in GPU memory (165 GB instead of 264 GB at 1 billion entries): written, not verified.
+3. End-to-end run on the full AFDB50: queued. Only about 80 % of its C-alpha records can be used (download limit), the first
+   ones of the archive, so it covers about 53 of 66.7 million entries and is not a random sample.
+4. Domain-level vectors, to test why a single vector misses neighbours: running.
 
 ## Upstream
 This fork starts from `ronboger/zerop` at commit 537e1ed (MIT). Upstream changed its license on 2026-12-25; nothing from
 after that change is included here.
+The comparisons with zerop v2 run its commit b369db8 (2026-12-17, MIT), from before that change; its code is not part of this fork.

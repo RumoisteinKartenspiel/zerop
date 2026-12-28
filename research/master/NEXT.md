@@ -1,3 +1,9 @@
+# Now (2026-12-28): what to do next
+1. Queues: `cat queue/zerop*/status`; markers `e_review/nm/e3?/E3?_DONE`, failures `e_review/nm/e3?/notes.txt`. Order on GPU 6: E31, E32, E34, E38, E35, E39. CPU: E33, then E36 (waits for E35).
+2. After each job: numbers into PROGRESS.md, STATUS.md and the paper tables (`/home/noahh/zerop/paper`). E31 closes "missing 1" of STATUS.md.
+3. After E36: `scratch/af50/mem` and the hit subset can go; the stores stay if the disk rule (500 GB for both projects) allows it.
+4. E33 needs `data/afdb50_large/READY`; a reboot before that loses the chunks (RAM) and no second download is allowed.
+
 ## 05:20 state (borrowed lanes end 06:00; GPU 6 lane still STOPped)
 Done since 03:40: tool modes measured at 5 / 7.5 M (sensitive 0.505 P@1000 at 38 ms engine at 7.5 M vs Foldseek-GPU default
 0.524 at 98 ms); hold-out B for every engine mode, k-mer union and 3D 10k; protocol-C4 statistics (10,000-replicate fold-
@@ -86,3 +92,21 @@ When they finish:
 2. Pick CSLS a/k and gate T on DEV (`bin/zeval_runs.py` records, zeval_dev); write phase 2/3 RESULTS + paper rows.
 3. Re-queue `jobs/zeval_runs.sh` on zerop_cpu after GPU jobs; verify codec helper numbers (re-evaluate one TSV).
 4. Phase 4 cascade: larger pool (5k-50k) + cheap pass; goal 0.920/0.680/0.245 at stock cost.
+
+## E1–E7 (owner-approved 2026-12-16; review in ../REVIEW_2026-12-16.md)
+Queued 12:26 UTC. zerop (GPU 6): e1_m1 (t0+CSLS: SCOPe, CATH, middle 0.5/5/7.5 M + hold-out B) → e2_m2_r3d (sum+CSLS, 3D 3k/5k all sizes + B) → e6_rp (random-projection z3) → e7_extend (M0/M1/M2/M2-WCCN K500-2000 ×3 reps, CATH ×3, M1 3D 5k) → e_aggregate.
+foldfusion (GPU 7): e4_fsgpu_einf (Foldseek-GPU -e inf / ms10k -e inf, 0.5/5/7.5 M, 3 reps, gpuserver) → e_aggregate. zerop_cpu2: e4b_rerank_tm (Foldseek-GPU top 10k → TM-align rerank) → e_aggregate.
+zerop_cpu: e3_pooled_tm (pooled TM-align truth) → e3_pooled_tm_final (waits for E1/E2/E4b DONE) → e_aggregate.
+Outputs: e_review/e*/ (headline_*.md, paired_*.json/txt, eval_*cath*.json, e3/pooled_tm.json); all tables: e_review/TABLES.md
+(regenerate any time: env/bin/python phase1/e_aggregate.py). Helpers: phase1/e_paired.py, e_tm.py, e_swn_ids.py, e6_rp_inputs.py.
+
+## Scalability S1–S4 (owner 2026-12-16: scalability is the main axis; billion-structure collections)
+Queued on `foldfusion_g6` (GPU 6, idle lane; runs next to the stolen fs_40 job on the same GPU, so S1/S4 wall times are
+shared-GPU, records carry load): s3_scan_gpu6 (running 18:03) -> s1_scale_curve -> s2_ivf -> s4_resident -> e_aggregate_scale.
+- S1: middle stage at N = 0.5/1/2/5/7.5 M for M2, M2-WCCN, 64 B two-level index; outputs e_review/scale/middle2_*.json (+ .time.txt RSS), s1_paired_*.json.
+- S2: IVF (`ivf<nlist>p<nprobe>:sum0.5+csls`, new branch in phase1/scale_recall.py, tested at 20k: full probe = flat) sweep + delta-code sizes -> s2_ivf.json; IVF + middle at 5/7.5 M -> s2_paired_*.json.
+- S3: synthetic 64 B code scan 55 M / 220 M / 500 M on device + 1 B streamed from pinned host -> s3_scan.json. GPU 7 shard not run
+  (GPU 7 busy with fmv_10 until the deadline); 1 B on two GPUs = one 500 M shard time (identical A40s).
+- S4: middle 10k at 5/7.5 M with per-batch GPU-resident candidate DBs (30 queries) and with the store on the RAM disk vs the
+  phase-8 streaming reference -> s4_*.json. No in-engine resident store (larger than a few hours).
+Collect: `env/bin/python phase1/e_summary.py` (calls phase1/s_summary.py) -> e_review/SUMMARY.md "Scalability" section.

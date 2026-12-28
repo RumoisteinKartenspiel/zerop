@@ -663,3 +663,22 @@ From here on times come from `date`.
   rerank (PCA rerank scored on SCOPe only).
 - Paper: Tables 13 (v2 head to head + simplification), 14 (1 B databank), 15 (speed + lossy store) in paper.ipynb; STORY update
   section; html rebuilt with make_paper.sh and copied to frontier_testbed/papers/show.
+
+## 2026-12-28 18:50 UTC: relaunch of the planned work (STATUS.md), queues open until 2026-12-30 18:47 UTC
+- License check from git metadata: LICENSE changed only in 1fb68f4 (2026-12-25). `~/zerop_v2` = b369db8 (2026-12-17, MIT) may be used; no fetch or pull.
+- Downloads: about 384-388 of 500 GB used by both projects (ledger `frontier_testbed/DOWNLOADS.md`). One shared partial AFDB50 pass by the FoldFusion lead: all sequences and 3Di, about 80 % of the C-alpha records.
+  Every full-AFDB50 result here therefore covers the first ~80 % of the archive (not a random sample).
+- E30/E30b: finished intermediates on the RAM disk compressed in place (226 -> 131 GB, `.zst` tested before removal, restore with `zstd -d --rm`; lists in `e_review/nm/e30/files*.txt`).
+- E31 (lane zerop): zerop v2 with 10,000 candidates on SCOPe40 and CATH S40, `phase1/e31_eval.py`.
+- E32: decode of the coarse trace on the GPU inside the second stage, `phase3/rs_gpu` (`zresc.cpp` with -DZRESC_CUDA + `zdec.cu`), byte comparison with the CPU version. E39: times on a quieter machine (load < 80).
+- E34: 3Di scan with 5 bits per residue in GPU memory, `phase3/scan5/libmarv_5bit.patch` (libmarv in FoldMason's MMseqs2, 65a8c085), against the unmodified build: same lists?, memory, time.
+- E33 (zerop_cpu): AFDB50 -> compact stores `scratch/af50/store*` with `phase3/big/zstream` (stream encoder, byte-identical to `zcodec_v2 encode` on 25,000 entries). E35 (GPU): search end to end. E36 (zerop_cpu2):
+  scoring with exact TM-align, original C-alpha records of the hits from the shared chunks, then `CA_DONE_zerop`.
+- E38: domain-level vectors (`phase3/dom/domcut`, `phase1/e38_domvec.py`): whole chain, structural domains, equal-length pieces (control), 7.5 M, recall of the 100 closest entries.
+  Cut threshold fitted on the SCOPe development folds (10 % of single domains are cut; test folds 9 %).
+- E31 result (accuracy; repeats 2-3 are for the times): ROC5, exclusive, family / superfamily / fold, 95 % intervals over folds in `e_review/nm/e31/eval_*.json`. SCOPe40 test folds: v2 with 10,000 candidates 0.921 / 0.686 / 0.215
+  (1,000 candidates 0.910 / 0.662 / 0.200); this work, family ranking 0.911 / 0.640 / 0.186. CATH q1000: 0.990 / 0.733 / 0.151 (1,000: 0.990 / 0.707 / 0.135); this work, family ranking 0.998 / 0.718 / 0.129.
+  v2 with 10,000 is better than this work at superfamily (SCOPe +0.047 [+0.033, +0.061], CATH +0.015 [+0.006, +0.023]) and fold level on both sets. The paper must say so.
+- 19:14-19:20 UTC INCIDENT (own fault): the rehearsal of E36 emptied the shared `data/afdb50_sample/fsdb/afdb50.lookup`: `foldseek createsubdb` links `.lookup`, `_mapping`, `_taxonomy` of the new database to the source, and the script
+  wrote to that name. Rebuilt from `fs_scale/m_all.lookup` (third column minus 11,209) and the keys of `afdb50_mapping`: original size to the byte (831,714,178), all 7,503,768 names equal to the headers.
+  No old checksum existed. Rule: after `createsubdb` remove the links before writing.

@@ -1,0 +1,7 @@
+dp3k: lines 300000, differing lines CPU/GPU 0
+fast: lines 300000, differing lines CPU/GPU 0
+dp3k against the list of 2026-12-24: differing lines 0
+  dp3k zresc_gpu identical
+  dp3k zresc identical
+  fast zresc_gpu identical
+  fast zresc identical

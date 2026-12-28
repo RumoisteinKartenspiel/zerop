@@ -130,10 +130,12 @@ LV = ("family", "superfamily", "fold")
 v13 = rd("tab13_v2_head_to_head.csv"); hh = rd("tab2_head_to_head.csv"); SC = "SCOPe40 TEST (7,814 q)"
 b14 = [r for r in rd("tab14_1b_databank.csv") if r["SCOPe TEST ROC5"].strip().startswith("0.913")]
 E25 = {b: J(R + f"/nm/e25/eval_{b}.json") for b in ("scope", "cath")}; c25 = lambda b, k, lv: "{:.3f} [{:.3f}, {:.3f}]".format(*E25[b][k][lv]); D25 = (("this work, 10,000 candidates", "10000 dp"), ("this work, family ranking, 10,000 candidates", "family"), ("this work, 1,000 candidates", "1000 dp"), ("Foldseek string search without C-alpha, 10,000 candidates", "10000 string"))
+E31 = {b: J(R + f"/nm/e31/eval_{b}.json") for b in ("scope", "cath")}; c31 = lambda b, lv: "{:.3f} [{:.3f}, {:.3f}]".format(*E31[b]["v2 10,000"][lv]); d31 = lambda b, k, lv: "{:+.3f} [{:+.3f}, {:+.3f}]".format(*(lambda x: (-x[0], -x[2], -x[1]))(E31[b]["v2 10,000 - " + k][lv]))   # E31: zerop v2 (b369db8) with 10,000 candidates
 N25 = [[n] + [c25("scope", k, l) for l in LV] for n, k in D25]
 rows = [["vector as first stage, lossy coordinates"] + [x.strip() for x in b14[0]["SCOPe TEST ROC5"].split("/")]] if b14 else []
 for n, st_ in (("vector as first stage, exact coordinates and uncompressed vectors", "M2 = M1 + 3Di 3-mer vector, K 1000"), ("zerop v2, GPU + 3D", "GPU diag prefilter + 3D score (upstream b369db8)"), ("zerop v2, CPU", "CPU (upstream b369db8)")):
     rows.append([n] + [ci(pick(v13, setting=st_, metric=f"ROC5_excl_{l}")) for l in LV])
+rows.insert(next(i for i, r in enumerate(rows) if r[0] == "zerop v2, GPU + 3D") + 1, ["zerop v2, GPU + 3D, 10,000 candidates"] + [c31("scope", l) for l in LV])
 for n, st_ in (("Foldseek-GPU, default", "fsgpu_default_scope"), ("Foldseek-GPU, -e inf", "fsgpu_default_einf_scope"), ("Foldseek-GPU, all targets, -e inf", "fsgpu_maxall_einf_scope")):
     x = [r for r in hh if r["benchmark"] == SC and r["setting"].startswith(st_ + ":")]; rows.append([n] + [ci(pick(x, metric=f"ROC5_excl_{l}")) for l in LV])
 write("nm_scope.csv", ["method", "family", "superfamily", "fold"], N25 + rows)
@@ -144,12 +146,13 @@ for n, m in (("zerop v1, 1,000 candidates", "0p two-stage top-1000 3D-rescored, 
     rows.append([n] + [ci(pick(cb, method=m, metric=f"ROC5_excl_{l}")) for l in ("Homology", "Topology")])
 for n, st_ in (("Foldseek-GPU, default", "fsgpu_default_cath"), ("Foldseek-GPU, all targets, -e inf", "fsgpu_maxall_einf_cath")):
     x = [r for r in hh if r["benchmark"].startswith("CATH") and r["setting"].startswith(st_ + ":")]; rows.append([n] + [ci(pick(x, metric=f"ROC5_excl_{l}")) for l in ("Homology", "Topology")])
-rows.insert(2, ["zerop v2, GPU + 3D", "0.707 [0.660, 0.769]", "0.135 [0.096, 0.187]"])   # e_review/SUMMARY.md, panel q1000
+rows.insert(2, ["zerop v2, GPU + 3D", "0.707 [0.660, 0.769]", "0.135 [0.096, 0.187]"]); rows.insert(3, ["zerop v2, GPU + 3D, 10,000 candidates"] + [c31("cath", l) for l in LV[1:]])   # e_review/SUMMARY.md, panel q1000; E31
 write("nm_cath.csv", ["method", "homologous superfamily", "topology"], [[n] + [c25("cath", k, l) for l in LV[1:]] for n, k in D25] + rows)
 rows = []; d25 = lambda b, a, k, lv: "{:+.3f} [{:+.3f}, {:+.3f}]".format(*E25[b][f"{a} - {k}"][lv])
 for b, B, lvs in (("scope", "SCOPe40 test folds", LV), ("cath", "CATH S40", LV[1:])):
     for a, n in (("10000 dp", "this work"), ("family", "this work, family ranking")):
         for k, m in (("Foldseek-GPU default", "Foldseek-GPU, default" + (", -e inf" if b == "scope" else "")), ("Foldseek-GPU all", "Foldseek-GPU, all targets, -e inf"), ("zerop v2", "zerop v2, GPU + 3D")): rows.append([B, n, m] + ([""] if b == "cath" else []) + [d25(b, a, k, l) for l in lvs])
+        rows.append([B, n, "zerop v2, GPU + 3D, 10,000 candidates"] + ([""] if b == "cath" else []) + [d31(b, "this work, TM" if a == "10000 dp" else "this work, family", l) for l in lvs])
 write("nm_domain_diff.csv", ["benchmark", "search", "minus", "family", "superfamily", "fold or topology"], rows)
 # lossy against exact coordinates, same shortlist (32-byte codes, exact rerank, 3,000 candidates, 3,000 rescored in 3D)
 Q = "dump50k.2lvl:sum0.5-itq256a+csls>sum0.5+csls@0.004@all_K3000_swn_r3d3000"; rows = []

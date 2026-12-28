@@ -12,3 +12,5 @@ Build (`zresc.cpp` includes the decoder `h_codec/src/zcodec.cpp`; adapt the path
     g++-12 -O3 -march=native -std=c++17 -fopenmp zload.cpp -o zload -lzstd
 
 Ranking: `ZRESC_RANK=tm` (default, similar shape), `bgeo` (family ranking of the paper: bits x TM-score x sqrt(Lq / Lt)); a comma list writes one file per ranking. Domain benchmarks: `bench.sh`, `modes.sh`, `e25_eval.py`.
+
+GPU decode: `zresc.cpp` compiled with `-DZRESC_CUDA` together with `zdec.cu` (`build_gpu.sh`) decodes the traces on the GPU, in batches, while the CPU threads superpose and realign. Its result lists are identical to those of the CPU version.
