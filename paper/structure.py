@@ -11,7 +11,7 @@ from IPython.display import Markdown, display
 import style; style.apply()
 def show(text): display(Markdown(text))""")
 NM_LOAD = code(r'''import os
-pd.set_option('display.max_colwidth', 80, 'display.width', 200)
+pd.set_option('display.max_colwidth', None, 'display.width', 200)
 def nm(name, title, pending=''):
     show(title); f = 'data/' + name
     if os.path.exists(f): display(pd.read_csv(f).fillna(''))
@@ -23,10 +23,7 @@ ABSTRACT = md("""## Abstract
 
 *Draft, 2027-01-01. All numbers are computed from the run records.*
 
-Protein structure databases are growing towards a billion entries, and the tools that search them store 9 to 18 bytes per residue, or 2.4 to 4.7 terabytes for a billion structures. We measured which of these bytes a search needs, on 7.5 million AlphaFold models with TM-align as reference.
-Finding and aligning candidates needs only the sequence and the string of 3Di letters: without coordinates, Foldseek-GPU loses 0.008 in precision among the first 1,000 hits. Ranking them well needs coordinates, but coarse ones are enough. We keep sequence, 3Di string and a C-alpha trace with an error of 0.23 Å in 1.56 bytes per residue, 5.8 times less than Foldseek-GPU.
-Candidates are found and aligned as strings, and their traces are decoded, superposed and ranked by TM-score. On held-out queries, precision among the first 1,000 hits is 0.80, against 0.76 for Foldseek-GPU with the same number of candidates. On 43 million AlphaFold entries it is 0.91, against 0.89 for Foldseek-GPU with coordinates. zerop v2 reaches 0.80 as well when it rescores 10,000 candidates, but it stores 11.5 times more and takes 3.7 times as long. The first 100 hits contain 73 % of the 100 nearest neighbours of a query, against 54 % for Foldseek-GPU.
-A second ranking that includes the string score finds more members of the same family than Foldseek-GPU at equal precision, on SCOPe, CATH and AlphaFold models, although zerop v2 finds more of them among millions of entries. A query takes 0.23 s, similar to Foldseek-GPU (0.21 to 0.24 s) with 10,000 candidates. A single vector per structure as first stage would be smaller still, but it misses two thirds of the nearest neighbours.""")
+Protein structure databases are growing towards a billion entries, and search tools store 9 to 18 bytes per residue, or 2.4 to 4.7 terabytes for a billion structures. We measured which of these bytes a search needs, on 7.5 million AlphaFold models with TM-align as reference. Finding and aligning candidates needs only the sequence and the string of 3Di letters; ranking them needs coordinates, but coarse ones are enough. We keep sequence, 3Di string and a C-alpha trace with an error of 0.23 Å in 1.56 bytes per residue, 5.8 times less than Foldseek-GPU. Candidates are aligned as strings, and their decoded traces are superposed and ranked by TM-score. On held-out queries, precision among the first 1,000 hits is 0.80, against 0.76 for Foldseek-GPU with the same number of candidates, and on 43 million entries 0.91 against 0.89. zerop v2 reaches 0.80 with 10,000 candidates, but stores 11.5 times more and takes 3.7 times as long. A second ranking that includes the string score finds more members of the same family than Foldseek-GPU at equal precision, although zerop v2 finds more of them among millions of entries. A query takes 0.23 s.""")
 
 INTRO = md("""## Introduction
 
