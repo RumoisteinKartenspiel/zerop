@@ -7510,7 +7510,7 @@ a.anchor-link {
 <!-- End of mermaid configuration --></head>
 <body class="jp-Notebook" data-jp-theme-light="true" data-jp-theme-name="JupyterLab Light">
 <main>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=543a0b56">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=1a4deaa9">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7520,7 +7520,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=08a59d45">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=08470487">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7537,7 +7537,7 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=691c31d3">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs" id="cell-id=e7ba0526">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7557,22 +7557,22 @@ a.anchor-link {
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=21319a60">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=7c7f5834">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="Abstract">Abstract<a class="anchor-link" href="#Abstract">¶</a></h2><p><em>Draft, 2026-12-27. All numbers are computed from the run records.</em></p>
+<h2 id="Abstract">Abstract<a class="anchor-link" href="#Abstract">¶</a></h2><p><em>Draft, 2027-01-01. All numbers are computed from the run records.</em></p>
 <p>Protein structure databases are growing towards a billion entries, and the tools that search them store 9 to 18 bytes per residue, or 2.4 to 4.7 terabytes for a billion structures. We measured which of these bytes a search needs, on 7.5 million AlphaFold models with TM-align as reference.
 Finding and aligning candidates needs only the sequence and the string of 3Di letters: without coordinates, Foldseek-GPU loses 0.008 in precision among the first 1,000 hits. Ranking them well needs coordinates, but coarse ones are enough. We keep sequence, 3Di string and a C-alpha trace with an error of 0.23 Å in 1.56 bytes per residue, 5.8 times less than Foldseek-GPU.
-Candidates are found and aligned as strings, and their traces are decoded, superposed and ranked by TM-score. On held-out queries, precision among the first 1,000 hits is 0.80, against 0.76 for Foldseek-GPU with the same number of candidates. zerop v2 reaches 0.80 as well when it rescores 10,000 candidates, but it stores 11.5 times more and takes 3.7 times as long. The first 100 hits contain 73 % of the 100 nearest neighbours of a query, against 54 % for Foldseek-GPU.
+Candidates are found and aligned as strings, and their traces are decoded, superposed and ranked by TM-score. On held-out queries, precision among the first 1,000 hits is 0.80, against 0.76 for Foldseek-GPU with the same number of candidates. On 43 million AlphaFold entries it is 0.91, against 0.89 for Foldseek-GPU with coordinates. zerop v2 reaches 0.80 as well when it rescores 10,000 candidates, but it stores 11.5 times more and takes 3.7 times as long. The first 100 hits contain 73 % of the 100 nearest neighbours of a query, against 54 % for Foldseek-GPU.
 A second ranking that includes the string score finds more members of the same family than Foldseek-GPU at equal precision, on SCOPe, CATH and AlphaFold models, although zerop v2 finds more of them among millions of entries. A query takes 0.23 s, similar to Foldseek-GPU (0.21 to 0.24 s) with 10,000 candidates. A single vector per structure as first stage would be smaller still, but it misses two thirds of the nearest neighbours.</p>
 </div>
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=02ba898b">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=ca391e72">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7590,7 +7590,7 @@ measure precision, the share of the true neighbours that is found, and time. For
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=1fea7fc0">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=8b2aed07">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7632,15 +7632,17 @@ At 7.5 million entries it finds 22 % of the superfamily members, against 18 % fo
 <p><strong>The two first stages find different things.</strong> The queries are SCOPe domains, and the database also contains the other SCOPe domains. With the vector as first stage, 44 % of the members of the same superfamily are among the first 1,000 hits, against 14-23 % for all searches that start from the 3Di scan (Extended Data Table 6). The vector prefers entries of
 similar length (its hits have a median length of 1.1 times the query), while the scan also finds the domain inside longer chains. When the TM-score is normalised by the length of the hit, which penalises longer chains, the
 vector is the more precise first stage (0.55 at depth 1,000). Which first stage is better thus depends on the question.</p>
-<p><strong>Time.</strong> On one A40 GPU and 16 CPU threads, in a batch of 300 queries, the whole search run as one command takes 0.23 s per query (Table 4). Run alone, the scan with the string alignment takes 0.12 s, and decoding, superposition, realignment and output about 0.10 s on the CPU. Without realignment a query takes 0.19 s. Foldseek-GPU takes 0.12 s without coordinates and 0.21 s with them for the same number of candidates (0.13 and 0.24 s on the day of our run), and 0.08 s with its default settings. zerop v2 takes 0.57 s with 1,000 candidates and 0.84 s with 10,000. The time of our search does not include unpacking the strings at the start of a session (Methods).</p>
+<p><strong>Time.</strong> On one A40 GPU and 16 CPU threads, in a batch of 300 queries, the whole search run as one command takes 0.23 s per query (Table 4). Run alone, the scan with the string alignment takes 0.12 s, and decoding, superposition, realignment and output about 0.10 s on the CPU. Without realignment a query takes 0.19 s. The traces can also be decoded on the GPU, with byte-identical result lists: in a later comparison on one day, at a load of 30 to 45, the whole search took 0.18 s instead of 0.20 s (0.16 against 0.18 s without realignment). Foldseek-GPU takes 0.12 s without coordinates and 0.21 s with them for the same number of candidates (0.13 and 0.24 s on the day of our run), and 0.08 s with its default settings. zerop v2 takes 0.57 s with 1,000 candidates and 0.84 s with 10,000. The time of our search does not include unpacking the strings at the start of a session (Methods).</p>
 <p>An earlier version of our search aligned the candidates with the residue features of zerop, recomputed from the decoded trace. It was slower, at 1.8 s per query, and less precise (0.745 at depth 1,000), so we do not use it (Table 4, Extended Data Tables 5 and 7). Features that must be recomputed did not pay off here, whereas strings and a superposition did.</p>
 <p>The second stage depends on the number of candidates and not on the size of the database, whereas the scan grows linearly: Foldseek-GPU needs 8-11 ms more per
 additional million entries (Extended Data Table 7). The scan alone, measured up to 150 million entries on one GPU (a database repeated 20 times),
 takes 1.3 s per query there (Extended Data Table 7). At a billion entries this extrapolates to about 8.5 s, if its 264 GB index fitted on the GPU, for our search as for Foldseek-GPU. The 0.1 s for ranking would then be about 1 % of the total. The scan of 32-byte codes was measured up to a billion synthetic entries at 27 ms.</p>
+<p><strong>At 43 million entries.</strong> We repeated the search on the 43,465,746 AFDB50 entries whose coordinates we had, with the SCOPe40 domains added. These are the first 65 % of the archive, not a random sample. The database takes 1.57 bytes per residue, and unpacking its strings at the start of a session took 87 s with 40 threads. Precision at depth 1,000 was 0.895 against 0.874 for Foldseek-GPU with coordinates and the same number of candidates (difference 0.020 [0.014, 0.028]), and 0.914 against 0.894 on the held-out queries (0.020 [0.013, 0.028]; Extended Data Table 10). The family ranking had the precision of Foldseek-GPU and found more members of the query's SCOPe superfamily in the first 1,000 hits (0.086 against 0.059; held-out 0.061 against 0.030), whereas the main ranking found fewer (0.037 and 0.023). zerop v2 was not run at this size. On a heavily loaded machine (load 104 to 162) the scan with the string alignment took 0.49 s per query and the whole search 0.57 s with decoding on the GPU and 0.62 s on the CPU; no time of Foldseek-GPU with coordinates was taken, so these times are not a comparison.</p>
+<p><strong>A smaller scan.</strong> A patch to the scan library that packs the 3Di letters into 5 bits returned the same candidate lists and used 7,851 instead of 12,073 MiB of GPU memory at 43 million entries, for 3 % more time (median of nine runs each, on a loaded machine). It is not yet part of the search command. At a billion entries the strings would take 165 instead of 264 GB.</p>
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=c0f8ebc4">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=6db954b1">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7868,7 +7870,7 @@ takes 1.3 s per query there (Extended Data Table 7). At a billion entries this e
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=36737878">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=5170f963">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -7920,7 +7922,7 @@ takes 1.3 s per query there (Extended Data Table 7). At a billion entries this e
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=1a515360">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=5480317d">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8053,7 +8055,7 @@ takes 1.3 s per query there (Extended Data Table 7). At a billion entries this e
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=d7db5eb0">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=6590d5e2">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8107,7 +8109,7 @@ takes 1.3 s per query there (Extended Data Table 7). At a billion entries this e
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=6a542f2b">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=7b55c01c">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8263,7 +8265,7 @@ takes 1.3 s per query there (Extended Data Table 7). At a billion entries this e
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=323d398e">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=de644729">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8376,7 +8378,7 @@ takes 1.3 s per query there (Extended Data Table 7). At a billion entries this e
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=b94af689">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=b2ade1e5">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8387,14 +8389,14 @@ Together this puts a billion structures on 0.41 TB of disk, less than the coordi
 <p>The result is simple. Every part exists: the scan and the string alignment are those of Foldseek, the superposition and the dynamic programming follow TM-align, and the ranking has no fitted parameter. New are the coarse codec and the observation that the coordinates can be this coarse, and can be used this late, without loss.</p>
 <p>The first stage cannot be reduced as far. A single vector per structure is attractive because its scan is almost free, and on small domain databases it matches methods that
 compare residues. Among millions of full-length models it misses most of the nearest neighbours by TM-score. Benchmarks on SCOPe or CATH do not show this. A likely
-reason is that a vector describes a whole chain, while many neighbours share only a part with the query. We have not tested this directly. For relatives of a domain rather than similar shapes, the vector was the better first stage.</p>
+reason is that a vector describes a whole chain, while many neighbours share only a part with the query. We tested this with more than one vector per chain (set A, share of the 100 nearest neighbours among the first 10,000 candidates). One vector per chain found 0.39 of them, adding a vector for each structural domain 0.66, adding vectors for pieces of equal length 0.54, and the 3Di scan 0.82. Much of the loss therefore comes from averaging over domains, but not all of it. The reference pool came from searches with strings and chain vectors, which can only lower the share found by domain vectors. For relatives of a domain rather than similar shapes, the vector was the better first stage.</p>
 <p>Limits:</p>
 <ul>
 <li><em>Memory is not reduced.</em> The strings are unpacked into memory when a search session starts, one byte per residue each for 3Di (on the GPU) and amino acids (in host memory). At a billion entries this is 264 GB of each. Unpacking took 27 s with 16 threads for 7.5 million entries, which extrapolates to one hour for a billion.</li>
 <li><em>Time was measured on a shared machine.</em> No other program used the GPU, but the CPUs carried other work.</li>
 <li><em>Score and reference are both TM-scores.</em> The gain of the main ranking is in finding similar shapes. For relatives the second ranking is needed, and on SCOPe40 superfamilies zerop v2 remains better.</li>
 <li><em>No search at a billion entries was run.</em> Sizes are measured at 7.5 million entries and scale linearly. Times at a billion are extrapolated, except for the scan
-of synthetic codes. Accuracy at a billion entries is unknown. The scan needs 264 GB of GPU memory there, about six 48-GB GPUs, unless the string is streamed or split.</li>
+of synthetic codes. Accuracy at a billion entries is unknown. The scan needs 264 GB of GPU memory there, about six 48-GB GPUs, unless the string is streamed or split (about 165 GB with the 5-bit patch). The largest database searched has 43 million entries.</li>
 <li><em>The size of Foldseek-GPU is not optimised.</em> Compressed strings and names would shrink it further, with or without coordinates.</li>
 <li><em>zerop v2 with 10,000 candidates is as precise as our search</em> at depth 1,000 and finds more superfamily members. The advantage of our search over it is size and time, and the share of the nearest neighbours among the first 100 hits. On SCOPe40 and CATH zerop v2 with 10,000 candidates is more accurate than both of our rankings for superfamilies.</li>
 <li><em>The second ranking was designed after the first had been tested on SCOPe40 and CATH.</em> Its form was chosen on development folds only, but the wish for it came from the test results.</li>
@@ -8407,7 +8409,7 @@ Exhaustive Foldseek contributes to the pool, which favours the 3Di string. Other
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=716c1e4f">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=e716f480">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8426,7 +8428,7 @@ Vectors are compressed to 256 bits by iterative quantization<sup>11</sup> and sc
 fitted on the superfamilies of the development folds.</p>
 <p><strong>Search.</strong> Candidates are the best 10,000 entries of the ungapped GPU prefilter of Foldseek<sup>3,5</sup> with default scoring. They are aligned by Foldseek's local alignment of 3Di and amino acid letters. For each hit the C-alpha trace is decoded, and the aligned residue pairs are superposed so that the TM-score<sup>13</sup> with the length of the query is maximal. We use that the maximum of the sum of 1/(1+d²/d0²) is a fixed point of a least-squares superposition with weights 1/(1+d²/d0²)², and iterate
 from the superposition of all pairs, for up to 12 rounds. The 3,000 hits with the highest score are realigned: a global alignment on 1/(1+d²/d0²) between all residues, with a gap opening penalty of 0.6 and no extension penalty as in TM-align<sup>8</sup>, followed by the same superposition, for up to two rounds. Hits are sorted by the resulting TM-score. The numbers 3,000 and two and the single start were chosen on the queries of Table 1. The family ranking sorts the same hits by b · t · (Lq/Lt)^½, with b the bit score of the string alignment, t the TM-score and Lq and Lt the lengths of query and hit. On the SCOPe development folds it had the highest mean ROC5 of the three levels among t, bt, t(Lq/Lt)^½, b·t·(Lq/Lt)^½, and the two products with Lq/max(Lq, Lt).
-The program is written in C++ for CPUs. The query uses its original coordinates.</p>
+The program is written in C++ for CPUs, with an optional decoder for the GPU. The query uses its original coordinates.</p>
 <p><strong>Alignment with features</strong> (rows with an embedding or with feature alignment). Candidates are decoded and their features computed. They are aligned to the query by local alignment<sup>14</sup> with affine gaps<sup>15</sup> on the scores of zerop (feature cosine and 1.4 times BLOSUM62<sup>16</sup>; gap open 21, extend 2.1). The score, divided by the square root of
 the shorter length, selects the candidates that are superposed and rescored by TM-score<sup>13</sup>: 1,000 of 3,000, or 3,000 of 10,000.</p>
 <p><strong>Settings of the other tools.</strong> Foldseek-GPU: default (1,000 candidates); <code>-e inf</code>, which reports hits without a limit on the E-value; and <code>--max-seqs 10000 -e inf</code>, which also aligns 10,000 candidates. Without C-alpha files the same program and settings are used; it reports that coordinates are missing and ranks by its string alignment score. zerop v2: diagonal GPU prefilter, 1,000 candidates (default) or 10,000, rescoring in 3D.</p>
@@ -8445,7 +8447,7 @@ command with a running GPU server and 16 threads, median of three repeats withou
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=64fba8ae">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=b824484b">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -8456,7 +8458,7 @@ command with a running GPU server and 16 threads, median of three repeats withou
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=4624e67f">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=dc6cea3b">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>

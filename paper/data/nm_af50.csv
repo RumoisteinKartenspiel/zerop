@@ -1,0 +1,11 @@
+queries,method,P@100,P@1000,superfamily in first 100,"superfamily in first 1,000"
+A,this work,0.963,0.895,0.005,0.037
+A,"this work, family ranking",0.95,0.872,0.026,0.086
+A,"this work, superposition only",0.958,0.884,0.01,0.046
+A,Foldseek-GPU without C-alpha,0.947,0.869,0.01,0.059
+A,Foldseek-GPU with C-alpha,0.951,0.874,0.01,0.059
+B,this work,0.976,0.914,0.004,0.023
+B,"this work, family ranking",0.959,0.894,0.015,0.061
+B,"this work, superposition only",0.968,0.903,0.006,0.027
+B,Foldseek-GPU without C-alpha,0.957,0.891,0.005,0.034
+B,Foldseek-GPU with C-alpha,0.959,0.894,0.005,0.03

@@ -219,3 +219,7 @@ for bn, lab in (("SCOPe40 TEST (300 q) + AFDB 500000", "0.5"), ("SCOPe40 TEST (3
         x = [r for r in C7 if r["benchmark"] == bn and r["method"] == m]; q = lambda k: round(float(pick(x, metric=k)["value"]), 3)
         rows.append([lab, n, q("frac_afdb_homolog_top1000")] + [y for l in LV for y in (q(f"stage1_recall_plain_{l}@1000"), q(f"stage1_recall_homologs_removed_{l}@1000"))])
 write("si_homologs.csv", ["AlphaFold entries added (million)", "vector", "similar structures among the first 1,000"] + [y for l in LV for y in (f"{l}, recall", f"{l}, recall without them")], rows)
+# search at 43 million entries (E35/E36)
+E36 = J(R + "/nm/e36/eval.json")
+write("nm_af50.csv", ["queries", "method", "P@100", "P@1000", "superfamily in first 100", "superfamily in first 1,000"],
+      [[s, n] + [round(E36[s][m][k], 3) for k in ("P@100", "P@1000", "sf@100", "sf@1000")] for s in ("A", "B") for m, n in (("rescored, TM-score", "this work"), ("rescored, family", "this work, family ranking"), ("rescored fast", "this work, superposition only"), ("Foldseek without C-alpha", "Foldseek-GPU without C-alpha"), ("Foldseek with C-alpha", "Foldseek-GPU with C-alpha"))])
