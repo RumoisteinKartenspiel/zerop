@@ -1,0 +1,8 @@
+method,B/residue,TB at 1 billion,ms/query,P@100,"P@1,000",neighbours in first 100,"neighbours in first 1,000"
+this work,1.56,0.41,230,0.945,0.78,0.734,0.813
+"this work, family ranking",1.56,0.41,230,0.918,0.732,0.437,0.768
+"Foldseek-GPU without C-alpha, --max-seqs 10000 -e inf",2.93,0.77,123,0.913,0.725,0.517,0.795
+"Foldseek-GPU, --max-seqs 10000 -e inf",9.05,2.37,210,0.919,0.734,0.538,0.805
+"Foldseek-GPU, default",9.05,2.37,82,0.868,0.561,0.497,0.669
+"zerop v2, GPU + 3D, 10,000 candidates",17.88,4.68,843,0.944,0.794,0.53,0.808
+"zerop v2, GPU + 3D, 1,000 candidates",17.88,4.68,565,0.932,0.703,0.503,0.698

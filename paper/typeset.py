@@ -1,12 +1,17 @@
 """PDFs of the search paper in Nature layout: pdf/paper.pdf, pdf/extended_data.pdf, pdf/supplement.pdf.
 Text and numbers come from the executed notebooks and data/; this file only chooses columns, names and figures."""
+import json
 import re
+import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
+from matplotlib.patches import FancyArrowPatch, Rectangle
 
 import natfmt as N
+import render3d as R
 
 RUNNING = "Article"
 NAMES = {
@@ -52,127 +57,174 @@ def ours(r):
 
 
 # ------------------------------------------------------------------ figures
-def fig1():
-    d = pd.read_csv("data/nm_ceiling.csv"); d.columns = ["m", "k", "s"]
-    fig, ax = plt.subplots(figsize=(120 * N.MM, 68 * N.MM))
-    for key, lab, colour, ls, mk in [
-            ("3Di scan (Foldseek-GPU prefilter)", "3Di scan", N.VERMILLION, "-", "o"),
-            ("embedding, full vectors, supervised metric", "Embedding, supervised", N.BLUE, "-", "s"),
-            ("embedding, full vectors", "Embedding", N.SKY, "-", "^"),
-            ("embedding, as timed (32 B codes)", "Embedding, 32-byte code", N.SKY, ":", "v")]:
-        g = d[d.m == key].sort_values("k")
-        ax.plot(g.k, 100 * g.s, color=colour, ls=ls, marker=mk, label=lab)
-    ax.set_xscale("log"); ax.set_ylim(0, 100)
-    ax.set_xlabel("Entries kept by the first stage (of 7.5 million)")
-    ax.set_ylabel("100 nearest neighbours kept (%)")
-    ax.legend(loc="lower right")
-    fig.tight_layout(pad=0.4)
+OURS, FSG, FSN, ZV2, VEC = N.VERMILLION, N.BLUE, N.SKY, N.PURPLE, "#8A8A8A"
+
+
+def image(chains, size=(560, 560), **kw):
+    return R.downsample(R.draw(chains, size, **kw))
+
+
+def put(ax, im):
+    ax.imshow(im, interpolation="antialiased"); ax.axis("off")
+
+
+def tube(x, col, r=.45):
+    p, rr, i = R.ribbon(x, plain=r); return p, rr, R.solid(col, len(p))
+
+
+def cartoon(x, col, **kw):
+    p, r, i = R.ribbon(x, **kw); return p, r, R.solid(col, len(p)) if isinstance(col, str) else col[i]
+
+
+def fig_concept():
+    z = np.load("data/fig_codec.npz"); w = "d3gdfa_"; ex, de = z["exact_" + w], z["0.45_" + w]; c = ex.mean(0); v = R.view(ex); ex, de = (ex - c) @ v, (de - c) @ v
+    fig = plt.figure(figsize=(N.TWO_COL, 118 * N.MM)); fig.text(.008, .965, "a", fontsize=8, fontweight="bold")
+    # a: three steps
+    def box(x0, x1): ax = fig.add_axes([x0, .56, x1 - x0, .375]); ax.axis("off"); ax.set_xlim(0, 1); ax.set_ylim(0, 1); return ax
+    A, B, C = box(.02, .32), box(.36, .64), box(.68, .99)
+    for ax, t, s in ((A, "1  Scan and align strings", "scan of every entry, one letter per residue"), (B, "2  Unpack 10,000 coarse traces", "0.73 bytes per residue on disk"), (C, "3  Superpose and rank", "by TM-score, no fitted weight")):
+        ax.text(.5, 1.0, t, ha="center", va="top", fontsize=7.5, fontweight="bold"); ax.text(.5, -.02, s, ha="center", va="bottom", fontsize=6.3)
+    rng = np.random.default_rng(3); pal = ["#C9D6E2", "#DDE5EC", "#E9EEF2", "#B5C7D8"]; q = "DPVVVLVVVVVVLQPA"
+    for r in range(8):
+        y = .86 - r * .088; hit = r in (2, 5)
+        for k in range(16):
+            ch = q[k] if hit and rng.random() > .12 else "DVPLSQCAKN"[rng.integers(10)]; same = hit and ch == q[k]
+            A.add_patch(Rectangle((.03 + k * .059, y - .035), .054, .07, fc=OURS if same else pal[(k * 7 + r * 3) % 4], lw=0, alpha=.9 if same else 1)); A.text(.057 + k * .059, y, ch, ha="center", va="center", fontsize=5.2, color="white" if same else "#5A6B7A", family="Liberation Mono")
+    A.plot([.47, .5, .53], [.14] * 3, "o", color="#5A6B7A", ms=1.5)
+    e = np.load("data/fig_examples.npz")
+    for k, (n, x) in enumerate(((n_, z["2.0_" + n_] if 0 else z["0.45_" + n_]) for n_ in ("d1a04a2", "d12asa_", "d3gdfa_"))):
+        x = (x - x.mean(0)) @ R.view(x); a = B.inset_axes([k * .33, .2, .34, .62]); put(a, image([tube(x, ["#8FA9BF", "#A9BFA4", "#C7A97F"][k], .5)], (300, 400)))
+    i = 2; x, t = e[f"q{i}"], e[f"t{i}"]; c = x.mean(0); v2 = R.view(x); a = C.inset_axes([.0, .09, 1, .84]); put(a, image([cartoon((x - c) @ v2, "#6C7A86"), cartoon((t - c) @ v2, OURS)], (900, 620)))
+    for x0 in (.325, .645): fig.add_artist(FancyArrowPatch((x0, .75), (x0 + .03, .75), transform=fig.transFigure, arrowstyle="-|>", lw=1.1, color=N.BLACK, mutation_scale=9))
+    # b: original and stored trace
+    fig.text(.008, .495, "b", fontsize=8, fontweight="bold"); a = fig.add_axes([.0, .03, .31, .45]); put(a, image([tube(ex, "#9AA3AB", .5), tube(de, OURS, .3)], (800, 800), fog=.45))
+    i0 = 170; sel = slice(i0, i0 + 15); m = ex[sel].mean(0); v3 = R.view(ex[sel]); a = fig.add_axes([.31, .125, .15, .3]); put(a, image([tube((ex[sel] - m) @ v3, "#9AA3AB", .22), tube((de[sel] - m) @ v3, OURS, .15)], (520, 620), fog=.25))
+    for sp in (): pass
+    fig.text(.385, .445, "15 residues, enlarged", ha="center", fontsize=6.3)
+    for y, col, t in ((.085, "#9AA3AB", "original coordinates"), (.055, OURS, "stored trace, error 0.23 Å")): fig.add_artist(plt.Line2D([.305, .325], [y, y], lw=2.2, color=col)); fig.text(.333, y, t, va="center", fontsize=6.3)
+    # c: bytes
+    d = pd.read_csv("data/nm_bytes.csv").set_index("component"); col = {"this work": "This work", "Foldseek-GPU without C-alpha": "Foldseek-GPU\nwithout Cα", "Foldseek-GPU": "Foldseek-GPU", "zerop v2": "zerop v2"}
+    parts = [("C-alpha coordinates", "Coordinates", OURS), ("first-stage index", "Search index", N.PURPLE), ("amino acids", "Amino acids", N.BLUE), ("3Di string", "3Di string", N.SKY), ("names, offsets, headers", "Names, offsets", "#C9C9C9")]
+    ax = fig.add_axes([.575, .125, .375, .34]); left = np.zeros(4)
+    for k, l, cc in parts:
+        h = d.loc[k, list(col)].astype(float).fillna(0).values; ax.barh(range(4), h, left=left, color=cc, height=.62, label=l, edgecolor="white", lw=.6); left += h
+    for y, (t, tb) in enumerate(zip(d.loc["total", list(col)].astype(float), d.loc["total at 1 billion entries (TB)", list(col)])): ax.text(t + .25, y, f"{t:.2f} B  ·  {float(tb):.2f} TB", va="center", fontsize=6.5, fontweight="bold" if y == 0 else "normal")
+    ax.set_yticks(range(4), col.values()); ax.get_yticklabels()[0].set_fontweight("bold"); ax.invert_yaxis(); ax.set_xlim(0, 24); ax.set_xticks([0, 5, 10, 15]); ax.set_xlabel("Bytes per residue on disk  ·  terabytes for a billion structures", x=.4); ax.legend(loc="lower center", bbox_to_anchor=(.38, 1.0), ncol=5, columnspacing=.8, handlelength=.8, handletextpad=.35)
+    fig.text(.475, .495, "c", fontsize=8, fontweight="bold")
     return N.svg(fig)
 
 
-def fig2():
-    d = pd.read_csv("data/nm_main.csv")
-    d.columns = ["m", "b", "tb", "index", "ms", "p100", "p1000", "r"]
-    show = [("this work", "This work", N.VERMILLION, "o", True),
-            ("embedding first stage, 10,000 candidates", "Embedding as first stage", N.GREY, "D", True),
-            ("supervised embedding, 10,000 candidates", "Supervised embedding", N.GREY, "D", False),
-            ("Foldseek-GPU without C-alpha, default", "Foldseek-GPU without Cα, default", N.GREEN, "^", False),
-            ("Foldseek-GPU without C-alpha, --max-seqs 10000 -e inf", "Foldseek-GPU without Cα, 10,000", N.GREEN, "^", True),
-            ("Foldseek-GPU, default", "Foldseek-GPU, default", N.ORANGE, "s", False),
-            ("Foldseek-GPU, --max-seqs 10000 -e inf", "Foldseek-GPU, 10,000", N.ORANGE, "s", True),
-            ("zerop v2, GPU + 3D, 1,000 candidates", "zerop v2, 1,000", N.PURPLE, "v", False),
-            ("zerop v2, GPU + 3D, 10,000 candidates", "zerop v2, 10,000", N.PURPLE, "v", True)]
-    fig, axs = plt.subplots(1, 3, figsize=(N.TWO_COL, 74 * N.MM))
-    panels = [("p1000", "Precision at depth 1,000"), ("r", "Share of 100 nearest neighbours found"),
-              ("ms", "Time per query (ms)")]
-    for ax, (col, title), letter in zip(axs, panels, "abc"):
-        for key, lab, colour, mk, filled in show:
-            p = d[d.m == key].iloc[0]
-            ax.plot(p.b, p[col], ls="", marker=mk, ms=5, color=colour, mfc=colour if filled else "white", label=lab)
-        ax.set_xscale("log"); ax.set_xlim(1.2, 25)
-        ax.set_xticks([1.5, 3, 9, 18], ["1.5", "3", "9", "18"]); ax.minorticks_off()
-        ax.set_xlabel("Disk (bytes per residue)"); ax.set_ylabel(title)
-        if col == "ms":
-            ax.set_yscale("log"); ax.set_ylim(50, 2000)
-            ax.set_yticks([50, 100, 200, 500, 1000, 2000], ["50", "100", "200", "500", "1,000", "2,000"])
-        else:
-            ax.set_ylim(0, 1)
-        N.panel(ax, letter)
-    fig.legend(*axs[0].get_legend_handles_labels(), loc="lower center", ncol=3)
-    fig.tight_layout(rect=(0, 0.17, 1, 0.97), w_pad=2.4)
+def fig_rate():
+    """accuracy against the size of the trace"""
+    d = pd.read_csv("data/nm_rate_curve.csv"); d["b"] = d["bytes per residue"].astype(float); z = np.load("data/fig_codec.npz"); base = pd.read_csv("data/nm_lists.csv").set_index("method").loc["Foldseek-GPU, --max-seqs 10000 -e inf"]
+    fig = plt.figure(figsize=(N.TWO_COL, 84 * N.MM)); g = fig.add_gridspec(1, 2, left=.065, right=.655, top=.9, bottom=.14, wspace=.34)
+    for k, (c, t, ref) in enumerate((("set A P@1,000", "Precision among 1,000 hits", "P@1000"), ("set A neighbours in top 100", "100 nearest neighbours in the first 100 hits", "neighbours in top 100"))):
+        ax = fig.add_subplot(g[k]); s = d[d["coding step (A)"] != "exact"].sort_values("b"); e = d[d["coding step (A)"] == "exact"].iloc[0]; ax.axhline(float(base[ref]), color=FSG, lw=1, ls="--"); ax.axhline(e[c], color="#999", lw=.8)
+        ax.plot(s.b, s[c], "-o", color=OURS, lw=1.5, ms=4.5)
+        if k == 0: o = d[d["coding step (A)"] != "exact"].sort_values("b"); ax.plot(o.b, o["set B P@1,000"], "-o", color=OURS, lw=1, ms=3.5, mfc="white", alpha=.9)
+        u = s[s["coding step (A)"] == "0.45"].iloc[0]; ax.plot(u.b, u[c], "o", ms=9, mfc="none", mec=N.BLACK, mew=.9)
+        ax.text(1.0, float(base[ref]) - .008, "Foldseek-GPU, full coordinates", ha="right", va="top", fontsize=6.2, color=N.BLACK, transform=ax.get_yaxis_transform()); ax.text(1.0, e[c] + (.03 if k else -.006), "this ranking, original coordinates", ha="right", va="bottom" if k else "top", fontsize=6.2, transform=ax.get_yaxis_transform())
+        ax.set_xlabel("Size of the trace (bytes per residue)"); ax.set_ylabel(t); ax.set_ylim(.4 if k else .6, .85); ax.set_xlim(.3, 1.0); N.panel(ax, "ab"[k])
+    w = "d1a04a2"; x = z["exact_" + w]; c = x.mean(0); v = R.view(x)
+    for i, st in enumerate(("0.45", "1.0", "2.0")):
+        r = d[d["coding step (A)"] == st].iloc[0]; a = fig.add_axes([.69, .64 - i * .31, .17, .29]); y = z[f"{st}_{w}"]; put(a, image([tube((x - c) @ v, "#A7AFB6", .5), tube((y - c) @ v, OURS, .32)], (560, 480), fog=.4))
+        fig.text(.865, .80 - i * .31, f"{r.b:.2f} bytes", fontsize=7, fontweight="bold"); fig.text(.865, .765 - i * .31, f"error {float(r['error (A r.m.s.)']):.2f} Å", fontsize=6.5)
+    fig.text(.675, .925, "c", fontsize=8, fontweight="bold"); return N.svg(fig)
+
+
+def ci(s):
+    m = re.findall(r"[+\-−]?[\d.]+", str(s).replace("−", "-")); return [float(x) for x in m[:3]]
+
+
+def fig_accuracy():
+    d = pd.read_csv("data/fig_recall_curve.csv"); fig, axs = plt.subplots(1, 3, figsize=(N.TWO_COL, 74 * N.MM), gridspec_kw=dict(width_ratios=[1.15, 1, 1.05])); a, b, c = axs
+    for m, col, ls, l in (("This work", OURS, "-", "This work"), ("Foldseek-GPU, 10,000 candidates", FSG, "-", "Foldseek-GPU, 10,000 candidates"), ("Foldseek-GPU, default", FSG, ":", "Foldseek-GPU, default"), ("zerop v2, 10,000 candidates", ZV2, "-", "zerop v2, 10,000 candidates"), ("zerop v2, 1,000 candidates", ZV2, ":", "zerop v2, default")):
+        g = d[d.method == m]; a.plot(g.k, 100 * g.iloc[:, 2], color=col, ls=ls, lw=1.9 if m == "This work" else 1.2, label=l)
+    a.axvline(100, color="#bbb", lw=.6, zorder=0); a.plot(d[d.method == "This work"].k, [min(k, 100) for k in d[d.method == "This work"].k], color="#999", lw=.6, ls="--"); a.text(13, 25, "perfect list", fontsize=6, rotation=47, color="#666", ha="center")
+    a.set_xscale("log"); a.set_xticks([1, 10, 100, 1000], ["1", "10", "100", "1,000"]); a.set_ylim(0, 100); a.set_xlim(3, 1000); a.set_xlabel("Hits inspected"); a.set_ylabel("100 nearest neighbours found (%)"); h_ = a.get_legend_handles_labels()
+    p = pd.read_csv("data/fig_perquery.csv"); x, y = 100 * p["neighbours in first 100: Foldseek-GPU, 10,000 candidates"], 100 * p["neighbours in first 100: This work"]; r = np.random.default_rng(0)
+    b.plot([0, 100], [0, 100], color="#999", lw=.6); b.plot(x + r.uniform(-.6, .6, len(x)), y + r.uniform(-.6, .6, len(x)), "o", color=OURS, ms=2.8, alpha=.55, mec="none"); b.set_xlim(0, 101); b.set_ylim(0, 101); b.set_aspect("equal"); b.set_xlabel("Foldseek-GPU (%)"); b.set_ylabel("This work (%)"); b.set_title("Neighbours in the first 100 hits", pad=13)
+    b.text(.5, 1.03, f"more for {(y > x).sum()} of {len(x)} queries, fewer for {(y < x).sum()}", transform=b.transAxes, ha="center", fontsize=6.3)
+    for i, (l, v) in enumerate(FOREST):
+        m, lo, hi = v; c.errorbar(m, i, xerr=[[m - lo], [hi - m]], fmt="o", color=OURS, ms=4.5, capsize=0, lw=1.3)
+    c.axvline(0, color=N.BLACK, lw=.6); c.set_yticks(range(len(FOREST)), [f[0] for f in FOREST]); c.invert_yaxis(); c.set_xlabel("This work minus other, precision\namong 1,000 hits (95% interval)"); c.set_xlim(-.05, .11)
+    for ax, l, dx in ((a, "a", -28), (b, "b", -28), (c, "c", -76)): N.panel(ax, l, dx=dx)
+    fig.legend(*h_, loc="upper center", ncol=5, columnspacing=1.2); fig.tight_layout(rect=(0, 0, 1, .94), w_pad=1.2); return N.svg(fig)
+
+
+D_ = pd.read_csv("data/nm_diff.csv")
+def _d(q, m): r = D_[(D_.iloc[:, 0] == q) & (D_.iloc[:, 1] == m)]; return ci(r.iloc[0, 3])
+S_, T_ = "Foldseek-GPU, --max-seqs 10000 -e inf", "zerop v2, GPU + 3D, 10,000 candidates"
+def _af(q):
+    j = json.load(open("data/fig_af50.json"))[q]; return j
+FOREST = [("Foldseek-GPU\n7.5 million", _d("Table 1", S_)), ("Foldseek-GPU\nsecond query set", _d("held-out", S_)), ("Foldseek-GPU\n43 million", _af("A")), ("Foldseek-GPU\n43 million, second set", _af("B")), ("zerop v2\n7.5 million", _d("Table 1", T_)), ("zerop v2\nsecond query set", _d("held-out", T_))]
+
+
+def fig_examples():
+    z = np.load("data/fig_examples.npz"); M = json.load(open("data/fig_examples.json")); fig = plt.figure(figsize=(N.TWO_COL, 74 * N.MM))
+    for i, m in enumerate(M):
+        x, t = z[f"q{i}"], z[f"t{i}"]; c = x.mean(0); v = R.view(x); xs, ts = (x - c) @ v, (t - c) @ v; near = np.zeros(len(t), bool); near[z[f"m{i}"].min():z[f"m{i}"].max() + 1] = True; col = np.array([R.solid(OURS, 1)[0] if n else R.solid("#F3D9C8", 1)[0] for n in near])
+        lo, hi = xs.min(0) - 9, xs.max(0) + 9; keep = near | ((ts > lo) & (ts < hi)).all(1); ss = R.secondary(ts); ts2 = np.where(keep[:, None], ts, np.nan); idx = np.flatnonzero(keep)
+        a = fig.add_axes([.01 + i * .33, .2, .32, .72]); put(a, image([cartoon(xs, "#6C7A86"), cartoon(ts[idx], col[idx], ss=ss[idx])], (900, 900), fog=.5))
+        fs = f"rank {m['rank_foldseek']:,}" if m["rank_foldseek"] else "not listed"
+        fig.text(.17 + i * .33, .165, f"{m['target'].split('-')[1]}", ha="center", fontsize=7, fontweight="bold"); fig.text(.17 + i * .33, .125, f"TM-score {m['tm']:.2f}, {100 * m['identity']:.0f}% identical residues", ha="center", fontsize=6.3)
+        fig.text(.17 + i * .33, .085, f"this work: rank {m['rank_this_work']}    Foldseek-GPU: {fs}", ha="center", fontsize=6.3); fig.text(.012 + i * .33, .94, "abc"[i], fontsize=8, fontweight="bold")
     return N.svg(fig)
+
+
+_v = pd.read_csv("data/fig_domain_vectors.csv").set_index("first stage")["neighbours among 10,000 candidates"]
+DOMVEC = [(k, x, OURS if k == "3Di letters" else VEC) for k, x in _v.items()]
+
+
+def fig_firststage():
+    d = pd.read_csv("data/nm_ceiling.csv"); d.columns = ["m", "k", "s"]; fig, axs = plt.subplots(1, 2, figsize=(130 * N.MM, 62 * N.MM), gridspec_kw=dict(width_ratios=[1.25, 1])); a, b = axs
+    for key, lab, col, ls, mk in (("3Di scan (Foldseek-GPU prefilter)", "One letter per residue", OURS, "-", "o"), ("embedding, full vectors, supervised metric", "One vector per chain, supervised", VEC, "-", "s"), ("embedding, full vectors", "One vector per chain", VEC, "--", "^")):
+        g = d[(d.m == key) & (d.k <= 50000)].sort_values("k"); a.plot(g.k, 100 * g.s, color=col, ls=ls, marker=mk, ms=4, lw=1.5, label=lab)
+    a.set_xscale("log"); a.set_ylim(0, 100); a.set_xticks([1000, 10000, 50000], ["1,000", "10,000", "50,000"]); a.minorticks_off(); a.set_xlabel("Candidates kept (of 7.5 million)"); a.set_ylabel("100 nearest neighbours among them (%)"); a.legend(loc="lower right", fontsize=5.8, bbox_to_anchor=(1.02, 0))
+    for i, (l, v, col) in enumerate(DOMVEC): v = round(100 * v); b.barh(i, v, color=col, height=.6); b.text(v + 1.5, i, str(v), va="center", fontsize=7)
+    b.set_yticks(range(4), ["Vector per chain", "+ vectors of\nequal pieces", "+ vectors of\ndomains", "3Di letters"]); b.invert_yaxis(); b.set_xlim(0, 100); b.set_xlabel("Neighbours among 10,000 candidates (%)")
+    N.panel(a, "a"); N.panel(b, "b", dx=-50); fig.tight_layout(w_pad=2); return N.svg(fig)
+
+
+LEGENDS = {
+    "Fig. 1": "a, The three steps of the search. The letters are an illustration; the traces and the superposition are real structures. b, Original Cα coordinates of a SCOPe domain (d3gdfa_, 267 residues) and the same trace after coding "
+              "with 0.73 bytes per residue, superposed. c, Bytes per residue on disk at 7.5 million entries, and the size of a database of a billion structures. The search index of Foldseek-GPU is its 3Di string, uncompressed. Values: Extended Data Table 4a.",
+    "Fig. 2": "a, Precision among the first 1,000 hits for traces coded with different steps. Filled, the 300 queries of Table 1; open, the second set of 300 queries. b, Share of the 100 nearest neighbours in the first 100 hits. "
+              "Circled, the trace used in this work. Dashed line, Foldseek-GPU with full coordinates and as many candidates; grey line, our ranking with the original coordinates (both for the queries of Table 1). c, One domain (d1a04a2) at three sizes of the trace "
+              "(orange) on the original (grey). Errors: root mean square over 2.8 million entries. Values: Extended Data Table 4b.",
+    "Fig. 3": "a, Share of the 100 structures most similar to the query (TM-align) among the first hits, mean over 300 queries at 7.5 million entries. Dashed, a list that starts with these 100. b, The share in the first 100 hits for every query, against Foldseek-GPU with "
+              "coordinates and 10,000 candidates. c, Paired difference in precision at 7.5 and 43 million entries, all tools with 10,000 candidates; 95% intervals over folds. At 43 million, Foldseek's list was made by realigning the candidates of our scan with coordinates on the CPU; zerop v2 could not be run.",
+    "Fig. 4": "Query domains (grey) and one of their 100 nearest neighbours in the database (orange; pale, parts outside the aligned region, cut at the edge of the query). Chosen by a rule: the queries from three SCOPe classes with the largest gain over "
+              "Foldseek-GPU in neighbours among the first 100 hits, and for each the neighbour in our first 100 that Foldseek-GPU, with coordinates and 10,000 candidates, ranks lowest, among those with a TM-score of at least 0.7. a, d3k2aa_. b, d1jqba1. c, d1k2wa_. TM-score normalised by the query.",
+    "Fig. 5": "a, Share of the 100 nearest neighbours among the candidates that a first stage passes on, 300 queries at 7.5 million entries; an upper limit for the whole search. Vectors are uncompressed. b, The same for 10,000 candidates when "
+              "vectors of parts of the chain are added to the vector of the chain. All values of a: Extended Data Table 5b.",
+}
 
 
 # ------------------------------------------------------------------ main text
 def main_items():
-    t1, t2, t3, t4 = N.tables("paper.ipynb")
-    t1 = num(named(t1, "method"), 2, "disk B/residue", "disk TB at 1 billion")
-    t1 = num(t1, 3, "P@100", "P@1000", "recall of 100 nearest neighbours")
-    t1 = num(t1, 0, "first-stage index, B/entry", "ms/query at 7.5 M")
-    t2 = num(t2, 2, *t2.columns[1:])
-    t2["component"] = t2["component"].str.replace("C-alpha", "Cα").map(lambda s: s[0].upper() + s[1:])
-    t3 = num(named(t3, "method"), 3, *t3.columns[1:])
-    t4 = t4.copy()
-    t4["shortlist"] = t4["shortlist"].map(lambda s: s[0].upper() + s[1:])
-    t4 = num(t4, 1, "first stage", "rerank of 30,000 (host RAM)", "decode", "feature computation",
-             "alignment and 3D rescoring")
-    legends = {
-        "Table 1": "Each row is one configuration for which size, time and accuracy were all measured. B per residue: bytes on disk "
-                   "per residue; TB: terabytes for 1 billion entries (linear in the number of entries). Index: bytes per entry that "
-                   "the first stage scans; zerop v2 streams its index, the others keep it on the GPU. Time: batch of 300 queries on "
-                   "one A40. P@100, P@1,000: precision, TM-score of at least 0.5 normalised by the query. Recall: share of the 100 "
-                   "nearest neighbours in the first 1,000 hits. Rows of this work are bold. Paired differences with intervals: "
-                   "Extended Data Table 8.",
-        "Table 2": "File sizes at 7.5 million entries. The embedding column has the same data and a vector per structure as first "
-                   "stage. zerop v2 stores no 3Di string. The 3Di string of Foldseek-GPU is its first-stage index. Foldseek-GPU "
-                   "without Cα cannot return or superpose structures.",
-        "Table 3": "300 further queries from test folds. No setting was chosen on them, and the search of this work was fixed "
-                   "before they were run. Columns as in Table 1.",
-        "Table 4": "Batch of 300 queries, 7.5 million entries, one A40. Stages were timed separately, so their sum differs "
-                   "slightly from the total. In the scan rows, ‘first stage’ is the gapless 3Di scan; ‘decode’ includes reading "
-                   "the traces.",
-        "Fig. 1": "Share of the 100 nearest TM-align neighbours among the entries that the first stage passes on, mean over 300 "
-                  "queries at 7.5 million entries. This share is an upper limit for the whole search. The 32-byte code curve "
-                  "includes the rerank with 256-byte vectors. Beyond 50,000 entries the embeddings act as a filter for a later "
-                  "scan. All values: Extended Data Table 5.",
-        "Fig. 2": "a, Precision at depth 1,000. b, Share of the 100 nearest neighbours in the first 1,000 hits. c, Time per query "
-                  "at 7.5 million entries. Each point is one configuration of Table 1 (some variants are left out). Filled: "
-                  "10,000 candidates (embedding and this work as timed); open: other settings.",
-    }
-    items = {
-        "Table 1": N.item("Table 1", "Size, time and accuracy at 7.5 million AlphaFold entries", N.table(
-            t1, ["Method", "B per residue", "TB at 1 billion", "Index (B per entry)", "Time (ms per query)", "P@100",
-                 "P@1,000", "Recall of 100 nearest"],
-            groups=[("", 1), ("Size", 3), ("", 1), ("Accuracy", 3)], bold=ours,
-            widths=[34, 8, 8, 11, 11, 8, 8, 12]), legends["Table 1"]),
-        "Fig. 1": N.item("Fig. 1", "How much of the true neighbourhood survives the first stage", fig1(), legends["Fig. 1"]),
-        "Table 2": N.item("Table 2", "Bytes per residue by component", N.table(
-            t2, ["Component", "This work", "Embedding first stage", "Foldseek-GPU without Cα", "Foldseek-GPU", "zerop v2"],
-            bold=lambda r: str(r.iloc[0]).startswith("Total"), widths=[30, 14, 14, 16, 13, 13]), legends["Table 2"]),
-        "Fig. 2": N.item("Fig. 2", "Size, accuracy and time", fig2(), legends["Fig. 2"]),
-        "Table 3": N.item("Table 3", "Held-out queries at 7.5 million entries", N.table(
-            t3, ["Method", "P@100", "P@1,000", "P@100", "P@1,000"],
-            groups=[("", 1), ("Normalised by query", 2), ("Normalised by shorter chain", 2)], bold=ours,
-            widths=[48, 13, 13, 13, 13]), legends["Table 3"]),
-        "Table 4": N.item("Table 4", "Where the time goes", N.table(
-            t4, ["Shortlist and alignment", "First stage", "Rerank of 30,000", "Decode", "Features", "Alignment and rescoring",
-                 "Total"], groups=[("", 1), ("Time per stage (ms per query)", 6)],
-            widths=[37, 9, 11, 9, 10, 14, 10]), legends["Table 4"]),
-    }
+    t = N.tables("paper.ipynb")[-1]
+    t = num(num(num(named(t, "method"), 2, "B/residue", "TB at 1 billion"), 3, *t.columns[4:]), 0, "ms/query")
+    titles = {"Fig. 1": ("A search built from little data", fig_concept), "Fig. 2": ("How much of the coordinates a ranking needs", fig_rate), "Fig. 3": ("The structures most similar to the query come first", fig_accuracy),
+              "Fig. 4": ("Neighbours that the ranking in three dimensions brings to the top", fig_examples), "Fig. 5": ("One letter per residue against one vector per chain", fig_firststage)}
+    items = {k: N.item(k, title, f(), LEGENDS[k]) for k, (title, f) in titles.items()}
+    items["Table 1"] = N.item("Table 1", "Size, time and accuracy at 7.5 million AlphaFold entries", N.table(
+        t, ["Method", "B per residue", "TB at 1 billion", "Time (ms per query)", "First 100", "First 1,000", "First 100", "First 1,000"],
+        groups=[("", 1), ("Size", 2), ("", 1), ("Precision", 2), ("Nearest neighbours found", 2)], bold=ours, widths=[34, 9, 9, 11, 9, 9, 9, 10]),
+        "300 queries. Size: all files a search opens; TB, terabytes for a billion entries. Time: wall time for the batch of 300 queries on one A40, divided by 300; it includes loading the database for zerop v2, and not the unpacking of the strings for this work "
+        "(27 s per session). Precision: share of the first hits with a TM-score of at least 0.5 normalised by the query. Nearest neighbours: share of the 100 structures most similar to the query. Paired differences with intervals: Extended Data Table 8; more "
+        "configurations: Extended Data Table 5.")
     return items
 
 
 HEADINGS = {
-    "Coordinates are two thirds": "Coordinates change little in the search",
-    "A coarse trace": "A coarse trace is cheap",
-    "One vector per structure": "One vector loses most neighbours",
-    "One letter per residue": "One letter per residue recovers them",
-    "Coarse coordinates are enough": "Coarse coordinates rank the hits",
-    "Two rankings": "Two rankings for two questions",
-    "The two first stages": "The first stages find different things",
+    "Most stored bytes": "Most stored bytes are coordinates or an index",
+    "A coarse trace": "A coarse trace ranks almost as well as the original",
+    "Ranking in three": "Ranking in 3D brings the nearest structures to the top",
+    "The gain holds": "Unseen queries and 43 million structures",
+    "Similar shape": "Similar shape is not common ancestry",
+    "One vector per": "One vector per structure is too little",
     "Time.": "Time",
-    "At 43 million": "Search of 43 million entries",
-    "A smaller scan": "A smaller scan",
 }
 
 
@@ -194,19 +246,34 @@ def paper():
     ref_html = "<ol>" + "".join("<li>" + N.inline(e) + "</li>" for e in entries) + "</ol>"
     mh = method_headings(methods)
     mbody = "".join(N.text_section(methods, mh))
-    html = (f"<h1>{title}</h1><div class='authors'>Authors and affiliations to be added</div>"
-            f"<div class='summary'>{N.md(summary)}</div>"
-            f"<div class='cols'>{N.article_body(body, main_items())}</div>"
-            f"<div class='cols small' style='margin-top:5mm'><h2>Methods</h2>{mbody}"
-            f"<h2>Data and code availability</h2>{N.md(N.section(text, 'Data and code availability'))}</div>"
-            f"<h2>References</h2><div class='refs'>{ref_html}</div>")
+    items = main_items()
+
+    def page(delay, its):
+        return (f"<h1>{title}</h1><div class='authors'>Authors and affiliations to be added</div>"
+                f"<div class='summary'>{N.md(summary)}</div>"
+                f"<div class='cols'>{N.article_body(body, its, delay)}</div>"
+                f"<div class='cols small' style='margin-top:5mm'><h2>Methods</h2>{mbody}"
+                f"<h2>Data and code availability</h2>{N.md(N.section(text, 'Data and code availability'))}</div>"
+                f"<h2>References</h2><div class='refs'>{ref_html}</div>")
+
+    bare = {k: re.sub(r"(<svg [^>]*>).*?</svg>", r"\1</svg>", h, flags=re.S) for k, h in items.items()}   # the sizes are enough to find the layout
+
+    def build(delay):
+        h = page(delay, bare); pos = {k: h.index(f"<b>{k} | ") for k in bare}; figs = [k for k in pos if k.startswith("Fig")]
+        return f"<style>{N.CSS % {'running': RUNNING}}</style>{h}", [pos[k] for k in sorted(figs)]
+
+    lay = Path("data/layout.json")   # positions of figures and tables, found by: typeset.py --fit
+    if "--fit" in sys.argv:
+        delay, empty = N.fit(build, sorted(items, key=lambda k: page({}, bare).index(f"<b>{k} | ")), most=4, jobs=32); print("layout", delay, "empty mm", empty); lay.write_text(json.dumps(delay))
+    delay = json.loads(lay.read_text()) if lay.exists() else {}
+    html = page(delay, items)
     return N.write_pdf("pdf/paper.pdf", html, RUNNING)
 
 
 # ------------------------------------------------------------------ extended data
 def extended():
     t = N.tables("extended_data.ipynb")
-    (pub, scope, cath, lossy, lists, ceil, truths, fam, feat, fsgpu, synth, ungapped, diff, dom, af50) = t
+    (pub, scope, cath, size, rate, lossy, lists, ceil, held, noaa, nb, truths, fam, lddt, stages, feat, fsgpu, synth, ungapped, diff, dom, af50) = t
     L = "Extended Data Table "
     pages = []
 
@@ -228,11 +295,18 @@ def extended():
                      widths=[52] + [48 / (len(heads) - 1)] * (len(heads) - 1)), legend))
 
     ly = num(named(lossy, "alignment stage reads"), 3, *lossy.columns[1:])
-    pages.append(N.item(L + "4", "Lossy against exact coordinates at 7.5 million entries", N.table(
+    size = num(size, 2, *size.columns[1:]); size["component"] = size["component"].str.replace("C-alpha", "Cα").map(lambda s: s[0].upper() + s[1:])
+    rate = num(rate, 3, *rate.columns[4:7]); rate = num(rate, 2, "bytes per residue", "error (A r.m.s.)", "largest error (A)"); rate.iloc[:, 0] = rate.iloc[:, 0].astype(str).replace("exact", "original")
+    sub = lambda l, x: f"<div class='legend'><b>{l}</b>, {x}</div>"
+    pages.append(N.item(L + "4", "Size of the database and of the trace", sub("a", "Bytes per residue by component, file sizes at 7.5 million entries.") + N.table(
+        size, ["Component", "This work", "Vector as first stage", "Foldseek-GPU without Cα", "Foldseek-GPU", "zerop v2"], bold=lambda r: str(r.iloc[0]).startswith("Total"), widths=[30, 14, 14, 16, 13, 13])
+        + sub("b", "Accuracy of the search with traces coded at different steps. Differences: paired, minus the original coordinates, 95% interval.") + N.table(
+        rate, ["Step (Å)", "Error (Å)", "Largest error (Å)", "B per residue", "P@1,000", "First 100", "P@1,000, second set", "P@1,000", "First 100", "P@1,000, second set"], groups=[("", 4), ("Value", 3), ("Difference", 3)], left=0, cls="tight")
+        + sub("c", "Alignment with the features of zerop, computed from lossy or exact coordinates.") + N.table(
         ly, ["Alignment stage reads", "P@100", "P@1,000", "P@100", "P@1,000", "Top 100", "Top 1,000"],
         groups=[("", 1), ("By query", 2), ("By shorter chain", 2), ("Neighbours found", 2)],
         widths=[28, 12, 12, 12, 12, 12, 12]),
-        "Same shortlist of 3,000 candidates (32-byte codes, rerank with uncompressed vectors), all rescored in 3D; only the "
+        "In b, ‘first 100’ is the share of the 100 nearest neighbours in the first 100 hits; 10,000 candidates. In c, same shortlist of 3,000 candidates (32-byte codes, rerank with uncompressed vectors), all rescored in 3D; only the "
         "coordinates differ. 300 queries."))
 
     li = num(named(lists, "method"), 3, *lists.columns[1:])
@@ -253,8 +327,17 @@ def extended():
             groups=[("", 1), ("By query", 2), ("By shorter chain", 2), ("Neighbours found", 3)], bold=ours,
             widths=[37, 8, 8, 8, 8, 9, 10, 12], cls="tight")
         + "<div class='legend'><b>b</b>, Share of the 100 nearest neighbours among the entries kept by the first stage.</div>"
-        + N.table(wide, ["Entries kept"] + list(wide.columns[1:]), cls="tight"),
+        + N.table(wide, ["Entries kept"] + list(wide.columns[1:]), cls="tight")
+        + sub("c", "Second set of 300 queries. No setting was chosen on them, and the search of this work was fixed before they were run.") + N.table(num(named(held, "method"), 3, *held.columns[1:]),
+            ["Method", "P@100", "P@1,000", "P@100", "P@1,000"], groups=[("", 1), ("By query", 2), ("By shorter chain", 2)], bold=ours, widths=[48, 13, 13, 13, 13], cls="tight"),
         "TM-score of at least 0.5, normalised by the query unless marked. ‘–’, not run."))
+    nb["query set"] = nb["query set"].map({"first (Table 1)": "Queries of Table 1", "second": "Second set"}); nb = named(nb, "method")
+    pages.append(N.item(L + "5", "Continued: amino acids, and nearest neighbours of both query sets",
+        sub("d", "String alignment with and without amino acids, same 10,000 candidates. Differences: without minus with.") + N.table(num(noaa, 3, *noaa.columns[2:7]),
+            ["Ranking", "Alignment", "P@100", "P@1,000", "First 100", "P@100", "P@1,000", "P@1,000", "First 100", "P@1,000, second set"], groups=[("", 2), ("Queries of Table 1", 3), ("Second set", 2), ("Difference", 3)], left=2, cls="tight")
+        + sub("e", "Share of the 100 nearest neighbours found, for both query sets.") + N.table(num(nb, 3, "in top 100", "in top 1,000"),
+            ["Method", "First 100", "First 1,000", "First 100", "First 1,000"], groups=[("", 1), ("Share found", 2), ("This work minus method", 2)], rowgroup="query set", bold=ours, cls="tight"),
+        "In e, the neighbours are the 100 entries with the highest TM-score among the first 1,000 hits of the five searches together, because no exhaustive search was made for the second set. The values of the first set therefore differ from a."))
 
     tr = num(named(truths, "method"), 3, *truths.columns[1:5])
     tr = num(tr, 2, truths.columns[5])
@@ -267,21 +350,28 @@ def extended():
           "entries.</div>" + N.table(fa, ["Method", "Share found"], bold=ours, widths=[70, 30]),
         "‘Similar length’: hit between half and twice as long as the query. Hit length: median relative to the query. Foldseek "
         "rows in b are from the first run of the benchmark, without −e inf."))
+    pages.append(N.item(L + "6", "Continued: other references for the nearest neighbours",
+        sub("c", "Share of the 100 nearest neighbours found when they are defined in other ways.") + N.table(num(lddt, 3, "in top 100", "in top 1,000"),
+            ["Method", "First 100", "First 1,000", "First 100", "First 1,000"], groups=[("", 1), ("Share found", 2), ("This work minus method", 2)], rowgroup="reference for the 100 nearest neighbours", bold=ours, cls="tight"),
+        "Wide pool: also the first 1,000 hits of every list in this table and the candidates of the domain vectors. LDDT: value of the alignment with the query, multiplied by the aligned share of the query."))
 
+    st = stages.copy(); st["shortlist"] = st["shortlist"].map(lambda s: s[0].upper() + s[1:]); st = num(st, 1, *st.columns[1:6])
     fe = num(feat, 0, *feat.columns)
     fg = fsgpu.pivot_table(index="million entries", columns="setting", values="ms/query", sort=False).reset_index()
     fg = num(fg, 1, *fg.columns)
     sy = num(synth, 0, "entries", "queries per batch"); sy = num(sy, 1, "ms/query")
     un = num(ungapped, 0, "entries"); un = num(un, 1, "ms/query")
     pages.append(N.item(L + "7", "Time",
-        "<div class='legend'><b>a</b>, Feature computation for the candidates of a query. Queries of a batch share "
+        sub("a", "Time per stage for a batch of 300 queries, 7.5 million entries, one A40 (ms per query). Stages were timed separately.") + N.table(st, ["Shortlist and alignment", "First stage", "Rerank of 30,000", "Decode", "Features", "Alignment and rescoring", "Total"],
+            widths=[37, 9, 11, 9, 10, 14, 10])
+        + "<div class='legend'><b>b</b>, Feature computation for the candidates of a query. Queries of a batch share "
         "candidates.</div>" + N.table(fe, ["Candidates per query", "Queries per batch", "First version (ms per query)",
                                            "Version used here (ms per query)"], left=0)
-        + "<div class='legend'><b>b</b>, Foldseek-GPU at different database sizes: whole command, median of three "
+        + "<div class='legend'><b>c</b>, Foldseek-GPU at different database sizes: whole command, median of three "
           "repeats (ms per query).</div>" + N.table(fg, ["Million entries"] + [name(c) for c in fg.columns[1:]], left=0)
-        + "<div class='legend'><b>c</b>, Scan of synthetic 32-byte codes on one A40.</div>"
+        + "<div class='legend'><b>d</b>, Scan of synthetic 32-byte codes on one A40.</div>"
         + N.table(sy, ["Entries", "Queries per batch", "Where", "ms per query"], left=0)
-        + "<div class='legend'><b>d</b>, Ungapped 3Di scan on one A40: the 7.5 million entries repeated 1 to 20 times, 300 "
+        + "<div class='legend'><b>e</b>, Ungapped 3Di scan on one A40: the 7.5 million entries repeated 1 to 20 times, 300 "
           "queries, median of three repeats.</div>" + N.table(un, ["Entries", "ms per query"], left=0)))
 
     di = named(diff, "this work minus")
@@ -311,7 +401,7 @@ def extended():
         "0.5, normalised by the query. Superfamily: share of the other-family members of the query’s SCOPe superfamily found. "
         "All searches align 10,000 candidates."))
 
-    html = "<h1>Extended Data</h1>" + pages[0] + "".join(f"<div class='page'>{p}</div>" for p in pages[1:])
+    html = "<h1>Extended Data</h1><div class='ed'>" + "".join(pages) + "</div>"   # tables share a page where they fit
     return N.write_pdf("pdf/extended_data.pdf", html, "Extended Data")
 
 

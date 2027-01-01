@@ -174,22 +174,26 @@ def item(label, title, body, legend="", cls=""):
     leg = inline(legend) if legend else ""
     if "Fig." in label:  # bold lower-case panel letters in figure legends: "a, ...", "b, ..."
         leg = re.sub(r"(^|(?<=\. ))([a-f])(?=, )", r"<b>\2</b>", leg)
+        for _ in range(3): leg = re.sub(r"(</b>, )([a-f])(?=, )", r"\1<b>\2</b>", leg)
     if "Fig." in label:
         return f'<div class="item {cls}">{body}<div class="legend">{cap} {leg}</div></div>'
     foot = f'<div class="legend">{leg}</div>' if leg else ""
     return f'<div class="item {cls}"><div class="tabtitle">{cap}</div>{body}{foot}</div>'
 
 
-def article_body(pieces, items):
-    """pieces: list of html strings; items: {label: html}. Each item follows the first piece that cites its label."""
-    placed, out = set(), []
-    for p in pieces:
-        out.append(p)
+def article_body(pieces, items, delay=None):
+    """pieces: list of html strings; items: {label: html}. Each item follows the first piece that cites its label, or comes delay[label] pieces later."""
+    placed, out, wait = set(), [], []
+    for i, p in enumerate(pieces):
+        now = [h for j, h in wait if j == i]
         plain = re.sub(r"<[^>]+>", "", p)
         for label, h in items.items():
             if label not in placed and re.search(r"(?<!Data )(?<!Supplementary )" + re.escape(label) + r"(?!\d)", plain):
-                placed.add(label)
-                out.append(h)
+                placed.add(label); k = (delay or {}).get(label, 0)
+                if k: wait.append((min(i + k, len(pieces) - 1), h))
+                else: now.append(h)
+        head = re.match(r"\s*<h\d", p) and re.search(r"</h\d>\s*$", p)   # a heading stays with its text
+        out += [*now, p] if head else [p, *now]
     out += [h for label, h in items.items() if label not in placed]
     return "".join(out)
 
@@ -259,12 +263,59 @@ table.compact tr.rowgroup td { padding-top: 0.6mm; }
 .page { break-before: page; }
 .page .item { break-inside: auto; margin-top: 0; }
 .page .item + .item { margin-top: 7mm; }
+.ed .item { break-inside: avoid; margin: 0 0 9mm; }
 .si h2 { font-size: 11pt; margin-top: 6mm; }
 .si { font-size: 9.5pt; }
 .si .item { break-inside: auto; margin: 4mm 0 6mm; }
 .si .tabtitle { break-after: avoid; }
 .toc { font: 9pt/1.6 'Liberation Sans'; padding-left: 0; list-style: none; }
 """
+
+
+def fit(build, labels, most=5, jobs=16):
+    """Delays (in paragraphs) of the items that leave the least empty space at the foot of the pages. build(delay) -> html. Items keep their order."""
+    import itertools
+    from concurrent.futures import ProcessPoolExecutor
+    best = {k: 0 for k in labels}
+    with ProcessPoolExecutor(jobs, initializer=_fit_init, initargs=(build,)) as ex:
+        cost = lambda ds: list(ex.map(_fit_cost, ds)); now = cost([best])[0]
+        import random
+        r = random.Random(1); tr = [{k: r.randint(0, most) for k in labels} for _ in range(400)]; c = cost(tr); k = min(range(len(tr)), key=c.__getitem__)   # random starts first
+        if c[k] < now: now, best = c[k], tr[k]
+        for _ in range(1):
+            for a, b in itertools.zip_longest(labels, labels[1:]):
+                tr = [{**best, a: i, **({b: j} if b else {})} for i in range(most + 1) for j in (range(most + 1) if b else (0,))]
+                c = cost(tr); k = min(range(len(tr)), key=lambda i: (c[i], sum(tr[i].values())))
+                if c[k] < now: now, best = c[k], tr[k]
+    return best, now
+
+
+def _fit_init(build): globals()["_build"] = build
+
+
+def _scraps(doc):
+    """25 for every block of text above, below or between the figures of a page that is less than 15 mm high"""
+    n = 0
+    for p in doc.pages:
+        y = sorted({(round(b.position_y), round(b.position_y + b.height)) for b in p._page_box.children[0].descendants() if type(b).__name__ == "LineBox" and b.element_tag.startswith(("p", "li"))})
+        k = 0
+        while k < len(y):
+            e = k
+            while e + 1 < len(y) and y[e + 1][0] - y[e][1] < 30: e += 1
+            n += (y[e][1] - y[k][0]) * 25.4 / 96 < 15; k = e + 1
+    return 25 * n
+
+
+def _fit_cost(delay):
+    """empty space (mm) at the foot of all pages but the last, and a penalty for items that change their order"""
+    from weasyprint import HTML
+    body, order = _build(delay); doc = HTML(string=body).render(); low = []
+    for p in doc.pages[:-1]:
+        m = [0]
+        for b in p._page_box.children[0].descendants():   # without the page margins
+            if type(b).__name__ in ("LineBox", "InlineReplacedBox", "BlockReplacedBox", "TableRowBox"): m.append(b.position_y + (b.height if b.height != "auto" else 0))
+        low.append(max(0, 260 - max(m) * 25.4 / 96))
+    return round(sum(x for x in low if x > 8), 1) + 1000 * (order != sorted(order)) + _scraps(doc)
 
 
 def write_pdf(path, body, running):

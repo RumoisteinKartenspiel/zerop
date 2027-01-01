@@ -788,5 +788,82 @@
   "pages": null,
   "year": 2017,
   "type": "posted-content"
+ },
+ "sarst2": {
+  "doi": "10.1038/s41467-025-63757-9",
+  "title": "SARST2 high-throughput and resource-efficient protein structure alignment against massive databases",
+  "authors": [
+   [
+    "Lo",
+    "Wei-Cheng"
+   ],
+   [
+    "Warshel",
+    "Arieh"
+   ],
+   [
+    "Lo",
+    "Chia-Hua"
+   ],
+   [
+    "Choke",
+    "Chia Yee"
+   ],
+   [
+    "Li",
+    "Yan-Jie"
+   ],
+   [
+    "Yen",
+    "Shih-Chung"
+   ],
+   [
+    "Yang",
+    "Jyun-Yi"
+   ],
+   [
+    "Weng",
+    "Shih-Wen"
+   ]
+  ],
+  "journal": "Nature Communications",
+  "volume": "16",
+  "pages": "8691",
+  "year": 2025,
+  "type": "journal-article"
+ },
+ "reseek": {
+  "doi": "10.1093/bioinformatics/btae687",
+  "title": "Protein structure alignment by Reseek improves sensitivity to remote homologs",
+  "authors": [
+   [
+    "Edgar",
+    "Robert C"
+   ]
+  ],
+  "journal": "Bioinformatics",
+  "volume": "40",
+  "pages": "btae687",
+  "year": 2024,
+  "type": "journal-article"
+ },
+ "pdp": {
+  "doi": "10.1093/bioinformatics/btg006",
+  "title": "PDP: protein domain parser",
+  "authors": [
+   [
+    "Alexandrov",
+    "Nickolai"
+   ],
+   [
+    "Shindyalov",
+    "Ilya"
+   ]
+  ],
+  "journal": "Bioinformatics",
+  "volume": "19",
+  "pages": "429-430",
+  "year": 2003,
+  "type": "journal-article"
  }
 }

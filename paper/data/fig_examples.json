@@ -1,0 +1,44 @@
+[
+ {
+  "query": "d3k2aa_",
+  "scop": "a.4.1.1",
+  "target": "AF-A0A8S4G1L0-F1-model_v6",
+  "rank_this_work": 43,
+  "rank_foldseek": 828,
+  "tm": 0.958,
+  "tm_shown": 0.944,
+  "identity": 0.418,
+  "length_query": 55,
+  "length_hit": 438,
+  "neighbours_this_work": 75,
+  "neighbours_foldseek": 2
+ },
+ {
+  "query": "d1jqba1",
+  "scop": "b.35.1.2",
+  "target": "AF-A0A7X2D8X8-F1-model_v6",
+  "rank_this_work": 61,
+  "rank_foldseek": 884,
+  "tm": 0.876,
+  "tm_shown": 0.854,
+  "identity": 0.114,
+  "length_query": 177,
+  "length_hit": 350,
+  "neighbours_this_work": 92,
+  "neighbours_foldseek": 33
+ },
+ {
+  "query": "d1k2wa_",
+  "scop": "c.2.1.2",
+  "target": "AF-A0A923TAB3-F1-model_v6",
+  "rank_this_work": 62,
+  "rank_foldseek": 2109,
+  "tm": 0.942,
+  "tm_shown": 0.927,
+  "identity": 0.217,
+  "length_query": 256,
+  "length_hit": 263,
+  "neighbours_this_work": 92,
+  "neighbours_foldseek": 36
+ }
+]

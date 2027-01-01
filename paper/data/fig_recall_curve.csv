@@ -1,0 +1,91 @@
+method,k,share of 100 nearest neighbours,precision
+This work,1,0.0094,0.9833
+This work,2,0.0189,0.9817
+This work,3,0.0284,0.9811
+This work,5,0.0474,0.9787
+This work,7,0.0663,0.9786
+This work,10,0.0943,0.9770
+This work,15,0.1403,0.9758
+This work,20,0.1857,0.9738
+This work,30,0.2745,0.9687
+This work,50,0.4382,0.9593
+This work,70,0.5836,0.9532
+This work,100,0.7345,0.9449
+This work,150,0.7853,0.9321
+This work,200,0.7967,0.9232
+This work,300,0.8045,0.9004
+This work,500,0.8100,0.8587
+This work,700,0.8117,0.8246
+This work,1000,0.8134,0.7799
+"Foldseek-GPU, 10,000 candidates",1,0.0090,0.9767
+"Foldseek-GPU, 10,000 candidates",2,0.0178,0.9750
+"Foldseek-GPU, 10,000 candidates",3,0.0264,0.9722
+"Foldseek-GPU, 10,000 candidates",5,0.0438,0.9707
+"Foldseek-GPU, 10,000 candidates",7,0.0604,0.9686
+"Foldseek-GPU, 10,000 candidates",10,0.0853,0.9670
+"Foldseek-GPU, 10,000 candidates",15,0.1246,0.9627
+"Foldseek-GPU, 10,000 candidates",20,0.1616,0.9597
+"Foldseek-GPU, 10,000 candidates",30,0.2303,0.9501
+"Foldseek-GPU, 10,000 candidates",50,0.3470,0.9399
+"Foldseek-GPU, 10,000 candidates",70,0.4383,0.9305
+"Foldseek-GPU, 10,000 candidates",100,0.5380,0.9192
+"Foldseek-GPU, 10,000 candidates",150,0.6303,0.9012
+"Foldseek-GPU, 10,000 candidates",200,0.6778,0.8863
+"Foldseek-GPU, 10,000 candidates",300,0.7260,0.8609
+"Foldseek-GPU, 10,000 candidates",500,0.7699,0.8138
+"Foldseek-GPU, 10,000 candidates",700,0.7915,0.7761
+"Foldseek-GPU, 10,000 candidates",1000,0.8051,0.7338
+"Foldseek-GPU, default",1,0.0090,0.9700
+"Foldseek-GPU, default",2,0.0177,0.9667
+"Foldseek-GPU, default",3,0.0262,0.9656
+"Foldseek-GPU, default",5,0.0436,0.9653
+"Foldseek-GPU, default",7,0.0599,0.9614
+"Foldseek-GPU, default",10,0.0841,0.9570
+"Foldseek-GPU, default",15,0.1222,0.9493
+"Foldseek-GPU, default",20,0.1577,0.9435
+"Foldseek-GPU, default",30,0.2213,0.9303
+"Foldseek-GPU, default",50,0.3295,0.9082
+"Foldseek-GPU, default",70,0.4114,0.8905
+"Foldseek-GPU, default",100,0.4975,0.8681
+"Foldseek-GPU, default",150,0.5746,0.8421
+"Foldseek-GPU, default",200,0.6082,0.8205
+"Foldseek-GPU, default",300,0.6388,0.7799
+"Foldseek-GPU, default",500,0.6608,0.7086
+"Foldseek-GPU, default",700,0.6675,0.6492
+"Foldseek-GPU, default",1000,0.6691,0.5615
+"zerop v2, 10,000 candidates",1,0.0090,0.9833
+"zerop v2, 10,000 candidates",2,0.0175,0.9833
+"zerop v2, 10,000 candidates",3,0.0259,0.9822
+"zerop v2, 10,000 candidates",5,0.0425,0.9807
+"zerop v2, 10,000 candidates",7,0.0593,0.9795
+"zerop v2, 10,000 candidates",10,0.0832,0.9780
+"zerop v2, 10,000 candidates",15,0.1222,0.9760
+"zerop v2, 10,000 candidates",20,0.1589,0.9733
+"zerop v2, 10,000 candidates",30,0.2267,0.9662
+"zerop v2, 10,000 candidates",50,0.3417,0.9569
+"zerop v2, 10,000 candidates",70,0.4313,0.9506
+"zerop v2, 10,000 candidates",100,0.5303,0.9435
+"zerop v2, 10,000 candidates",150,0.6208,0.9325
+"zerop v2, 10,000 candidates",200,0.6692,0.9216
+"zerop v2, 10,000 candidates",300,0.7214,0.9010
+"zerop v2, 10,000 candidates",500,0.7675,0.8622
+"zerop v2, 10,000 candidates",700,0.7900,0.8315
+"zerop v2, 10,000 candidates",1000,0.8082,0.7938
+"zerop v2, 1,000 candidates",1,0.0090,0.9833
+"zerop v2, 1,000 candidates",2,0.0174,0.9833
+"zerop v2, 1,000 candidates",3,0.0258,0.9833
+"zerop v2, 1,000 candidates",5,0.0423,0.9800
+"zerop v2, 1,000 candidates",7,0.0589,0.9776
+"zerop v2, 1,000 candidates",10,0.0827,0.9770
+"zerop v2, 1,000 candidates",15,0.1211,0.9747
+"zerop v2, 1,000 candidates",20,0.1565,0.9713
+"zerop v2, 1,000 candidates",30,0.2208,0.9636
+"zerop v2, 1,000 candidates",50,0.3296,0.9526
+"zerop v2, 1,000 candidates",70,0.4125,0.9439
+"zerop v2, 1,000 candidates",100,0.5031,0.9324
+"zerop v2, 1,000 candidates",150,0.5826,0.9162
+"zerop v2, 1,000 candidates",200,0.6212,0.9014
+"zerop v2, 1,000 candidates",300,0.6595,0.8719
+"zerop v2, 1,000 candidates",500,0.6865,0.8176
+"zerop v2, 1,000 candidates",700,0.6956,0.7704
+"zerop v2, 1,000 candidates",1000,0.6984,0.7027

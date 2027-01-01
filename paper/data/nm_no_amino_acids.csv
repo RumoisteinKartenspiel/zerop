@@ -1,0 +1,5 @@
+ranking,alignment,set A P@100,"set A P@1,000",set A neighbours in top 100,set B P@100,"set B P@1,000","without minus with amino acids: A P@1,000",A neighbours,"B P@1,000"
+alignment score,3Di + amino acids,0.9135,0.7254,0.5173,0.9213,0.7499,,,
+alignment score,3Di only,0.8936,0.7118,0.4684,0.9077,0.7338,"-0.0136 [-0.0216, -0.0069]","-0.0490 [-0.0615, -0.0360]","-0.0161 [-0.0252, -0.0085]"
+3D ranking,3Di + amino acids,0.9452,0.7806,0.7395,0.9536,0.7965,,,
+3D ranking,3Di only,0.9443,0.7807,0.7384,0.9539,0.7981,"+0.0001 [-0.0007, +0.0010]","-0.0010 [-0.0024, +0.0003]","+0.0016 [+0.0007, +0.0029]"
