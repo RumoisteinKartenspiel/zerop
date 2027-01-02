@@ -34,9 +34,9 @@ else:
         R = []
         if f.startswith("v2:"):   # v2:on_10000 = zerop's SCOPe and AFDB lists of v2_dev.sh merged by score
             Hq = {q: [] for q in QN}; V = D + "v2/"
-            for d in ("scope", "afdb"):
+            for d in (("scope", "afdb") if f[3] == "o" else ("joint",)):   # v2:dev_10000 = one joint database (the fair comparison)
                 for l in open(f"{V}{d}_{f[3:]}.tsv"):
-                    p = l.rstrip("\n").split("\t"); Hq[p[0].replace(".pdb", "")].append((-float(p[2]), p[1].replace(".pdb", "") if d == "scope" else None)) if p[0] != "query" else None
+                    p = l.rstrip("\n").split("\t"); Hq[p[0].replace(".pdb", "")].append((-float(p[2]), p[1].replace(".pdb", "") if d != "afdb" else None)) if p[0] != "query" else None
             L_ = [[n if n in al else None for _, n in sorted(Hq[q], key=lambda x: x[0])[:10000]] for q in QN]
         else: a = np.fromfile(f, dtype=[("i", "<u4"), ("s", "<f4")]).reshape(len(QN), -1); L_ = [[N.get(x) for x in r.tolist()] for r in a["i"]]
         for q, h in zip(QN, L_):
