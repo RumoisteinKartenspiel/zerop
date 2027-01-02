@@ -1,0 +1,23 @@
+queries 300 folds 152
+ours
+   first 100: family                0.408
+   first 100: superfamily           0.128
+   first 100: fold                  0.004
+   first 1000: family               0.716
+   first 1000: superfamily          0.343
+   first 1000: fold                 0.038
+zerop v2
+   first 100: family                0.290   ours minus this +0.118 [+0.088, +0.150]
+   first 100: superfamily           0.089   ours minus this +0.039 [+0.022, +0.061]
+   first 100: fold                  0.002   ours minus this +0.002 [-0.001, +0.006]
+   first 1000: family               0.644   ours minus this +0.071 [+0.042, +0.102]
+   first 1000: superfamily          0.260   ours minus this +0.083 [+0.046, +0.131]
+   first 1000: fold                 0.015   ours minus this +0.022 [+0.011, +0.035]
+Foldseek-GPU, 10,000 candidates
+   first 100: family                0.226   ours minus this +0.181 [+0.142, +0.224]
+   first 100: superfamily           0.061   ours minus this +0.067 [+0.037, +0.103]
+   first 100: fold                  0.000   ours minus this +0.004 [+0.001, +0.008]
+   first 1000: family               0.497   ours minus this +0.218 [+0.172, +0.264]
+   first 1000: superfamily          0.184   ours minus this +0.159 [+0.112, +0.215]
+   first 1000: fold                 0.004   ours minus this +0.033 [+0.019, +0.051]
+all 10,000 candidates: ours 0.837 0.514 0.217 | zerop v2 0.794 0.451 0.073 | Foldseek-GPU 0.619 0.298 0.032

@@ -1,0 +1,22 @@
+queries 7823 folds 802
+ours
+   before 1st false hit: family     0.913
+   before 1st false hit: superfamily 0.667
+   before 1st false hit: fold       0.201
+   before 5th false hit: family     0.940
+   before 5th false hit: superfamily 0.741
+   before 5th false hit: fold       0.330
+zerop v2
+   before 1st false hit: family     0.901   ours minus this +0.011 [+0.004, +0.020]
+   before 1st false hit: superfamily 0.636   ours minus this +0.030 [+0.017, +0.045]
+   before 1st false hit: fold       0.151   ours minus this +0.049 [+0.028, +0.077]
+   before 5th false hit: family     0.932   ours minus this +0.009 [+0.003, +0.015]
+   before 5th false hit: superfamily 0.719   ours minus this +0.022 [+0.008, +0.038]
+   before 5th false hit: fold       0.267   ours minus this +0.064 [+0.042, +0.087]
+Foldseek-GPU, all pairs, -e inf
+   before 1st false hit: family     0.873   ours minus this +0.039 [+0.026, +0.053]
+   before 1st false hit: superfamily 0.546   ours minus this +0.121 [+0.095, +0.147]
+   before 1st false hit: fold       0.089   ours minus this +0.112 [+0.082, +0.152]
+   before 5th false hit: family     0.907   ours minus this +0.034 [+0.021, +0.048]
+   before 5th false hit: superfamily 0.629   ours minus this +0.112 [+0.084, +0.139]
+   before 5th false hit: fold       0.162   ours minus this +0.168 [+0.136, +0.206]
