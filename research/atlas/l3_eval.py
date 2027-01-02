@@ -11,7 +11,7 @@ def embed(Z, noise):
         while i < len(o):
             b = max(1, min(256, int(6e6 // max(64, n[o[min(len(o) - 1, i + 255)]]) ** 2))); ids = o[i:i + b]; i += b; x, a, s, L = T.batch(Z, ids, noise)
             if L.max() > 2000: x, a, s, L = x[:, :2000], a[:, :2000], s[:, :2000], L.clamp(max=2000)
-            e, m = net(x, a, s, L)
+            with torch.autocast("cuda", torch.float16): e, m = net(x, a, s, L)
             for j, k in enumerate(ids): l = int(L[j]); E[int(Z["off"][k]):int(Z["off"][k]) + l] = e[j, :l].half()
     return E
 t0 = time.time(); ES = embed(S, .13); EQ = embed(S, 0.); EA = embed(A, 0.); print("embedding %.0f s for %.1f M residues" % (time.time() - t0, (len(ES) + len(EA)) / 1e6), flush=True)
@@ -32,12 +32,15 @@ def diag(prof, idx):   # prof [Lq, K] scores for letter k (or callable giving co
     return torch.zeros(len(Lt), device="cuda").scatter_reduce_(0, own, best, "amax")
 def idx_score(q, E): return (E @ q.to(E.dtype)).float()
 pick = r.permutation(len(val))[:NQ]; res = collections.defaultdict(list); lev = lambda c, k: c.rsplit(".", k)[0]; names = S["names"]; cl = np.array([lab[n] for n in names]); c1 = np.array([lev(c, 1) for c in cl]); c2 = np.array([lev(c, 2) for c in cl]); comb = ss * 21 + aa
-SHIFT = (0., .5, 1.)
+SHIFT = (0.,); cj = code * 21 + aa; cs = code * 21 + ss
 with torch.no_grad():
     for z, k in enumerate(pick):
         q = nid[val[k]]; o = slice(int(S["off"][q]), int(S["off"][q + 1])); e = EQ[o].float(); lzq = torch.logsumexp(e @ bg.T * tau, 1) - np.log(len(bg)); Lq = len(e); P = {"3Di": (M3[ss[o]], ss)}
         P["3Di+aa"] = ((M3[ss[o]][:, :, None] + MA[aa[o]][:, None, :]).reshape(Lq, -1), comb)
         for sh in SHIFT: P[f"learned letters -{sh}"] = (e @ C.T * tau - lzq[:, None] - sh, code)
+        LP = e @ C.T * tau - lzq[:, None]
+        for w in (.5, 1.): P[f"learned + {w} aa"] = ((w * MA[aa[o]][:, None, :] + LP[:, :, None]).reshape(Lq, -1), cj)
+        P["learned + 3Di"] = ((M3[ss[o]][:, None, :] + LP[:, :, None]).reshape(Lq, -1), cs)
         T_ = [np.flatnonzero((cl == cl[q]) & (names != names[q])), np.flatnonzero((c1 == c1[q]) & (cl != cl[q])), np.flatnonzero((c2 == c2[q]) & (c1 != c1[q]))]
         for n, (p, ix) in P.items():
             s = diag(p.float(), ix) / torch.sqrt(torch.clamp(Lt, min=Lq).float()); s[q] = -1; top = s.topk(1000).indices.cpu().numpy(); res[n].append([len(np.intersect1d(top[:c], t)) / len(t) if len(t) else np.nan for c in (100, 1000) for t in T_])
