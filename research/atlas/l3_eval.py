@@ -1,6 +1,7 @@
 """Does the learned code find relatives better than 3Di? Queries: SCOPe40 domains of the VALIDATION folds (development half, not used for training). Database: all SCOPe40 domains + 100,000 AFDB cluster representatives.
 First stage = best ungapped local diagonal segment, for: 3Di (log-odds matrix estimated on the training pairs, same estimator), 3Di + amino acid (two matrices added), the learned code as floating point vectors, and as 256 letters (k-means of the target vectors; the query keeps its vectors).
-Ranking by score / sqrt(max length). Recall of family, superfamily (other family) and fold (other superfamily) members in the first 100 and 1,000. usage: l3_eval.py CODE.pt [NQ]"""
+Ranking by score / sqrt(max length). Recall of family, superfamily (other family) and fold (other superfamily) members in the first 100 and 1,000. mix = also sums with 3Di and amino acid weights.
+usage: l3_eval.py CODE.pt [NQ] [mix]"""
 import sys, time, collections, numpy as np, torch, torch.nn.functional as F
 sys.argv, av = sys.argv[:1], sys.argv[1:]; import l2_train as T
 NQ = int(av[1]) if len(av) > 1 else 200; ck = torch.load(av[0]); net = T.Code(**ck["cfg"]).cuda().eval(); net.load_state_dict(ck["w"]); S = T.load("scope.npz"); A = T.load("afdb.npz"); lab = dict(l.split() for l in open("/home/noahh/frontier_testbed/data/prep/lookup.tsv")); tau = float(net.t.exp()); vs = set(); sc = []
@@ -40,6 +41,8 @@ with torch.no_grad():
         for sh in SHIFT: P[f"learned letters -{sh}"] = (e @ C.T * tau - lzq[:, None] - sh, code)
         LP = e @ C.T * tau - lzq[:, None]
         for w in (.5, 1.): P[f"learned + {w} aa"] = ((w * MA[aa[o]][:, None, :] + LP[:, :, None]).reshape(Lq, -1), cj)
+        if "mix" in av:
+            for u, v_ in ((.5, .5), (1., .5), (1., 1.), (1.5, 1.), (2., 1.), (2., 2.)): P[f"learned + {u} 3Di + {v_} aa"] = ((u * M3[ss[o]][:, None, :, None] + v_ * MA[aa[o]][:, None, None, :] + LP[:, :, None, None]).reshape(Lq, -1), cs * 21 + aa)
         P["learned + 3Di"] = ((M3[ss[o]][:, None, :] + LP[:, :, None]).reshape(Lq, -1), cs)
         T_ = [np.flatnonzero((cl == cl[q]) & (names != names[q])), np.flatnonzero((c1 == c1[q]) & (cl != cl[q])), np.flatnonzero((c2 == c2[q]) & (c1 != c1[q]))]
         for n, (p, ix) in P.items():
