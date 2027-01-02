@@ -236,6 +236,7 @@ code { font: 90%% 'Liberation Mono', monospace; overflow-wrap: anywhere; }
 .small { font-size: 8pt; line-height: 1.3; }
 .refs { font-size: 7.4pt; line-height: 1.28; columns: 2; column-gap: 5mm; }
 .refs ol { margin: 0; padding-left: 5mm; }
+ul { margin: 1mm 0; padding-left: 3.2mm; }
 .refs li { margin-bottom: 0.8mm; break-inside: avoid; hyphens: none; }
 .item { column-span: all; break-inside: avoid; margin: 3mm 0 4mm; }
 .item svg { display: block; margin: 0 auto 2mm; max-width: 100%%; height: auto; }
@@ -260,6 +261,9 @@ table.tight th, table.tight td { padding-left: 0.5mm; padding-right: 0.5mm; }
 table.compact { line-height: 1.1; }
 table.compact td { padding-top: 0.3mm; padding-bottom: 0.3mm; }
 table.compact tr.rowgroup td { padding-top: 0.6mm; }
+table.dense { line-height: 1.02; }
+table.dense td { padding-top: 0.2mm; padding-bottom: 0.2mm; }
+table.dense tr.rowgroup td { padding-top: 0.5mm; }
 .page { break-before: page; }
 .page .item { break-inside: auto; margin-top: 0; }
 .page .item + .item { margin-top: 7mm; }
