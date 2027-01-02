@@ -1,0 +1,8 @@
+entries 20000 residues 7353758 | ours: r.m.s. error 0.226 A at 0.727 B/residue
+grid+delta, step 0.20 A: error 0.100 A; entropy of triples 1.666, xz 1.811, zstd-19 1.817 B/residue
+grid+delta, step 0.30 A: error 0.150 A; entropy of triples 1.506, xz 1.589, zstd-19 1.591 B/residue
+grid+delta, step 0.45 A: error 0.225 A; entropy of triples 1.346, xz 1.367, zstd-19 1.364 B/residue
+grid+delta, step 0.60 A: error 0.300 A; entropy of triples 1.233, xz 1.222, zstd-19 1.217 B/residue
+grid+delta, step 1.00 A: error 0.500 A; entropy of triples 1.044, xz 0.990, zstd-19 0.986 B/residue
+grid+delta, step 1.50 A: error 0.750 A; entropy of triples 0.895, xz 0.826, zstd-19 0.824 B/residue
+grid+delta, step 2.00 A: error 1.000 A; entropy of triples 0.792, xz 0.717, zstd-19 0.716 B/residue

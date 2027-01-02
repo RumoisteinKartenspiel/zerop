@@ -1,0 +1,45 @@
+400 queries, length quartiles [  42.  126.  195.  319. 1241.], judged 82673, list entries without a TM-align result 0
+lists shorter than 100, TM by query: coarse 0.44 exact 0.44 bits 0.00 exact1k 0.51
+lists shorter than 100, TM by target: coarse 0.44 exact 0.44 bits 0.00 exact1k 0.51
+lists shorter than 100, TM by mean: coarse 0.44 exact 0.44 bits 0.00 exact1k 0.51
+lists shorter than 100, TM by min: coarse 0.44 exact 0.44 bits 0.00 exact1k 0.51
+TM by query  (400 queries, 40000 neighbours) coarse 0.536 exact 0.535 bits 0.687 exact1k 0.450 | coarse-exact +0.0007 [-0.0007, +0.0021] | coarse-bits -0.1511 [-0.2125, -0.0893] | exact1k-exact -0.0852 [-0.0991, -0.0717]
+    length 0-100: 62 queries, coarse 0.832 exact 0.835 bits 0.403 exact1k 0.686
+    length 100-200: 144 queries, coarse 0.635 exact 0.631 bits 0.605 exact1k 0.513
+    length 200-400: 125 queries, coarse 0.405 exact 0.405 bits 0.817 exact1k 0.356
+    length 400-1000000: 69 queries, coarse 0.300 exact 0.299 bits 0.876 exact1k 0.274
+TM by target (400 queries, 40000 neighbours) coarse 0.581 exact 0.581 bits 0.561 exact1k 0.404 | coarse-exact +0.0002 [-0.0008, +0.0012] | coarse-bits +0.0201 [-0.0559, +0.0938] | exact1k-exact -0.1765 [-0.1989, -0.1549]
+    length 0-100: 62 queries, coarse 0.886 exact 0.886 bits 0.302 exact1k 0.656
+    length 100-200: 144 queries, coarse 0.657 exact 0.657 bits 0.500 exact1k 0.456
+    length 200-400: 125 queries, coarse 0.451 exact 0.450 bits 0.681 exact1k 0.308
+    length 400-1000000: 69 queries, coarse 0.386 exact 0.385 bits 0.704 exact1k 0.246
+TM by mean   (400 queries, 40000 neighbours) coarse 0.578 exact 0.577 bits 0.617 exact1k 0.463 | coarse-exact +0.0009 [-0.0000, +0.0019] | coarse-bits -0.0393 [-0.1087, +0.0290] | exact1k-exact -0.1137 [-0.1304, -0.0977]
+    length 0-100: 62 queries, coarse 0.874 exact 0.872 bits 0.377 exact1k 0.726
+    length 100-200: 144 queries, coarse 0.659 exact 0.657 bits 0.564 exact1k 0.522
+    length 200-400: 125 queries, coarse 0.448 exact 0.449 bits 0.731 exact1k 0.366
+    length 400-1000000: 69 queries, coarse 0.377 exact 0.377 bits 0.738 exact1k 0.280
+TM by min    (400 queries, 40000 neighbours) coarse 0.562 exact 0.562 bits 0.625 exact1k 0.452 | coarse-exact +0.0004 [-0.0006, +0.0013] | coarse-bits -0.0631 [-0.1331, +0.0049] | exact1k-exact -0.1100 [-0.1250, -0.0958]
+    length 0-100: 62 queries, coarse 0.880 exact 0.879 bits 0.330 exact1k 0.683
+    length 100-200: 144 queries, coarse 0.651 exact 0.651 bits 0.551 exact1k 0.508
+    length 200-400: 125 queries, coarse 0.430 exact 0.430 bits 0.751 exact1k 0.362
+    length 400-1000000: 69 queries, coarse 0.330 exact 0.329 bits 0.817 exact1k 0.287
+real, TM by query  (289 queries, 17793 neighbours) coarse 0.892 exact 0.891 bits 0.631 exact1k 0.793 | coarse-exact +0.0005 [-0.0017, +0.0027] | coarse-bits +0.2613 [+0.2249, +0.2978] | exact1k-exact -0.0982 [-0.1187, -0.0790]
+    length 0-100: 61 queries, coarse 0.860 exact 0.862 bits 0.423 exact1k 0.720
+    length 100-200: 119 queries, coarse 0.892 exact 0.890 bits 0.567 exact1k 0.759
+    length 200-400: 79 queries, coarse 0.905 exact 0.905 bits 0.799 exact1k 0.862
+    length 400-1000000: 30 queries, coarse 0.922 exact 0.922 bits 0.863 exact1k 0.898
+real, TM by target (304 queries, 17373 neighbours) coarse 0.947 exact 0.948 bits 0.449 exact1k 0.725 | coarse-exact -0.0010 [-0.0033, +0.0010] | coarse-bits +0.4977 [+0.4556, +0.5381] | exact1k-exact -0.2230 [-0.2525, -0.1946]
+    length 0-100: 61 queries, coarse 0.943 exact 0.947 bits 0.384 exact1k 0.737
+    length 100-200: 116 queries, coarse 0.953 exact 0.952 bits 0.424 exact1k 0.715
+    length 200-400: 89 queries, coarse 0.950 exact 0.949 bits 0.539 exact1k 0.750
+    length 400-1000000: 38 queries, coarse 0.928 exact 0.933 bits 0.418 exact1k 0.675
+real, TM by mean   (295 queries, 15478 neighbours) coarse 0.945 exact 0.945 bits 0.580 exact1k 0.831 | coarse-exact +0.0009 [-0.0008, +0.0027] | coarse-bits +0.3659 [+0.3265, +0.4065] | exact1k-exact -0.1133 [-0.1360, -0.0920]
+    length 0-100: 60 queries, coarse 0.930 exact 0.928 bits 0.463 exact1k 0.815
+    length 100-200: 117 queries, coarse 0.940 exact 0.937 bits 0.559 exact1k 0.813
+    length 200-400: 81 queries, coarse 0.954 exact 0.954 bits 0.698 exact1k 0.866
+    length 400-1000000: 37 queries, coarse 0.969 exact 0.973 bits 0.574 exact1k 0.838
+real, TM by min    (253 queries, 9853 neighbours) coarse 0.966 exact 0.968 bits 0.634 exact1k 0.871 | coarse-exact -0.0024 [-0.0072, +0.0004] | coarse-bits +0.3322 [+0.2920, +0.3723] | exact1k-exact -0.0972 [-0.1177, -0.0775]
+    length 0-100: 60 queries, coarse 0.948 exact 0.949 bits 0.462 exact1k 0.804
+    length 100-200: 102 queries, coarse 0.966 exact 0.966 bits 0.597 exact1k 0.857
+    length 200-400: 66 queries, coarse 0.976 exact 0.977 bits 0.768 exact1k 0.917
+    length 400-1000000: 25 queries, coarse 0.978 exact 1.000 bits 0.841 exact1k 0.968
