@@ -1,0 +1,15 @@
+queries 7823 folds 802
+ours
+   before 1st false hit: family     0.913
+   before 1st false hit: superfamily 0.667
+   before 1st false hit: fold       0.201
+   before 5th false hit: family     0.940
+   before 5th false hit: superfamily 0.741
+   before 5th false hit: fold       0.330
+without learned letters
+   before 1st false hit: family     0.912   ours minus this +0.000 [-0.003, +0.003]
+   before 1st false hit: superfamily 0.654   ours minus this +0.013 [+0.004, +0.021]
+   before 1st false hit: fold       0.176   ours minus this +0.025 [+0.015, +0.034]
+   before 5th false hit: family     0.938   ours minus this +0.003 [-0.001, +0.006]
+   before 5th false hit: superfamily 0.729   ours minus this +0.012 [+0.002, +0.021]
+   before 5th false hit: fold       0.291   ours minus this +0.039 [+0.022, +0.053]

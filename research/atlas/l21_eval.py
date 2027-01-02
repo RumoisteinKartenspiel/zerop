@@ -14,8 +14,12 @@ if sys.argv[1] == "scope":
     Q = [l.strip() for l in open(D + "test.names")]; qi = {q: z for z, q in enumerate(Q)}; n = len(nm)
     def roc(S, z):   # ties count against the method
         k = pos[Q[z]]; s = S.copy(); s[k] = -np.inf; f = np.sort(s[fold != fold[k]])[::-1]; return [((s[t] > f[x]) & (s[t] > -1e8)).mean() if t.any() else np.nan for x in (0, 4) for t in rel(k)]
-    a = np.memmap(R + "test.laln", T, "r"); assert len(a) == len(Q) * (n - 1); O = np.empty((len(Q), 6)); TM = O.copy()
-    for z in range(len(Q)): w = np.array(a[z * (n - 1):(z + 1) * (n - 1)]); S = np.zeros(n); S[w["t"]] = F(w); O[z] = roc(S, z)
+    def laln(f):
+        a = np.memmap(R + f, T, "r"); assert len(a) == len(Q) * (n - 1); O = np.empty((len(Q), 6))
+        for z in range(len(Q)): w = np.array(a[z * (n - 1):(z + 1) * (n - 1)]); S = np.zeros(n); S[w["t"]] = F(w); O[z] = roc(S, z)
+        return O
+    O = laln("test.laln")
+    if "ablation" in sys.argv: report({"ours": O, "without learned letters": laln("test.wl0.laln")}, Q, [f"before {x} false hit: {y}" for x in ("1st", "5th") for y in L3]); sys.exit()
     def text(lines, key):
         V = np.full((len(Q), n), -1e9, np.float32)
         for l in lines:
@@ -35,5 +39,9 @@ else:
             p = l.split("\t"); q, t = c_(p[0]), c_(p[1])
             if q in H and t != q: H[q].append((-key(p), t if t in pos else ""))
         return {q: [t for _, t in sorted(x, key=lambda y: y[0])] for q, x in H.items()}
+    if "ablation" in sys.argv:
+        a = np.fromfile(R + "q300.wl0.laln", T); a = a[np.argsort(a["q"], kind="stable")]; v = F(a); W0 = {}
+        for q in Q: lo, hi = np.searchsorted(a["q"], [gid[q], gid[q] + 1]); W0[q] = [rid.get(t, "") for t in a["t"][lo:hi][np.argsort(-v[lo:hi], kind="stable")].tolist()]
+        report({"ours": rec(O), "without learned letters": rec(W0)}, Q, [f"first {k}: {y}" for k in K for y in L3]); sys.exit()
     V = text(D + "v2/joint_test_10000.tsv", lambda p: float(p[2])); G = text(FS + "fs_scale/fs_gpu_ms10keinf_all.tsv", lambda p: float(p[int(sys.argv[2]) if len(sys.argv) > 2 else 2])); report({"ours": rec(O), "zerop v2": rec(V), "Foldseek-GPU, 10,000 candidates": rec(G)}, Q, [f"first {k}: {y}" for k in K for y in L3])
     al = lambda L: [np.nanmean([len(set(L.get(q, [])) & RL[q][j]) / len(RL[q][j]) if RL[q][j] else np.nan for q in Q]) for j in range(3)]; print("all 10,000 candidates: ours %.3f %.3f %.3f" % tuple(al(Z)), "| zerop v2 %.3f %.3f %.3f" % tuple(al(V)), "| Foldseek-GPU %.3f %.3f %.3f" % tuple(al(G)))

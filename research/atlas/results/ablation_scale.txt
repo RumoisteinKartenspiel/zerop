@@ -1,0 +1,15 @@
+queries 300 folds 152
+ours
+   first 100: family                0.408
+   first 100: superfamily           0.128
+   first 100: fold                  0.004
+   first 1000: family               0.716
+   first 1000: superfamily          0.343
+   first 1000: fold                 0.038
+without learned letters
+   first 100: family                0.382   ours minus this +0.025 [+0.013, +0.041]
+   first 100: superfamily           0.119   ours minus this +0.009 [+0.000, +0.021]
+   first 100: fold                  0.002   ours minus this +0.002 [+0.000, +0.006]
+   first 1000: family               0.706   ours minus this +0.010 [-0.013, +0.034]
+   first 1000: superfamily          0.307   ours minus this +0.036 [+0.014, +0.059]
+   first 1000: fold                 0.026   ours minus this +0.012 [+0.004, +0.024]
