@@ -57,7 +57,7 @@ def release(js, why):
     log("RELEASED GPUs", sorted(js), why)
     for j in js.values(): clean(j[1])
 def main():
-    av = sys.argv[1:]; own = av[:1] == ["own"]; G = [int(x) for x in av[own:]] or ([6, 7] if own else [0, 1, 2, 3, 4, 5]); assert set(G) <= (set((6, 7)) if own else set(range(6))); base = logins(); m = memory(G); log("logins at start", sorted(base), "memory", m)
+    av = sys.argv[1:]; own = av[:1] == ["own"]; assert own, "GPUs 0-5 were given back on 2027-01-02 16:13 UTC (login of another user)"; G = [int(x) for x in av[own:]] or ([6, 7] if own else [0, 1, 2, 3, 4, 5]); assert set(G) <= (set((6, 7)) if own else set(range(6))); base = logins(); m = memory(G); log("logins at start", sorted(base), "memory", m)
     G = [g for g in G if m[g] < 0.6]; J = {}; high = {}; last = time.time(); stop = []; signal.signal(signal.SIGTERM, lambda *_: stop.append(1))
     for g in G:
         j = start(g)
