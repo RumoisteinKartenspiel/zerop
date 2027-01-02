@@ -1,7 +1,8 @@
 """A learned residue code for searching and aligning structures. Input per residue: amino acid, 3Di letter, local C-alpha geometry and the 16 nearest residues in the local frame (all available from the 1.56 B/residue database).
 Trained on pairs of residues that TM-align puts on each other (training folds of l0_pairs.py); loss: softmax over all residues of the batch (so the score tends to log p(i,j) / p(i) p(j)).
 Target side gets the error of the coarse trace (0.23 A). Options: af = mix in the AFDB pairs of l4_afdb_pairs.py (3 of 4 batches); noaa / no3di = without that input.
-usage: l2_train.py OUT STEPS [af] [noaa] [no3di]"""
+h=, dim= network and code size; mix= share of AFDB batches.
+usage: l2_train.py OUT STEPS [af] [noaa] [no3di] [h=N] [dim=N] [mix=F]"""
 import sys, time, numpy as np, torch, torch.nn as nn, torch.nn.functional as F
 D = "/dev/shm/zerop_master/dev/l0/"; dev = "cuda"
 def take(t, idx):   # t [B, N, K], idx [B, N, J] -> [B, N, J, K]
@@ -51,7 +52,7 @@ if __name__ == "__main__":
     if "af" in sys.argv:
         import glob; af = [l.rstrip("\n").split("\t") for f in sorted(glob.glob(D + "afpairs.*.tsv")) for l in open(f)]; af = [p for p in af if min(float(p[3]), float(p[4])) >= .45]; Z = np.load(D + "af.npz"); Z = {k: Z[k] for k in Z.files}; aid = {n: i for i, n in enumerate(Z["names"])}; print("AFDB pairs", len(af), "identity quartiles", np.percentile([float(p[2]) for p in af], [25, 50, 75]), flush=True)
     print({k: (len(v), sum(map(len, v.values()))) for k, v in by.items()}, flush=True); xy = S["xyz"]; off = S["off"]
-    net = Code(aa="noaa" not in sys.argv, tdi="no3di" not in sys.argv).to(dev); opt = torch.optim.AdamW(net.parameters(), 2e-3, weight_decay=.01); sch = torch.optim.lr_scheduler.OneCycleLR(opt, 2e-3, steps); fams = {k: sorted(v) for k, v in by.items()}
+    opt_ = dict(a.split("=") for a in sys.argv[3:] if "=" in a); net = Code(dim=int(opt_.get("dim", 32)), h=int(opt_.get("h", 192)), aa="noaa" not in sys.argv, tdi="no3di" not in sys.argv).to(dev); opt = torch.optim.AdamW(net.parameters(), 2e-3, weight_decay=.01); sch = torch.optim.lr_scheduler.OneCycleLR(opt, 2e-3, steps); fams = {k: sorted(v) for k, v in by.items()}
     def hide(b, train):   # a tenth of the proteins lose their amino acids, a tenth their 3Di letters, and 5 % of all letters are unknown
         if not train: return b
         x, a, s, L = b; n = len(a); u = torch.rand(n, 1, device=dev); w = torch.rand(a.shape, device=dev); z = torch.rand(a.shape, device=dev); return x, torch.where((a < 21) & ((u < .1) | (w < .05)), 20, a), torch.where((s < 21) & ((u > .9) | (z < .05)), 20, s), L
@@ -62,7 +63,7 @@ if __name__ == "__main__":
             if p[0] in aid and p[1] in aid: P.append((aid[p[0]], aid[p[1]], *cig(p[7], int(p[5]) - 1, int(p[6]) - 1)))
         return P
     def step(sp, train):
-        if train and af is not None and rng.random() < .75: P = draw_af(); U = Z
+        if train and af is not None and rng.random() < float(opt_.get("mix", .75)): P = draw_af(); U = Z
         else: P = None; U = S
         off = U["off"]
         if P is None: sf = rng.choice(len(fams[sp]), min(48, len(fams[sp])), replace=False); P = [by[sp][fams[sp][i]][rng.integers(len(by[sp][fams[sp][i]]))] for i in sf]
