@@ -14,3 +14,9 @@ B. Alignments against 0p-MSA (the alignments shipped for 18,950 families)
 C. Same re-ranking for every tool (referee M1): already decided, the accuracy advantage over re-ranked Foldseek and zerop v2 is gone and is not claimed.
 D. Fair test of --focus: the same msta family core, other members added by mafft --add or FAMSA profile; scored on family-hit pairs only. "--focus is more accurate" stays only if it beats these.
 E. Publish / do not publish: a paper is recommended only if at least one headline claim survives with the fair baseline.
+
+## Notes added while the runs were going (2 January 2027, 10:45 UTC)
+- A3, pilot: under TM-score by the longer chain we report more of the joint pairs than 0p-Atlas (0.75 against 0.45 at TM >= 0.5). The judge uses the quantity we rank by. With a local judge (LDDT >= 0.5, half of the longer chain aligned) the order is reversed within noise (0.47 against 0.50, difference per query -0.70 [-1.63, +0.23]), and 0p-Atlas finds a partner for more queries under every judge except TM >= 0.6, where it is equal (b3_control.py).
+  Consequence: "more complete than 0p-Atlas" may be written only as "more pairs of similar global shape", next to the LDDT result and the number of queries with a partner. It may not be a headline.
+- msta settings were frozen in FoldFusion commit fb664b2 before any test set was scored with them.
+- C. E2/E4 (c1_fulllen.py), E3 (c2_codecs.py): definitions are in the headers, written before the runs.
