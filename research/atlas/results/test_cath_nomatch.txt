@@ -1,0 +1,20 @@
+== no match with E <= 0.001, against v2
+excl S35 ROC5 0.9868 [0.9712,1.0000] Homology ROC5 0.7534 [0.7066,0.8203] Topology ROC5 0.1707 [0.1287,0.2271]
+paired excl ROC5 ours.tsv - v2.tsv S35: +0.0026 [+0.0000,+0.0100]
+paired excl ROC5 ours.tsv - v2.tsv Homology: +0.0457 [+0.0324,+0.0611]
+paired excl ROC5 ours.tsv - v2.tsv Topology: +0.0316 [+0.0206,+0.0448]
+== no match with E <= 0.001, against fs
+excl S35 ROC5 0.9868 [0.9712,1.0000] Homology ROC5 0.7534 [0.7066,0.8203] Topology ROC5 0.1707 [0.1287,0.2271]
+paired excl ROC5 ours.tsv - fs.tsv S35: +0.0000 [-0.0268,+0.0476]
+paired excl ROC5 ours.tsv - fs.tsv Homology: +0.1059 [+0.0847,+0.1266]
+paired excl ROC5 ours.tsv - fs.tsv Topology: +0.0676 [+0.0537,+0.0861]
+== no match with E <= 0.1, against v2
+excl S35 ROC5 1.0000 [1.0000,1.0000] Homology ROC5 0.7605 [0.6992,0.8246] Topology ROC5 0.1748 [0.1350,0.2236]
+paired excl ROC5 ours.tsv - v2.tsv S35: +0.0051 [+0.0000,+0.0167]
+paired excl ROC5 ours.tsv - v2.tsv Homology: +0.0505 [+0.0297,+0.0729]
+paired excl ROC5 ours.tsv - v2.tsv Topology: +0.0281 [+0.0128,+0.0426]
+== no match with E <= 0.1, against fs
+excl S35 ROC5 1.0000 [1.0000,1.0000] Homology ROC5 0.7605 [0.6992,0.8246] Topology ROC5 0.1748 [0.1350,0.2236]
+paired excl ROC5 ours.tsv - fs.tsv S35: +0.0256 [+0.0000,+0.0833]
+paired excl ROC5 ours.tsv - fs.tsv Homology: +0.1108 [+0.0805,+0.1407]
+paired excl ROC5 ours.tsv - fs.tsv Topology: +0.0669 [+0.0506,+0.0844]

@@ -21,6 +21,7 @@ elif AV[0] == "prof":
         if p[0] != "train" or max(float(p[4]), float(p[5])) < .5: continue
         i, j = T.cig(p[8], int(p[6]) - 1, int(p[7]) - 1); i = i + so[nid[p[1]]]; j = j + so[nid[p[2]]]; np.add.at(M3, (S["ss"][i], S["ss"][j]), 1); np.add.at(MA, (S["aa"][i], S["aa"][j]), 1)
     def lo(M): M = (M + M.T)[:20, :20]; M /= M.sum(); b = M.sum(0); R = np.zeros((21, 21)); R[:20, :20] = np.log(M / b[:, None] / b); return R
+    if os.environ.get("SRC"): S = T.load(os.environ["SRC"]); so = S["off"].astype(np.int64); nid = {n: i for i, n in enumerate(S["names"])}; EQ = E.encode(net, S["xyz"].astype(np.float32), S["aa"], S["ss"], so, None, 0.)   # queries from another set; matrices still from the SCOPe training folds
     M3, MA = lo(M3), lo(MA); two = int(w3 > 0 or wa > 0); f = open(out, "wb"); np.array([len(QN), two], "<i4").tofile(f); hi = 0
     for q in QN:
         o = slice(so[nid[q]], so[nid[q] + 1]); x = EQ[torch.arange(o.start, o.stop, device="cuda")].float(); lz = torch.logsumexp(x @ bg.T * tau, 1) - np.log(len(bg)); P = ((x @ C.T * tau - lz[:, None]) * 4 * float(os.environ.get("WL", 1))).round().clamp(-127, 127).T.cpu().numpy(); hi = max(hi, P.max()); np.int32(len(x)).tofile(f); P.astype("i1").tofile(f)

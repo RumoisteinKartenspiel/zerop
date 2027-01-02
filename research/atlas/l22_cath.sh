@@ -1,0 +1,5 @@
+#!/bin/bash
+# CATH S40, 1,000 queries of the paper, frozen settings; zerop v2 with 10,000 candidates on the same queries. usage: l22_cath.sh THREADS
+set -e; cd "$(dirname "$0")"; export CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=7 OMP_NUM_THREADS=4; D=/dev/shm/zerop_master/dev; O=$D/cath; PY=/home/noahh/programs/miniconda3/envs/boltz2/bin/python; E=/home/noahh/frontier_testbed/env/bin/python; C=$D/l0/v_big.pt; V=/home/noahh/frontier_testbed/ram_backup/zerop_master/v2; mkdir -p $O
+$PY -W ignore l22_cath.py data $C; QNAMES=cath.names SRC=../cath/cath.npz $PY -W ignore l10_scale.py prof $C 6 6 $O/q.prof; $D/lscan2 $O/db.u8 $O/db.off $O/q.prof 10000 $O/scan.out $O/pair.u16; $D/laln $O/db.u8 $O/pair.u16 $O/db.off $O/ca $O/q.prof $O/q.rows $O/scan.out 10000 $O/ours.laln $1 4 60 8; $E l22_cath.py tsv $O/ours.laln $O/ours.tsv
+TMPDIR=$O OMP_NUM_THREADS=8 /home/noahh/zerop_v2/.venv/bin/zerop search $V/cathq1000 $V/cath40 --gpu 0 --stage1-mode diag --diag-d 256 --diag-bits 1 --diag-load-index $V/cath40.diag_d256_b1.diagidx --rescore3d on --topk 10000 --max-out 10000 -o $O/v2.tsv --timing-json $O/v2.json > $O/v2.log 2>&1; echo "cath finished"
