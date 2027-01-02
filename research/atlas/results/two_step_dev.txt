@@ -1,0 +1,19 @@
+queries 487 folds 40
+two_300000:L.5,.75,.25,0,.5 first   100 family       0.450
+two_300000:L.5,.75,.25,0,.5 first   100 superfamily  0.084
+two_300000:L.5,.75,.25,0,.5 first   100 fold         0.001
+two_300000:L.5,.75,.25,0,.5 first  1000 family       0.738
+two_300000:L.5,.75,.25,0,.5 first  1000 superfamily  0.357
+two_300000:L.5,.75,.25,0,.5 first  1000 fold         0.065
+two_300000:L.5,.75,.25,0,.5 first 10000 family       0.845
+two_300000:L.5,.75,.25,0,.5 first 10000 superfamily  0.513
+two_300000:L.5,.75,.25,0,.5 first 10000 fold         0.181
+v_big_6_6:L.5,.75,.25,0,.5 first   100 family       0.450  ours minus this +0.000 [+0.000, +0.001]
+v_big_6_6:L.5,.75,.25,0,.5 first   100 superfamily  0.084  ours minus this +0.000 [+0.000, +0.000]
+v_big_6_6:L.5,.75,.25,0,.5 first   100 fold         0.001  ours minus this +0.000 [+0.000, +0.000]
+v_big_6_6:L.5,.75,.25,0,.5 first  1000 family       0.738  ours minus this +0.000 [+0.000, +0.000]
+v_big_6_6:L.5,.75,.25,0,.5 first  1000 superfamily  0.359  ours minus this -0.003 [-0.012, +0.000]
+v_big_6_6:L.5,.75,.25,0,.5 first  1000 fold         0.065  ours minus this +0.000 [+0.000, +0.000]
+v_big_6_6:L.5,.75,.25,0,.5 first 10000 family       0.845  ours minus this +0.000 [+0.000, +0.000]
+v_big_6_6:L.5,.75,.25,0,.5 first 10000 superfamily  0.517  ours minus this -0.003 [-0.013, +0.000]
+v_big_6_6:L.5,.75,.25,0,.5 first 10000 fold         0.181  ours minus this +0.000 [+0.000, +0.000]
